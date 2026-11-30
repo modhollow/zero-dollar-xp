@@ -4731,7 +4731,7 @@ def _cache_static():
     for p_ in sorted(set(_READ_FILES)):                 # by file name and contents (a copy elsewhere gives the same key)
         try: h.update(_os.path.basename(p_).encode() + b"\x00" + _hl.sha256(_open0(p_, "rb").read()).digest())
         except OSError: h.update(p_.encode() + b"\x00missing")
-    names_ = sorted((set(re.findall(r"[\"']([A-Z][A-Z0-9_]{2,})[\"']", src.decode("utf-8"))) | {"PYTHONHASHSEED"}) - {"CZG_CACHE"})
+    names_ = sorted((set(re.findall(r"[\"']([A-Z][A-Z0-9_]{2,})[\"']", src.decode("utf-8"))) | {"PYTHONHASHSEED"}) - {"CZG_CACHE", "CZG_JOBS"})
     h.update(repr([(k_, _os.environ[k_]) for k_ in names_ if k_ in _os.environ]).encode())
     h.update(repr(sys.argv[1:4]).encode())
     _CACHE["static"], _CACHE["static_files"] = h.hexdigest(), len(_READ_FILES)
@@ -5049,7 +5049,7 @@ if __name__ == "__main__":
     _only = [x.strip() for x in os.environ.get("CZG_ONLY", "").split(",") if x.strip()]      # testing aid: build only these zones
     if _only: todo = [t for t in todo if t[1] in _only]
     AREAS = {n: zone for zone, n in todo}
-    JOBS = max(1, int(os.environ.get("CZG_JOBS", "2")))          # worker processes for the planning builds (1 = none)
+    JOBS = max(1, int(os.environ.get("CZG_JOBS") or os.cpu_count() or 2))    # worker processes for the planning builds (1 = none; default: one per core)
     BEAM = int(os.environ.get("CZG_BEAM", "48"))
     # A plan written by an earlier full build (chain.json): with CZG_ONLY it gives the listed zones the levels, quest
     # ownership and neighbours they have in the full build, without planning again.
