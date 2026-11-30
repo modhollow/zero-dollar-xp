@@ -287,7 +287,7 @@ def objective_parts(qid, did, core):
     if not objs and qid in CFG.OBJ_IN_DUNGEON:
         # no objectives on record, but the quest text says the work is inside a dungeon (dq_config.OBJ_IN_DUNGEON)
         e_ = CFG.OBJ_IN_DUNGEON[qid]
-        o = dict(kind="unknown", ids=[], name=lua_safe(" ".join(q.get("8") or [])), idx=1, pins=[], ds={e_}, out=False)
+        o = dict(kind="unknown", ids=[], name="", idx=1, pins=[], ds={e_}, out=False)
         parts.setdefault(("inside", e_), []).append(o)
         objs = [o]
     if not objs and qid >= 91000 and WORK.search(clean(" ".join(q.get("8") or []))):
@@ -337,9 +337,7 @@ def describe(o, inside=False):
         return "Kill |cRXP_ENEMY_%s|r%s" % (lua_safe(o["name"]), tag)
     if k == "object": return "Use |cRXP_PICK_%s|r" % lua_safe(o["name"])
     if k == "event": return "|cRXP_WARN_Event:|r " + lua_safe(o["name"])
-    if k == "unknown":
-        if o.get("name"): return "|cRXP_WARN_No objectives on record; the quest text says:|r %s" % o["name"]
-        return "|cRXP_WARN_The database has no objectives for this quest: go by the text above|r"
+    if k == "unknown": return "|cRXP_WARN_The database has no objectives for this quest: go by the text above|r"
     if k == "reputation": return "Reach the reputation the quest asks for"
     if k == "spell": return lua_safe(o["name"])
     item = "{icon:%d}[|cRXP_LOOT_%s|r]" % (o["ids"][0], lua_safe(o["name"]))
@@ -1263,6 +1261,7 @@ class Writer:
                     else: lines.append(".accept %d >>Accept %s (inside %s%s)" % (a.q, qname(a.q), ename, ", from " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 elif a.kind == "turnin": lines.append(".turnin %d >>Turn in %s (inside %s%s)" % (a.q, qname(a.q), ename, ", to " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 else:
+                    if any(o["kind"] == "unknown" for o in a.part["objs"]): lines += self.quest_text(a.q)   # "go by the text above"
                     lines += [">>Inside %s: %s" % (ename, d_) for d_ in (describe(o, True) for o in a.part["objs"]) if d_]
                     lines += self.complete_lines(a.q, a.part)
             self.step(lines, who_)
