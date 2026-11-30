@@ -4204,7 +4204,14 @@ def emit_part(z, P, k, suggestions):
                     top_ = sorted(hz_n.items(), key=lambda kv: -kv[1][0])[:2]
                     L.append("    >>|cRXP_WARN_Horde NPCs near this path: " + ", ".join(f"{nm_} (level {v_[0]}) around {v_[1]:.0f},{v_[2]:.0f}" for nm_, v_ in top_) +
                              (f" and {len(hz_n) - 2} more" if len(hz_n) > 2 else "") + ". Go round them.|r")
-            if town_ is not None: L.append(horde_town_line(town_))
+            if town_ is not None:
+                line_ = horde_town_line(town_)
+                g_t = s.get("g") if s["kind"] in "ATE" else None
+                if g_t is not None and g_t.kind == "npc" and g_t.trust == "ok" and in_horde_town(s["p"]) is town_:
+                    # the stop itself is a friendly NPC inside the town (Maxwort Uberglint in Flame Crest)
+                    line_ = line_.replace(". Stay out of it and go round it.|r",
+                                          f". {g_t.name} stands in it and is friendly to you: go in for this stop and keep clear of the Horde there.|r")
+                L.append(line_)
             ez = {}
             talk_ok_ = s["kind"] in "ATE" and s.get("g") is not None and s["g"].kind == "npc"
             for x_, y_, nm_, lv_, cnt_, sub_ in E_:
