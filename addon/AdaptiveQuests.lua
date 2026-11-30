@@ -2916,11 +2916,13 @@ end
 -- A guide file can register what the game checks before it offers a quest (the generator knows it
 -- from the database the guide was planned with):
 --   addon.adaptive.RegisterQuestInfo({[questId] = {p = {...}, g = {...}, pa = id, l = level,
---                                      x = {...}, b = id, w = "giver|zone|x,y|level"}, ...})
+--                                      x = {...}, b = id, gd = "guide", w = "giver|zone|x,y|level"}, ...})
 --   p   pre-quests, one of them is enough      g   pre-quests, all of them
 --   pa  a quest that must be in the log         l   required level
 --   x   quests of which only one can be done    b   the quest this breadcrumb leads to
+--   gd  the guide that hands the quest in (on a pre-quest a guide needs from another guide)
 --   w   where a quest that no guide covers starts (on that quest's own entry)
+-- Several files may register the same quest: fields already known are kept, missing ones are added.
 -- Without it Questie's database, when installed, gives the same fields; with neither, nothing here acts.
 --
 -- On the pickup step, and on pickups up to 8 steps ahead, those fields are checked against the
@@ -2941,8 +2943,9 @@ do
     local said = {}                 -- "guide:quest" -> true once the chat line about it was given
     local covered = {}              -- "guide:quest" -> true: a chat line has already named this pickup
     local needers = setmetatable({}, {__mode = "k"})    -- guide -> quest id -> quests of the guide that need it
-    -- the generator's time model (7 yd/s, 38 s a kill) and its rule to keep a quest at 75% of grinding
-    local SPEED, KILL_SEC, TALK_SEC, KEEP = 7, 38, 20, 0.75
+    -- the generator's time model (running speed from the plan, 38 s a kill) and its rule to keep a quest at 75%
+    -- of grinding
+    local KILL_SEC, TALK_SEC, KEEP = 38, 20, 0.75
 
     local function Num(n)
         local s = tostring(math.floor((n or 0) + 0.5))
@@ -2966,8 +2969,14 @@ do
         for id, r in pairs(t) do
             id = tonumber(id)
             if id and type(r) == "table" then
-                info[id] = r
-                if tonumber(r.l) then A.questLevel[id] = tonumber(r.l) end
+                local cur = info[id]
+                if cur then
+                    for k, v in pairs(r) do if cur[k] == nil then cur[k] = v end end
+                    r = cur
+                else
+                    info[id] = r
+                end
+                if tonumber(r.l) and not A.questLevel[id] then A.questLevel[id] = tonumber(r.l) end
                 local b = tonumber(r.b)
                 if b then
                     crumbsOf[b] = crumbsOf[b] or {}
@@ -3092,6 +3101,20 @@ do
         return ids[1]
     end
 
+    -- The guide that hands pre-quest p in, by the guide file (gd), when it is not this one.
+    local function OtherGuide(guide, p)
+        local r = PRE.Info(p)
+        local gd = r and type(r.gd) == "string" and r.gd
+        if not gd then return nil end
+        local name = gd
+        if type(addon.affix) == "function" then
+            local ok, n = pcall(string.gsub, gd, "^(%d)-(%d%d?)", addon.affix)
+            if ok and type(n) == "string" then name = n end
+        end
+        if name == guide.name then return nil end
+        return gd
+    end
+
     -- Where a quest no guide covers starts: the guide file's text, else Questie's giver and spawn.
     local function Where(p)
         local r = PRE.Info(p)
@@ -3168,7 +3191,7 @@ do
         local dist = guide.steps[back] and DistanceToPin(guide.steps[back])
         -- no position, or one no continent has (the position could not be read): offered as before
         if not dist or dist > 20000 then return true, {xp = xp, n = #quests} end
-        local sec = 2 * dist / SPEED + kills * KILL_SEC + #quests * 2 * TALK_SEC
+        local sec = 2 * dist / (XP.Speed and XP.Speed(L) or 7) + kills * KILL_SEC + #quests * 2 * TALK_SEC
         local then_ = grind * sec / 3600
         return xp >= KEEP * then_, {xp = xp, n = #quests, sec = sec, grind = then_}
     end
@@ -3297,11 +3320,12 @@ do
             if sIdx ~= step.index then PRE.note[el] = fmt("Needs %s first: the guide does it at step %d", QName(p), sIdx) end
         else
             local other = OtherGuidePickup(guide, p)
+            other = other and tostring(other.name) or OtherGuide(guide, p)
             local where = not other and Where(p)
             PRE.note[el] = fmt("Needs %s first%s: set aside", QName(p),
-                               other and fmt(" (%s)", tostring(other.name)) or where and (": " .. where) or "")
+                               other and fmt(" (%s)", other) or where and (": " .. where) or "")
             Say(guide, p, "%s, which %s. It is set aside and comes back when you have done it.", lead,
-                other and ("is in another guide: " .. tostring(other.name)) or
+                other and ("is in another guide: " .. other) or
                 where and ("no guide here covers: it starts with " .. where) or "no guide here covers")
             if act then SetAside(guide, step, el, p) end
         end
@@ -3376,7 +3400,9 @@ do
                 for _, p in ipairs(ids or {}) do
                     p = abs(tonumber(p) or 0)
                     local earlier = NearestBefore(idx.accept[p], step.index) or NearestBefore(idx.turnin[p], step.index)
-                    if Missing(p) and earlier and earlier < step.index then
+                    -- done earlier in this guide, or in another guide of the file (gd)
+                    if Missing(p) and ((earlier and earlier < step.index) or
+                                       (not idx.accept[p] and not idx.turnin[p] and OtherGuide(guide, p))) then
                         Explain(guide, step, el, p, false, true)
                         return
                     end
