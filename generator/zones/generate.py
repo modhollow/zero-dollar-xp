@@ -5770,9 +5770,12 @@ if __name__ == "__main__":
                 # facts and the level the quests need
                 r_ = PI[(n, k)]; nd_ = min(r_.get("need", r_["arrive"]), r_["arrive"])
                 if len(blocks) > 1:
-                    blocks[1:1] = ["\n" + hl + "\n    >>|cRXP_WARN_The steps of this part continue quests of the earlier part of "
-                                   f"{n}: each shows only if you have that quest or its lead-in.|r\n"
-                                   f"    .xp {nd_} >>Its quests need level {nd_}"]
+                    # a later part says why its steps wait; a first part whose every step is optional gets its travel
+                    # note here, since no step carries it (Shen'dralas)
+                    lead_ = (f"\n    >>|cRXP_WARN_The steps of this part continue quests of the earlier part of {n}: each shows only if you have "
+                             "that quest or its lead-in.|r" if k > 0 else
+                             f"\n    >>|cRXP_WARN_Getting to {n}:|r {ARRIVE[n]}" if ARRIVE.get(n) and f"Getting to {n}:" not in text else "")
+                    blocks[1:1] = ["\n" + hl + lead_ + f"\n    .xp {nd_} >>Its quests need level {nd_}"]
         text = "\nstep".join(blocks)
         if PLAN_IN is None and _only: return text                 # a single-zone test build has no chain
         end = text.rindex("]]))")

@@ -308,7 +308,7 @@
   "Mount Hyjal": ["Winterspring"]
  },
  "chain_exclude": {
-  "Shen'dralas": "it stays out until Powering the Pylons has been played: its counted XP (about 6,000) does not pay for the trip against grinding at this level without that quest."
+  "Shen'dralas": "only two of its quests (about 6,000 XP) can be counted, which does not pay for the trip against grinding at this level. The rest (Powering the Pylons and what follows) have no objective data and are optional."
  },
  "shared_hubs": [
   "Zephras Isle"
