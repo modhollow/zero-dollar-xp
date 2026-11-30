@@ -161,6 +161,9 @@ do
         local d = DB()
         local plan = PLAN_QUESTS[tonumber(questId) or 0]
         xpReward = tonumber(xpReward)
+        -- at the level cap, or with XP turned off, a hand-in pays no XP: there is nothing to compare
+        local cap = GetMaxPlayerLevel and GetMaxPlayerLevel()
+        if xpReward == 0 and ((cap and (UnitLevel("player") or 0) >= cap) or (IsXPUserDisabled and IsXPUserDisabled())) then return end
         local extra = not plan and ExtraQuest(questId)
         if d and extra and xpReward then
             local g = GuideRecord(d, extra.g, xpReward)

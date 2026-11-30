@@ -2642,6 +2642,13 @@ XP.Setup = function()
         return not d or d.xp == "off"
     end
 
+    -- At the level cap, or with XP turned off, kills and quests pay no XP: no line has anything to say.
+    local function NoXP(L)
+        local cap = tonumber(Game("GetMaxPlayerLevel"))
+        if cap and cap > 0 and L >= cap then return true end
+        return Game("IsXPUserDisabled") and true or false
+    end
+
     local function ScrubXP(guide)
         if not guide or not guide.steps then return end
         for _, step in ipairs(guide.steps) do
@@ -2656,11 +2663,11 @@ XP.Setup = function()
     local function XPRefresh(guide, force)
         local p = Plan()
         if not (p and guide and guide.steps and PlanGuide(guide)) then return end
-        if XPOff() or Mode() == "skip" then
+        local L = Level()
+        if XPOff() or Mode() == "skip" or (L > 0 and NoXP(L)) then
             if xpState.annotated == guide then ScrubXP(guide) end
             return
         end
-        local L = Level()
         if L <= 0 then return end
         if force or xpState.annotated ~= guide or xpState.level ~= L then
             for _, step in ipairs(guide.steps) do XPLines(p, guide, step, L) end
@@ -2699,7 +2706,7 @@ XP.Setup = function()
             end
         end
     end
-    XP.Refresh, XP.OnKill, XP.Scrub, XP.Verdict = XPRefresh, OnKillXP, ScrubXP, Verdict
+    XP.Refresh, XP.OnKill, XP.Scrub, XP.Verdict, XP.NoXP = XPRefresh, OnKillXP, ScrubXP, Verdict, NoXP
 end
 XP.Setup()
 
@@ -3187,6 +3194,8 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             XP.state.verdict = nil
             if guide then XP.Refresh(guide, true) end
             Print("XP lines are on.")
+        elseif XP.NoXP(Level()) then
+            Print("Kills and quests give no XP at your level (the level cap, or XP is turned off).")
         else
             local v, why = nil, nil
             if guide then v, why = XP.Verdict(guide, Level()) end
