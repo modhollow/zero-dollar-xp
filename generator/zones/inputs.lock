@@ -1,0 +1,35 @@
+{
+ "files": {
+  "Questie/Database/Corrections/QuestieQuestBlacklist.lua": "d7fe57be81d4",
+  "QuestieDB/QuestieDB_Forever.toc": "24d328ac9f4a",
+  "QuestieDB/src/corrections/Forever/foreverQuestFixes.lua": "9fe07b7d0f41",
+  "QuestieDB/src/corrections/Forever/legacy/classicQuestFixes.lua": "b28e25d2d519",
+  "QuestieDB/support/Forever/DropTables/classicItemDrops.lua": "034a029c5fae",
+  "QuestieDB/support/Forever/DropTables/itemDropCorrections.lua": "794775060a14",
+  "QuestieDB/support/Forever/FactionTemplates/factionTemplateClassic.lua": "3590cec0e0b5",
+  "QuestieDB/support/Forever/QuestXP/xpDB-classic.lua": "45c8f08f6767",
+  "QuestieDB/support/Forever/QuestXP/xpDB-traces.lua": "a20cdb058a88",
+  "QuestieDB/support/Forever/Zones/areaIdToUiMapId.lua": "ca31f038ef99",
+  "QuestieDB/support/Forever/Zones/dungeons.lua": "7bb424430a65",
+  "QuestieDB/support/Forever/Zones/subZoneToParentZone.lua": "3fe41ab584c6",
+  "RXPGuides/DB/forever/flightData.lua": "80117df32501",
+  "db/item.json": "7ba75c087934",
+  "db/npc.json": "b24e5331df94",
+  "db/object.json": "d0a4c15212f4",
+  "db/quest.json": "00f8d474c73c",
+  "generator/build.sh": "f758fa6eabc0",
+  "generator/decode.py": "88bca714209e",
+  "generator/flowsim.py": "0771f3a4e589",
+  "generator/generate.py": "b2d66bf912d0",
+  "generator/kalimdor_all.json": "3a49dfad7e9e",
+  "generator/who_and_when.json": "5825b7ce226a",
+  "generator/xp_tracker.lua": "8dcee23015be"
+ },
+ "versions": {
+  "QuestieDB": "1.1.7",
+  "Questie": "12.16.0",
+  "RXPGuides": "v4.11.40",
+  "python": "3.13",
+  "cbor2": "6.3.0"
+ }
+}
