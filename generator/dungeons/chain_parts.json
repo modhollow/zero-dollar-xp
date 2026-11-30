@@ -1,0 +1,21 @@
+{
+ "_about": [
+  "Dungeon parts of the zone guide chain (read by generator/zones/generate.py). Each dungeon below is written into the",
+  "chain guide where the planned character passes at 'level' or above, as steps the addon shows only when that dungeon",
+  "is ticked in its dungeon list ('tag': the addon's dungeon tag, DB/forever/db.lua). Among the guides that fit, one in",
+  "a 'near' zone (the dungeon's entrance) is taken while its exit level is inside the dungeon's band. The part never goes",
+  "before a chain guide that does one of its quests: those quests stay in the zone guides and the part leaves them out.",
+  "The list holds the dungeons whose quests pay against grinding with a group, at the plan's grind rate (Uldaman,",
+  "Blackrock Depths) or when grinding is slower than the plan's (the others), from about the level they pay at",
+  "(Maraudon from 46, so that it can follow Feralas, next to Desolace)."
+ ],
+ "parts": [
+  {"dungeon": "Uldaman", "tag": "ULDA", "level": 41, "near": ["Badlands"]},
+  {"dungeon": "Maraudon", "tag": "MARA", "level": 46, "near": ["Desolace", "Feralas"]},
+  {"dungeon": "Blackrock Depths", "tag": "BRD", "level": 52, "near": ["Burning Steppes", "Searing Gorge"]},
+  {"dungeon": "Blackrock Spire", "tag": "LBRS", "level": 55, "near": ["Burning Steppes", "Searing Gorge"]},
+  {"dungeon": "Dire Maul", "tag": "DME", "level": 58, "near": ["Feralas"]},
+  {"dungeon": "Stratholme", "tag": "STRAT", "level": 58, "near": ["Eastern Plaguelands", "Western Plaguelands"]},
+  {"dungeon": "Scholomance", "tag": "SCHOLO", "level": 59, "near": ["Western Plaguelands", "Eastern Plaguelands"]}
+ ]
+}
