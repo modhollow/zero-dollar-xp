@@ -1,0 +1,431 @@
+{
+ "_about": "Made by travel_data.py. world: area -> [X0, Y0, continent 0 Eastern Kingdoms / 1 Kalimdor], a map point (x, y) lies at world (X0 - y * height / 100, Y0 - x * width / 100). flight_points: name -> [area, x, y] (cities: [area, null, null, world x, world y]).",
+ "ride_detour": 1.3,
+ "flight_extra_sec": 45,
+ "boat_min": 6.5,
+ "boats": [
+  [
+   "Menethil Harbor, Wetlands",
+   "Auberdine, Darkshore"
+  ],
+  [
+   "Menethil Harbor, Wetlands",
+   "Theramore, Dustwallow Marsh"
+  ],
+  [
+   "Booty Bay, Stranglethorn",
+   "Ratchet, The Barrens"
+  ],
+  [
+   "Rut'theran Village, Teldrassil",
+   "Auberdine, Darkshore"
+  ]
+ ],
+ "gateways": [
+  {
+   "from": "Lakeshire, Redridge",
+   "to": "Farhold Keep, Riverglades",
+   "yards": 1500,
+   "why": "Riverglades has no world placement; its flight master links only to Lakeshire, so the zone is entered from Redridge"
+  },
+  {
+   "from": "Everlook, Winterspring",
+   "to": "Tainted Foothills, Mount Hyjal",
+   "sec": 90,
+   "why": "the only way into Mount Hyjal in the data; whether a first visit is offered it is not confirmed"
+  }
+ ],
+ "known_at_start": {
+  "Dun Morogh": [
+   "Stormwind, Elwynn",
+   "Ironforge, Dun Morogh",
+   "Menethil Harbor, Wetlands"
+  ],
+  "Elwynn Forest": [
+   "Stormwind, Elwynn",
+   "Ironforge, Dun Morogh",
+   "Menethil Harbor, Wetlands"
+  ],
+  "Zephras Isle": [
+   "Stormwind, Elwynn",
+   "Ironforge, Dun Morogh",
+   "Menethil Harbor, Wetlands"
+  ],
+  "Teldrassil": [
+   "Rut'theran Village, Teldrassil"
+  ]
+ },
+ "world": {
+  "1": [
+   -3877.5,
+   1803.6,
+   0
+  ],
+  "3": [
+   -5887.4,
+   -2077.2,
+   0
+  ],
+  "4": [
+   -10577.2,
+   -1238.6,
+   0
+  ],
+  "8": [
+   -9613.5,
+   -2223.1,
+   0
+  ],
+  "10": [
+   -9721.0,
+   833.8,
+   0
+  ],
+  "11": [
+   -2140.6,
+   -401.4,
+   0
+  ],
+  "12": [
+   -7938.7,
+   1527.9,
+   0
+  ],
+  "15": [
+   -2041.0,
+   -975.4,
+   1
+  ],
+  "16": [
+   5338.4,
+   -3298.9,
+   1
+  ],
+  "17": [
+   1600.3,
+   2618.6,
+   1
+  ],
+  "28": [
+   3372.8,
+   413.4,
+   0
+  ],
+  "33": [
+   -11167.6,
+   2225.7,
+   0
+  ],
+  "36": [
+   810.5,
+   1017.1,
+   0
+  ],
+  "38": [
+   -4487.2,
+   -1983.6,
+   0
+  ],
+  "40": [
+   -9387.9,
+   3007.1,
+   0
+  ],
+  "41": [
+   -9874.0,
+   -833.5,
+   0
+  ],
+  "44": [
+   -8452.4,
+   -1964.4,
+   0
+  ],
+  "45": [
+   -137.6,
+   -859.7,
+   0
+  ],
+  "46": [
+   -7020.6,
+   -254.3,
+   0
+  ],
+  "47": [
+   1460.8,
+   -1561.2,
+   0
+  ],
+  "51": [
+   -6111.6,
+   -321.5,
+   0
+  ],
+  "85": [
+   3838.2,
+   3021.0,
+   0
+  ],
+  "130": [
+   1706.8,
+   3444.1,
+   0
+  ],
+  "139": [
+   3666.7,
+   -2273.9,
+   0
+  ],
+  "141": [
+   11849.3,
+   3807.8,
+   1
+  ],
+  "148": [
+   8325.2,
+   2949.5,
+   1
+  ],
+  "267": [
+   388.3,
+   1066.1,
+   0
+  ],
+  "331": [
+   4666.2,
+   1699.0,
+   1
+  ],
+  "357": [
+   -2363.1,
+   5441.6,
+   1
+  ],
+  "361": [
+   7143.1,
+   1663.4,
+   1
+  ],
+  "400": [
+   -3966.8,
+   -437.8,
+   1
+  ],
+  "405": [
+   441.7,
+   4239.3,
+   1
+  ],
+  "406": [
+   2895.1,
+   3243.7,
+   1
+  ],
+  "440": [
+   -5866.1,
+   -225.6,
+   1
+  ],
+  "490": [
+   -5965.3,
+   535.5,
+   1
+  ],
+  "493": [
+   8504.1,
+   -1373.4,
+   1
+  ],
+  "618": [
+   8551.8,
+   -297.9,
+   1
+  ],
+  "1377": [
+   -5969.6,
+   2538.6,
+   1
+  ]
+ },
+ "flight_points": {
+  "Aerie Peak, The Hinterlands": [
+   47,
+   11.07,
+   46.15
+  ],
+  "Astranaar, Ashenvale": [
+   331,
+   34.41,
+   47.99
+  ],
+  "Auberdine, Darkshore": [
+   148,
+   36.34,
+   45.58
+  ],
+  "Booty Bay, Stranglethorn": [
+   33,
+   27.53,
+   77.79
+  ],
+  "Cenarion Hold, Silithus": [
+   1377,
+   50.58,
+   34.45
+  ],
+  "Chillwind Camp, Western Plaguelands": [
+   28,
+   42.92,
+   85.06
+  ],
+  "Darkshire, Duskwood": [
+   10,
+   77.49,
+   44.29
+  ],
+  "Everlook, Winterspring": [
+   618,
+   62.33,
+   36.61
+  ],
+  "Farhold Keep, Riverglades": [
+   16591,
+   60.62,
+   81.51
+  ],
+  "Feathermoon, Feralas": [
+   357,
+   30.24,
+   43.25
+  ],
+  "Gadgetzan, Tanaris": [
+   440,
+   51.01,
+   29.34
+  ],
+  "Ironforge, Dun Morogh": [
+   1537,
+   null,
+   null,
+   -4821.1,
+   -1152.4
+  ],
+  "Lakeshire, Redridge": [
+   44,
+   25.5,
+   59.41
+  ],
+  "Light's Hope Chapel, Eastern Plaguelands": [
+   139,
+   71.81,
+   49.6
+  ],
+  "Marshal's Refuge, Un'Goro Crater": [
+   490,
+   45.23,
+   5.83
+  ],
+  "Menethil Harbor, Wetlands": [
+   11,
+   9.49,
+   59.69
+  ],
+  "Morgan's Vigil, Burning Steppes": [
+   46,
+   84.33,
+   68.33
+  ],
+  "Nethergarde Keep, Blasted Lands": [
+   4,
+   65.54,
+   24.34
+  ],
+  "Nighthaven, Moonglade": [
+   493,
+   48.1,
+   67.34
+  ],
+  "Nijel's Point, Desolace": [
+   405,
+   64.66,
+   10.54
+  ],
+  "Ratchet, The Barrens": [
+   17,
+   63.08,
+   37.16
+  ],
+  "Refuge Pointe, Arathi": [
+   45,
+   45.73,
+   46.1
+  ],
+  "Rut'theran Village, Teldrassil": [
+   141,
+   58.4,
+   94.02
+  ],
+  "Sentinel Hill, Westfall": [
+   40,
+   56.55,
+   52.64
+  ],
+  "Southshore, Hillsbrad": [
+   267,
+   49.34,
+   52.27
+  ],
+  "Stonetalon Peak, Stonetalon Mountains": [
+   406,
+   36.44,
+   7.18
+  ],
+  "Stormwind, Elwynn": [
+   1519,
+   null,
+   null,
+   -8835.8,
+   490.1
+  ],
+  "Summit of Eternity, Mount Hyjal": [
+   616,
+   68.71,
+   46.8
+  ],
+  "Tainted Foothills, Mount Hyjal": [
+   616,
+   55,
+   82.77
+  ],
+  "Talonbranch Glade, Felwood": [
+   361,
+   62.49,
+   24.24
+  ],
+  "Talrendis Point, Azshara": [
+   16,
+   11.9,
+   77.59
+  ],
+  "Thalanaar, Feralas": [
+   357,
+   89.5,
+   45.85
+  ],
+  "Thelsamar, Loch Modan": [
+   38,
+   33.94,
+   50.95
+  ],
+  "Theramore, Dustwallow Marsh": [
+   15,
+   67.48,
+   51.3
+  ],
+  "Thorium Point, Searing Gorge": [
+   51,
+   37.94,
+   30.86
+  ]
+ }
+}

@@ -3,7 +3,7 @@
 usage: generate.py <data_dir> <questiedb_dir> <questie_dir> <out_dir>
 Inputs are read-only data; nothing from them is executed.
 """
-import sys, re, json, math, collections
+import sys, re, json, math, collections, heapq
 
 DATA, QDB, QUESTIE, OUT = sys.argv[1:5]
 FACTION = "Alliance"
@@ -185,7 +185,9 @@ def wreg(p):
     return -1
 def swims(a, b): return a[2] == b[2] and a[2] in WATER and wreg(a) != wreg(b)
 def yards0(a, b):
-    if a[2] != b[2]: return 1500.0          # crossing into the next zone's map: rough allowance
+    if a[2] != b[2]:                         # crossing into another map: the real way inside a grouped zone, else a rough allowance
+        y_ = cross_map_yards(a, b) if TRAVEL else None
+        return 1500.0 if y_ is None else y_
     w = WIDTH.get(a[2], 3500)
     return math.hypot((a[0] - b[0]) * w / 100.0, (a[1] - b[1]) * w / 150.0)
 _YC = {}
@@ -467,6 +469,94 @@ def fly_secs(a, b):
     if a == b: return 0
     ia, ib = FP_TIME.get(a), FP_TIME.get(b)
     return ia[1].get(ib[0]) if ia and ib else None
+
+# ---- Travel between guides, and between the maps of one grouped zone ----
+# travel.json (written by travel_data.py) places each zone map in world coordinates and names the Alliance flight points,
+# the boats and the two gateways (Riverglades from Lakeshire, Mount Hyjal from Everlook). A way from one map point to
+# another is the shortest over: riding (a straight line between two world positions, or within one map, times the
+# detour), flights between flight points the character knows (the addon's flight times plus FLY_EXTRA for talking,
+# take-off and landing), boats (BOAT_SEC: waiting half a round, then the crossing) and the gateways. A point in Stormwind
+# or Ironforge counts as the city's flight master. Without travel.json the chain falls back to TRAVEL_SAME_MIN /
+# TRAVEL_SEA_MIN per guide change and grouped maps to 1,500 yards.
+_TRAVEL_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "travel.json")
+TRAVEL = json.load(open(_TRAVEL_FILE, encoding="utf-8")) if _os.path.exists(_TRAVEL_FILE) else {}
+RIDE_DETOUR = float(TRAVEL.get("ride_detour", 1.3))
+FLY_EXTRA = float(TRAVEL.get("flight_extra_sec", 45))
+BOAT_SEC = 60.0 * float(TRAVEL.get("boat_min", 6.5))
+WORLD_AT = {int(a): (float(v[0]), float(v[1]), int(v[2])) for a, v in TRAVEL.get("world", {}).items()}
+TRAVEL_FP = {nm: v for nm, v in TRAVEL.get("flight_points", {}).items() if nm in FP_TIME}
+CITY_WORLD = {int(v[0]): (float(v[3]), float(v[4]), 0) for v in TRAVEL_FP.values() if len(v) >= 5}
+def world_pos(p):
+    """(world x, world y, continent 0/1) of a map point (x, y, area), or None where the map has no world placement."""
+    a = p[2]
+    if a in CITY_WORLD: return CITY_WORLD[a]
+    if a not in WORLD_AT:
+        a = zone_of(a) if "zone_of" in globals() else a            # (flight points are placed while the module loads)
+        if a in CITY_WORLD: return CITY_WORLD[a]
+        if a not in WORLD_AT: return None
+    X0, Y0, c = WORLD_AT[a]
+    W = WIDTH.get(a, 3500)
+    return (X0 - p[1] * W * 2 / 3 / 100.0, Y0 - p[0] * W / 100.0, c)
+def _tnode(p): return (p[0], p[1], p[2], world_pos(p))
+_TFP = {nm: _tnode((v[1], v[2], int(v[0]))) if v[1] is not None else (None, None, int(v[0]), CITY_WORLD[int(v[0])]) for nm, v in TRAVEL_FP.items()}
+_TBOAT = [(a, b) for a, b in TRAVEL.get("boats", []) if a in _TFP and b in _TFP]
+_TGATE = [g for g in TRAVEL.get("gateways", []) if g.get("from") in _TFP and g.get("to") in _TFP]
+def _ride_yd(u, v, detour):
+    if u[3] and v[3]:
+        return math.hypot(u[3][0] - v[3][0], u[3][1] - v[3][1]) * detour if u[3][2] == v[3][2] else None
+    if u[2] == v[2] and u[0] is not None and v[0] is not None:
+        W = WIDTH.get(u[2], 3500)
+        return math.hypot((u[0] - v[0]) * W / 100.0, (u[1] - v[1]) * W / 150.0) * detour
+    return None
+_TMEMO = {}
+def travel_secs(p, q, known=None, level=60, detour=None):
+    """Seconds from map point p to map point q (x, y, area) for a character of this level: the shortest way over rides,
+    flights between the flight points in `known` (a frozenset of names; None = all), boats and gateways. None when there
+    is no way (no world placement and no flight)."""
+    if not TRAVEL: return None
+    detour = RIDE_DETOUR if detour is None else detour
+    key = (p, q, known, level >= MOUNT_LEVEL, detour)
+    if key in _TMEMO: return _TMEMO[key]
+    yps = speed(level)
+    nodes = dict(_TFP); nodes["<from>"] = _tnode(p); nodes["<to>"] = _tnode(q)
+    kn = set(TRAVEL_FP) if known is None else set(known)
+    def edges(u):
+        nu = nodes[u]
+        for v, nv in nodes.items():
+            if v == u or v == "<from>": continue
+            d = _ride_yd(nu, nv, detour)
+            if d is not None: yield v, d / yps
+        if u in TRAVEL_FP:
+            if u in kn:
+                for v in kn:
+                    if v != u and v in TRAVEL_FP:
+                        t = fly_secs(u, v)
+                        if t: yield v, t + FLY_EXTRA
+            for a, b in _TBOAT:
+                if u == a: yield b, BOAT_SEC
+                elif u == b: yield a, BOAT_SEC
+            for g in _TGATE:
+                if u in (g["from"], g["to"]):
+                    yield (g["to"] if u == g["from"] else g["from"]), (g["sec"] + FLY_EXTRA if "sec" in g else g.get("yards", 1500) * detour / yps)
+    dist, pq = {"<from>": 0.0}, [(0.0, "<from>")]
+    res = None
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u == "<to>": res = d; break
+        if d > dist.get(u, 1e18): continue
+        for v, w in edges(u):
+            if d + w < dist.get(v, 1e18): dist[v] = d + w; heapq.heappush(pq, (d + w, v))
+    if len(_TMEMO) > 200000: _TMEMO.clear()
+    _TMEMO[key] = res
+    return res
+GROUP_OF_AREA = {a_: g_ for g_, as_ in GROUPS.items() for a_ in as_}      # area -> the grouped zone it belongs to
+def cross_map_yards(a, b):
+    """Between two maps of one grouped zone (Hillsbrad and Alterac): the real way, as yards at the mounted riding
+    speed (a flight second counts as that many yards), instead of a flat allowance. None if there is no way."""
+    ga = GROUP_OF_AREA.get(a[2], GROUP_OF_AREA.get(zone_of(a[2])))
+    if ga is None or ga != GROUP_OF_AREA.get(b[2], GROUP_OF_AREA.get(zone_of(b[2]))): return None
+    s = travel_secs(a, b, None, MOUNT_LEVEL, 1.0)
+    return None if s is None else s * RUN_YPS * MOUNT_FACTOR
 def city_way(town, zname, next_title):
     """how the closing city errand is labelled: "on the way" only when flying through the city
     costs at most a minute more than flying straight on to the next guide's hub (the addon's flight times); otherwise
@@ -4634,6 +4724,10 @@ TWO_VISITS = {"Stranglethorn Vale", "Riverglades", "Duskwood", "Wetlands", "Redr
 # file or in CZG_ONE_VISIT and it stays one guide.
 ONE_VISIT = set(_CFG.get("one_visit", [])) | {x.strip() for x in _os.environ.get("CZG_ONE_VISIT", "").split(",") if x.strip()}
 CHAIN_MIN_GAIN_MIN = float(_os.environ.get("CZG_MIN_GAIN", "0"))     # a guide stays in the chain only if the run gains this many minutes
+# Pure grinding (a gap before a guide, or after the last one) counts this many times in the chain search's score, so that a
+# plan with more quest content and less grinding wins even when it is a little slower; the hours reported stay real.
+GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
+GAP_TIE_MIN = 5.0                                                     # plans this close: the one with the shortest single grind wins
 CHAIN_TIE_MIN = float(_os.environ.get("CZG_TIE", "10"))              # ties go to questing: guides left out are put back while the whole run
                                                                       # stays within this many minutes of the best plan found (the size of the
                                                                       # assumed travel times; grinding is charged at an ideal rate nobody reaches)
@@ -4643,6 +4737,8 @@ TRAVEL_SEA_MIN = float(_os.environ.get("CZG_TRAVEL_SEA", "20"))     # assumed: t
 GRIND_EFF = float(_os.environ.get("CZG_GRIND_EFF", "1.0"))          # grinding a gap: share of the model's one same-level kill per KILL_SEC
 ENTRY_SPAN = 8                                                        # arrival levels tried per zone: the lowest its quests allow, to that + 8
 ENTRY_MIN = {str(k): v for k, v in _CFG.get("entry_min", {}).items()}   # zone name -> [level, "reason"]: never plan the zone below this level
+# zone name -> [lowest, highest, "reason"]: the chain enters the zone at one of these levels only (a settled arrival level)
+ENTRY_LEVELS = {str(k): (int(v[0]), int(v[1])) for k, v in _CFG.get("entry_levels", {}).items()}
 # Grinding a gap is neutral in the search's score (it costs its grind time and saves the same), so the
 # search could ask for a guide several levels above the level the chain reaches and leave the character a long grind
 # before it (Hinterlands -> Blasted Lands 52: 468,853 XP, 16.8 h). A guide is planned for an arrival level that needs
@@ -4717,7 +4813,7 @@ import pickle as _pk, hashlib as _hl, types as _ty, dis as _dis, time as _time, 
 _CACHE_DIR = _os.environ.get("CZG_CACHE", "")
 _CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
 _CACHE_RECORDED = ("UNIQUE_NAMES", "BUY_FROM")
-_CACHE_PURE = ("_YC", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
+_CACHE_PURE = ("_YC", "_TMEMO", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
 _CACHE = dict(on=bool(_CACHE_DIR) and not any(_os.environ.get(v_) for v_ in ("CZG_DEBUG", "CZG_DEBUG_MV", "CZG_ROUTE")),
               started=False, pid=None, checked_pid=None, static=None, static_files=0, names=None, base=None, pids=None,
               in_unit=False, run=None, warned=False)
@@ -4975,12 +5071,17 @@ def claims_view(zname):
         for o in owners:
             if zname in STARTERS and o in STARTERS and o != zname: continue
             EXCLUSIVE_TAKEN[q] = o; break
+def part_ends(P):
+    """The first and the last place (x, y, area) a guide part sends the player to: where travel into it ends and out of it
+    starts."""
+    real = [st for st in P["steps"] if not st.get("cond") and st["kind"] not in "SB" and st.get("p")]
+    return (list(real[0]["p"][:3]), list(real[-1]["p"][:3])) if real else (None, None)
 def summary(z, stats, excl=(), dropped=(), accepts=False):
     """What the planner needs from a build (small enough to pass between processes)."""
     if not z: return dict(parts=[], stats=dict(stats))
     s = dict(lo=z["lo"], hi=z["hi"], excluded=sorted(excl), dropped=[list(d) for d in dropped], stats=dict(stats),
              parts=[dict(arrive=P["arrive"], end=P["end"], pct=P.get("pct", 0), xp=P["xp"] + P["kill_xp"] + P["grind_xp"],
-                         secs=P["secs"], n=len(P["home"])) for P in z["parts"]])
+                         secs=P["secs"], n=len(P["home"]), first=part_ends(P)[0], last=part_ends(P)[1]) for P in z["parts"]])
     if accepts:
         s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
         s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
@@ -5084,7 +5185,12 @@ if __name__ == "__main__":
     if _only: todo = [t for t in todo if t[1] in _only]
     AREAS = {n: zone for zone, n in todo}
     JOBS = max(1, int(os.environ.get("CZG_JOBS") or os.cpu_count() or 2))    # worker processes for the planning builds (1 = none; default: one per core)
-    BEAM = int(os.environ.get("CZG_BEAM", "48"))
+    # The chain search runs once per beam width and keeps the shortest result (one width alone can miss a plan the others
+    # find: the result is not monotone in the width).
+    BEAMS = sorted({int(b_) for b_ in os.environ.get("CZG_BEAM", "32,48,96").split(",") if b_.strip()})
+    LOCAL_ROUNDS = int(os.environ.get("CZG_LOCAL", "6"))           # perturbation rounds of the local search after polish (0: none)
+    SEED_PLAN = json.load(open(os.environ["CZG_SEED"], encoding="utf-8")) if os.environ.get("CZG_SEED") else None   # an earlier chain.json
+    import random
     # A plan written by an earlier full build (chain.json): with CZG_ONLY it gives the listed zones the levels, quest
     # ownership and neighbours they have in the full build, without planning again.
     PLAN_IN = json.load(open(os.environ["CZG_PLAN"], encoding="utf-8")) if os.environ.get("CZG_PLAN") else None
@@ -5150,6 +5256,30 @@ if __name__ == "__main__":
     def allowed(zname): return 1 if (zname in ONE_VISIT or zname in HELD) else 2
     def cont_of(n): return CONTINENT_OF.get(n, CONTINENT)
     def hop_secs(c0, c1): return 60.0 * (TRAVEL_SAME_MIN if c0 == c1 else TRAVEL_SEA_MIN)
+    # Travel between guides: from the last point of one guide part to the first point of the next (travel_secs), flying
+    # only between flight points the character has: those in zones whose guides are done (every guide takes its own
+    # flight point) and those a character from its starting zone has (travel.json "known_at_start"). Without points or
+    # without travel.json, TRAVEL_SAME_MIN / TRAVEL_SEA_MIN on the continent the guide before ends on.
+    FP_ZONE = {nm: GROUP_OF_AREA.get(v[0]) or ZONES.get(zone_of(v[0])) or CITIES.get(v[0]) for nm, v in TRAVEL_FP.items()}
+    KNOWN_AT = {str(k): frozenset(v) for k, v in TRAVEL.get("known_at_start", {}).items()}
+    _KNOWN = {}
+    def known_fps(done, start):
+        k_ = (done, start)
+        if k_ not in _KNOWN: _KNOWN[k_] = KNOWN_AT.get(start, frozenset()) | frozenset(nm for nm, z in FP_ZONE.items() if z in done)
+        return _KNOWN[k_]
+    def pt_cont(p, dflt):
+        w_ = world_pos(tuple(p)) if p else None
+        return ("Kalimdor" if w_[2] == 1 else "Eastern Kingdoms") if w_ else dflt
+    def leg_secs(prev, P, n, done, x, start):
+        """Seconds of travel into guide part P (a summary part or a PI row) of zone n. prev = (zone, the part before) or
+        None; done = the zones whose guides are done (the zone itself only on a return); start = the starting zone."""
+        a_ = prev[1].get("last") if prev else None
+        b_ = P.get("first")
+        if a_ and b_:
+            s_ = travel_secs(tuple(a_), tuple(b_), known_fps(done, start), level_of(x)[0])
+            if s_ is not None: return s_
+        c0 = pt_cont(a_, prev[1].get("cont_out") or cont_of(prev[0])) if prev else cont_ref
+        return hop_secs(c0, cont_of(n))
 
     names = [n for _, n in todo]
     if PLAN_IN and _only:
@@ -5202,13 +5332,16 @@ if __name__ == "__main__":
             if not need: break
             for k, s in zip(need, run_tasks(task_plan, need)): SUM[k] = s
         def make_cands(side_too=False):
-            """zone -> {arrival level: (e1, e2) of the build to use}, for the visits each zone may have right now."""
-            c = {n: {} for n in names if n not in STARTERS and (side_too or n not in CHAIN_EXCLUDE)}      # side guides (config chain_exclude) stay out
+            """zone -> {arrival level: (e1, e2) of the build to use}, for the visits each zone may have right now. Side
+            guides (config chain_exclude) stay out, unless pure grinding is weighted (CZG_GRIND_WEIGHT above 1): then the
+            plan may take one back where it replaces grinding."""
+            c = {n: {} for n in names if n not in STARTERS and (side_too or GRIND_WEIGHT > 1 or n not in CHAIN_EXCLUDE)}
             for (n, e1, e2) in sorted(SUM):
                 if e2 or n not in c: continue
                 r = settle(n, e1)
                 if r[0] != "ok": continue
                 a = SUM[(n, e1, r[1])]["parts"][0]["arrive"]
+                if n in ENTRY_LEVELS and not ENTRY_LEVELS[n][0] <= a <= ENTRY_LEVELS[n][1]: continue
                 if a not in c[n] or e1 == a: c[n][a] = (e1, r[1])          # of two builds that arrive at the same level, the one asked for at it
             for n in sorted(c):
                 if not c[n]:                  # never fits its allowance: take the arrival levels with the fewest parts
@@ -5225,10 +5358,17 @@ if __name__ == "__main__":
             x_ref, cont_ref = int(starts[ref]), cont_of(ref)
         else:
             ref = None; x_ref, cont_ref = XP_AT[min(min(c) for c in cands.values())], cont_of(sorted(cands)[0])
-        def take(x, t, cont, n, P):
-            """One visit: travel there, grind up to its arrival level if short, then the guide. -> (x, t)"""
+        START_PART = (ref, SUM[(ref, 0, 0)]["parts"][-1]) if ref else None
+        def prev_of(seq):
+            """(zone, summary part) of the last visit of a sequence, or the starting zone's last part."""
+            if not seq: return START_PART
+            n, k, a = seq[-1]
+            return (n, SUM[(n,) + cands[n][a]]["parts"][k])
+        def take(x, t, prev, n, P, done):
+            """One visit: travel there, grind up to its arrival level if short, then the guide. -> (x, t). t is the
+            search's time, in which a second of pure grinding counts GRIND_WEIGHT times."""
             gap = max(0, XP_AT[P["arrive"]] - x)
-            t += hop_secs(cont, cont_of(n)) + grind_secs(x, x + gap); x += gap
+            t += leg_secs(prev, P, n, done, x, ref) + GRIND_WEIGHT * grind_secs(x, x + gap); x += gap
             if x + P["xp"] >= XP_60 and P["xp"] > 0: return XP_60, t + P["secs"] * (XP_60 - x) / P["xp"]
             return x + P["xp"], t + P["secs"]
         def bucket(x):                                      # two buckets per level
@@ -5244,17 +5384,19 @@ if __name__ == "__main__":
         def blocked(n, done):
             """A zone whose way in needs another zone first (config chain_after) is not open before that zone."""
             return any(p not in done for p in CHAIN_AFTER.get(n, ()) if p in cands)
-        def search():
+        def search(beam):
             """Beam search over sequences of visits (zone, part index, arrival level asked for). States are compared only
             with states at about the same XP (same half level) and on the same continent, by the time they have saved
-            against grinding to that XP; the BEAM best of each group go on. Comparing by depth instead lets a state that
+            against grinding to that XP; the `beam` best of each group go on. Comparing by depth instead lets a state that
             grinds ahead to the rich high-level guides push out one that is still doing a block of modest guides which
-            pays only once it is finished."""
+            pays only once it is finished. Two states are the same only if they also stand in the same guide (the next
+            leg starts there). A plan may end only when every zone it has begun is finished: no part of a zone is left
+            as a guide no chain reaches."""
             g0 = grind_time_to(x_ref)
             B = collections.defaultdict(dict)               # bucket -> {key: [score, state, expanded]}
             def put(x, t, cont, done, pend, seq):
-                score = round(grind_time_to(x) - g0 - t, 3)
-                d, key = B[bucket(x)], (done, pend, cont)
+                score = round(GRIND_WEIGHT * (grind_time_to(x) - g0) - t, 3)
+                d, key = B[bucket(x)], (done, pend, cont, seq[-1][:2] if seq else None)
                 if key not in d or (-score, seq) < (-d[key][0], d[key][1][5]): d[key] = [score, (x, t, cont, done, pend, seq), False]
             put(x_ref, 0.0, cont_ref, frozenset(), (), ())
             best = None
@@ -5263,31 +5405,36 @@ if __name__ == "__main__":
                     pick, seen = [], collections.Counter()
                     for v in sorted(B[b].values(), key=lambda v: (-v[0], v[1][5])):
                         seen[v[1][2]] += 1
-                        if seen[v[1][2]] <= BEAM and not v[2]: pick.append(v)
+                        if seen[v[1][2]] <= beam and not v[2]: pick.append(v)
                     if not pick: break
                     for v in pick:
                         v[2] = True
                         x, t, cont, done, pend, seq = v[1]
-                        total = t + grind_secs(x, XP_60)
-                        if best is None or (round(total, 3), seq) < best: best = (round(total, 3), seq)
+                        if not pend:
+                            total = t + GRIND_WEIGHT * grind_secs(x, XP_60)
+                            if best is None or (round(total, 3), seq) < best: best = (round(total, 3), seq)
                         if x >= XP_60: continue
                         L = level_of(x)[0]
                         moves = [(a - L, n, a, 0) for n in sorted(cands) if n not in done and not blocked(n, done) for a in options(n, L, x)]
                         for n, a, k in pend:                  # the rest of a zone: its numbers hold when it is done about when it opens
                             back = SUM[(n,) + cands[n][a]]["parts"][k]["arrive"]
                             if L <= back + RETURN_LATE: moves.append((max(0, back - L), n, a, k))
+                        prev = prev_of(seq)
                         for gapl, n, a, k in sorted(moves)[:16]:          # the nearest in level; any of them may be skipped
                             parts = SUM[(n,) + cands[n][a]]["parts"]
-                            x2, t2 = take(x, t, cont, n, parts[k])
+                            x2, t2 = take(x, t, prev, n, parts[k], done)
                             pend2 = tuple(sorted([p for p in pend if p[0] != n] + ([(n, a, k + 1)] if k + 1 < len(parts) else [])))
-                            put(x2, t2, cont_of(n), done | {n}, pend2, seq + ((n, k, a),))
+                            put(x2, t2, pt_cont(parts[k].get("last"), cont_of(n)), done | {n}, pend2, seq + ((n, k, a),))
                 del B[b]
             return best
-        def walk(seq):
+        def walk(seq, weight=None, detail=False):
             """Follow a sequence of visits (zone, part index, arrival level asked for): every arrival level is the one
-            asked for or, if the character is past it, the lowest one open at the level reached. -> (seconds to 60,
-            [(zone, part index, arrival level used)]), or None if the sequence cannot be done."""
-            x, t, cont, used, out = x_ref, 0.0, cont_ref, {}, []
+            asked for or, if the character is past it, the lowest one open at the level reached. -> (seconds to 60, in which
+            pure grinding counts `weight` times (default GRIND_WEIGHT), [(zone, part index, arrival level used)]), or None
+            if the sequence cannot be done or leaves part of a zone it has begun undone. detail: also the pure-grind
+            stretches (seconds, before each visit and after the last) and the travel legs."""
+            w_ = GRIND_WEIGHT if weight is None else weight
+            x, t, prev, used, out, gaps, legs = x_ref, 0.0, START_PART, {}, [], [], []
             for n, k, a in seq:
                 if k == 0:
                     if blocked(n, used): return None                      # its way in is not open yet
@@ -5297,13 +5444,26 @@ if __name__ == "__main__":
                     # when the grind to it is short
                     low = min(c for c in cands[n] if c >= level_of(x)[0])
                     if CHAIN_MAX_GAP_MIN > 0 and ar[0] > low and grind_secs(x, XP_AT[ar[0]]) > CHAIN_MAX_GAP_MIN * 60: return None
+                    if n in used: return None
                     used[n] = ar[0]
                 elif n not in used: return None
                 parts = SUM[(n,) + cands[n][used[n]]]["parts"]
                 if k >= len(parts) or (k and level_of(x)[0] > parts[k]["arrive"] + RETURN_LATE): return None
-                x, t = take(x, t, cont, n, parts[k]); cont = cont_of(n)
+                P = parts[k]
+                gap = max(0, XP_AT[P["arrive"]] - x)
+                g_ = grind_secs(x, x + gap)
+                l_ = leg_secs(prev, P, n, frozenset(z for z in used if z != n or k > 0), x, ref)
+                t += l_ + w_ * g_; x += gap
+                gaps.append(g_); legs.append(l_)
+                if x + P["xp"] >= XP_60 and P["xp"] > 0: t += P["secs"] * (XP_60 - x) / P["xp"]; x = XP_60
+                else: t += P["secs"]; x += P["xp"]
+                prev = (n, P)
                 out.append((n, k, used[n]))
-            return t + grind_secs(x, XP_60), out
+            for n_, a_ in used.items():                                   # every zone begun is finished
+                if len(SUM[(n_,) + cands[n_][a_]]["parts"]) > sum(1 for v in out if v[0] == n_): return None
+            tail = grind_secs(x, XP_60)
+            if detail: return t + w_ * tail, out, dict(gaps=gaps + [tail], legs=legs)
+            return t + w_ * tail, out
         def polish(seq, banned=frozenset()):
             """Hill climbing on the result: add a visit that is not in it, take one out, move one, or ask for another
             arrival level, as long as the run to 60 gets shorter. Catches what the beam's ranking cut off."""
@@ -5327,11 +5487,76 @@ if __name__ == "__main__":
                     if r is not None and r[0] < best - 1e-6 and (found is None or r[0] < found[0] - 1e-9): found = r
                 if not found: return best, cur
                 best, cur = found
+        def local_moves(cur, rnd, banned):
+            """Every plan one move away: take a visit out, put a zone in, move a visit or a block of two or three, swap
+            two visits, change an arrival level, add a second visit; in a seeded random order."""
+            n_, out = len(cur), []
+            inside = {v[0] for v in cur}
+            for i in range(n_):
+                n, k, a = cur[i]
+                out.append([v for j, v in enumerate(cur) if j != i and not (k == 0 and v[0] == n)])
+                rest = cur[:i] + cur[i + 1:]
+                out += [rest[:j] + [cur[i]] + rest[j:] for j in range(n_) if j != i]
+                if k == 0:
+                    out += [cur[:i] + [(n, 0, a2)] + cur[i + 1:] for a2 in sorted(cands[n]) if a2 != a]
+                    if not any(v[0] == n and v[1] == 1 for v in cur) and (n, 1) not in banned:
+                        out += [cur[:j] + [(n, 1, a)] + cur[j:] for j in range(i + 1, n_ + 1)]
+                for j in range(i + 1, n_):
+                    s_ = list(cur); s_[i], s_[j] = s_[j], s_[i]; out.append(s_)
+                for L_ in (2, 3):
+                    if i + L_ <= n_:
+                        blk, rest2 = cur[i:i + L_], cur[:i] + cur[i + L_:]
+                        out += [rest2[:j] + blk + rest2[j:] for j in range(len(rest2) + 1) if j != i]
+            for n in sorted(cands):
+                if n not in inside and n not in banned:
+                    out += [cur[:j] + [(n, 0, a)] + cur[j:] for a in sorted(cands[n]) for j in range(n_ + 1)]
+            rnd.shuffle(out)
+            return out
+        def local_search(total, seq, banned=frozenset()):
+            """After polish: first-improvement descent over local_moves, then LOCAL_ROUNDS times two random moves and
+            the same descent, keeping the shortest plan. Seeded, so a build gives the same plan every time."""
+            rnd = random.Random(0)
+            def descend(t_, s_):
+                while True:
+                    for o in local_moves(s_, rnd, banned):
+                        r = walk(o)
+                        if r is not None and r[0] < t_ - 1e-6: t_, s_ = r[0], list(r[1]); break
+                    else: return t_, s_
+            bt, bs = descend(total, list(seq))
+            for _ in range(LOCAL_ROUNDS):
+                c, ok = list(bs), True
+                for _k in range(2):
+                    nxt = next((walk(o) for o in local_moves(c, rnd, banned) if walk(o) is not None), None)
+                    if nxt is None: ok = False; break
+                    c = list(nxt[1])
+                if not ok: continue
+                r = walk(c)
+                t2, s2 = descend(r[0], list(r[1]))
+                if t2 < bt - 1e-6: bt, bs = t2, s2
+            return bt, bs
+        def seed_seq():
+            """The order of an earlier chain.json (CZG_SEED) as a sequence, each zone asked for at its earlier entry level."""
+            req = SEED_PLAN.get("zones", {})
+            return [(n, int(k), int((req.get(n, {}).get("req") or [0])[0])) for n, k in SEED_PLAN.get("order", []) if n in cands]
+        def longest_grind(seq):
+            r = walk(seq, detail=True)
+            return max(r[2]["gaps"]) if r else 0.0
         def plan_chain():
-            """The sequence of visits for the candidates as they stand. A visit stays only if the run gains at least
-            CHAIN_MIN_GAIN_MIN from it: a smaller gain is inside the error of the assumed travel times, and a guide that
-            is not worth the trip is better left as a side guide. -> (seconds to 60, sequence)"""
-            total, seq = polish(search()[1])
+            """The sequence of visits for the candidates as they stand: the shortest of the beam searches (one per
+            width in BEAMS) and of the earlier chain (CZG_SEED), each polished, then the local search. A visit stays only
+            if the run gains at least CHAIN_MIN_GAIN_MIN from it: a smaller gain is inside the error of the travel
+            times, and a guide that is not worth the trip is better left as a side guide. Then ties go to questing, and
+            among plans within GAP_TIE_MIN of the one chosen, the one whose longest stretch of pure grinding is shortest.
+            -> (seconds to 60 (pure grinding weighted), sequence)"""
+            pool = []
+            for b_ in BEAMS:
+                r = search(b_)
+                if r and walk(list(r[1])) is not None: pool.append(polish(r[1]))
+            if SEED_PLAN:
+                r = walk(seed_seq())
+                if r is not None: pool.append(polish(r[1]))
+            total, seq = min(pool, key=lambda r: (round(r[0], 3), r[1]))
+            total, seq = local_search(total, seq)
             banned = set()
             while True:
                 weak = []
@@ -5363,7 +5588,9 @@ if __name__ == "__main__":
                         if r is not None and r[0] - best_total <= CHAIN_TIE_MIN * 60 and (found is None or r[0] < found[0] - 1e-9): found = r
                 if not found: break
                 total, seq = found
-            return total, seq
+            zones_ = {v[0] for v in seq}               # (a plan that leaves out a guide the ties put back is not a tie)
+            near = [(t_, list(s_)) for t_, s_ in pool + [(total, seq)] if t_ <= total + GAP_TIE_MIN * 60 and {v[0] for v in s_} >= zones_]
+            return min(near, key=lambda r: (round(longest_grind(r[1]) / 60), round(r[0], 3), r[1]))
         def show_plan(seq):
             x, cont = x_ref, cont_ref
             for n, k, a in seq:
@@ -5425,8 +5652,10 @@ if __name__ == "__main__":
             HELD.update(fail); REFUSED_BY_GAIN.update({sp["zone"]: sp for sp in SPLITS if not sp["kept"]})
         SPLITS += [sp for n, sp in sorted(REFUSED_BY_GAIN.items()) if not any(x["zone"] == n for x in SPLITS)]
         order = [(n, k) for n, k, a in best[1]]
-        say(f"chain: {len(order)} visits, model time from {ref or 'level ' + str(level_of(x_ref)[0])} to 60: {best[0] / 3600:.1f} h "
-            f"(grinding everything: {grind_secs(x_ref, XP_60) / 3600:.1f} h)")
+        real_ = walk(best[1], weight=1.0, detail=True)
+        say(f"chain: {len(order)} visits, model time from {ref or 'level ' + str(level_of(x_ref)[0])} to 60: {real_[0] / 3600:.1f} h "
+            f"(grinding everything: {grind_secs(x_ref, XP_60) / 3600:.1f} h); longest pure grind {max(real_[2]['gaps']) / 3600:.1f} h"
+            + (f"; search score with pure grinding x{GRIND_WEIGHT:g}: {best[0] / 3600:.1f} h" if GRIND_WEIGHT != 1 else ""))
         if os.environ.get("CZG_PLAN_ONLY"):                  # development aid: show the search result from the table and stop
             show_plan(best[1]); sys.exit(0)
         def alone(n, a):
@@ -5585,6 +5814,9 @@ if __name__ == "__main__":
                               cont_out=area_cont(real[-1]["p"][2], cont_of(n)) if real else cont_of(n), need=need_level(z, P), mob_span=P["mob_span"])
             tail_maps_ = [int(m_) for l_ in (TAIL.get(n) or []) for m_ in re.findall(r"\{map:(\d+)\}", l_)] if k == len(z["parts"]) - 1 else []
             if tail_maps_: PI[(n, k)]["cont_out"] = area_cont(tail_maps_[-1], PI[(n, k)]["cont_out"])      # the closing steps of the config end there
+            PI[(n, k)]["first"], PI[(n, k)]["last"] = part_ends(P)                                          # where travel in ends and out starts
+            tail_pts_ = [[float(x_), float(y_), int(m_)] for l_ in (TAIL.get(n) or []) for m_, x_, y_ in re.findall(r"\{map:(\d+)\},([\d.]+),([\d.]+)", l_)] if tail_maps_ else []
+            if tail_pts_: PI[(n, k)]["last"] = tail_pts_[-1]
         # Later parts: a quest whose lead-in was handed in during an earlier part, or that was picked up there, is only
         # there for a character who did that part. Its pickup is gated on the lead-in and its other steps on having
         # the quest, so a character who starts with the later part is never told to do something the game refuses.
@@ -5621,14 +5853,19 @@ if __name__ == "__main__":
             PI.setdefault((row["zone"], row["part"]), row)
     # the planned character
     x, cont, prev, t_guides, t_grind, t_travel = x_ref, cont_ref, None, 0.0, 0.0, 0.0
+    ks_ = [k_ for (n_, k_) in PI if n_ == ref]
+    at_ = (ref, max(ks_)) if ks_ else None                 # where the character stands: the end of the starting zone's guide
+    done_ = set()
     for n, k in order:
         r = PI[(n, k)]
         gap = max(0, XP_AT[r["arrive"]] - x)
         r.update(kind="chain", pos=order.index((n, k)), x_before=x, gap=gap, grind_secs=grind_secs(x, x + gap),
-                 travel_secs=hop_secs(cont, r["continent"]), prev=prev)
+                 travel_secs=leg_secs((at_[0], PI[at_]) if at_ else None, r, n, frozenset(z for z in done_ if z != n or k > 0), x, ref),
+                 prev=prev, leg_from=PI[at_]["title"] if at_ else None)
         x = min(XP_60, x + gap + r["xp"]); r["x_out"] = x
         t_guides += r["secs"]; t_grind += r["grind_secs"]; t_travel += r["travel_secs"]
         cont, prev = r["continent"], (n, k)
+        done_.add(n); at_ = (n, k)
     for (n, k), r in sorted(PI.items()):
         if r.get("kind") == "chain": continue
         r.update(kind="start" if n in STARTERS else "side", pos=None, x_before=None, gap=0, grind_secs=0.0, travel_secs=0.0, prev=None,
@@ -5650,6 +5887,9 @@ if __name__ == "__main__":
         nx = link(n, k)
         r["next"] = nx
         if nx: NEXT_GUIDE[r["title"]] = PI[nx]["title"]
+    for (n, k), r in sorted(PI.items()):       # the way from a starting zone (or a side guide) to the guide it links to
+        if r["kind"] != "chain" and r.get("next"):
+            r["leg_out_secs"] = leg_secs((n, r), PI[r["next"]], r["next"][0], frozenset({n}), r["x_out"], n if n in STARTERS else ref)
     SIDE = sorted((t for t, r in PI.items() if r["kind"] == "side"), key=lambda t: (PI[t]["arrive"], t))
     # Hand-written closing steps (config "tail") were needed when a quest left the continent. With one quest table the
     # route may pick such a quest up itself, and the chain decides which guide comes next: a pickup in the tail is
@@ -5950,6 +6190,8 @@ if __name__ == "__main__":
                            continent=r["continent"], kind=r["kind"], chain_pos=r["pos"], next=NEXT_GUIDE.get(P["title"]),
                            chain_level_before=lvl_text(r["x_before"]) if r["x_before"] is not None else None,
                            chain_gap_xp=r["gap"], chain_grind_hours=round(r["grind_secs"] / 3600, 2),
+                           leg_in_hours=round(r["travel_secs"] / 3600, 3) if r["kind"] == "chain" else None, leg_from=r.get("leg_from"),
+                           leg_out_hours=round(r["leg_out_secs"] / 3600, 3) if r.get("leg_out_secs") is not None else None,
                            chain_level_after=lvl_text(r["x_out"]), entry=list(REQ[n]), gated_by_earlier_part=z["gated_parts"] if k else [],
                            mob_levels=list(P["mob_span"]) if P["mob_span"] else None,
                            bands=[dict(mob_lo=b["mob_lo"], mob_hi=b["mob_hi"], steps=b["steps"], kills=b["kills"], plan_level_lo=b["plan_lo"],
@@ -6085,7 +6327,7 @@ end
                                 RXPGuides=toc_version(f"{RXP_DIR}/RXPGuides.toc")),
                   settings={k: os.environ.get(k, "") for k in ("PYTHONHASHSEED", "BATCH", "OPTIMIZE", "SERVICES", "DROP_FRAC", "DROP_LOW", "HUB_YD",
                                                                "CZG_EXCLUDE", "CZG_ONLY", "CZG_PLAN", "CZG_TRAVEL_SAME", "CZG_TRAVEL_SEA", "CZG_GRIND_EFF",
-                                                               "CZG_BEAM")})
+                                                               "CZG_BEAM", "CZG_GRIND_WEIGHT", "CZG_LOCAL", "CZG_SEED")})
     conts = list(dict.fromkeys(PI[t]["continent"] for t in emit_order))
     head = ('-- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: ' + " and ".join(conts) + '.\n-- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.\n-- Independent project, not made or endorsed by RestedXP or the Questie team.\n'
             + f'-- Built from generator {inputs["generator"]} and data {inputs["data"]} (see report.json).\n'
@@ -6126,8 +6368,11 @@ end
                gap_grind_hours=round(t_grind / 3600, 2), gap_grind_xp=sum(PI[t]["gap"] for t in order), travel_hours=round(t_travel / 3600, 2),
                end_level=lvl_text(x_end), xp_short_of_60=max(0, XP_60 - x_end), grind_hours_to_60_after=round(grind_secs(x_end, XP_60) / 3600, 2),
                total_hours=round((t_guides + t_grind + t_travel + grind_secs(x_end, XP_60)) / 3600, 2),
-               pure_grind_hours=round(grind_secs(x_ref, XP_60) / 3600, 2))
-    model = dict(travel_same_min=TRAVEL_SAME_MIN, travel_sea_min=TRAVEL_SEA_MIN, grind_eff=GRIND_EFF, kill_sec=KILL_SEC, grind_walk=GRIND_WALK,
+               pure_grind_hours=round(grind_secs(x_ref, XP_60) / 3600, 2),
+               longest_grind_hours=round(max([PI[t]["grind_secs"] for t in order] + [grind_secs(x_end, XP_60)]) / 3600, 2),
+               longest_grind_before=max([(PI[t]["grind_secs"], PI[t]["title"]) for t in order] + [(grind_secs(x_end, XP_60), "level 60")])[1] if order else None)
+    model = dict(travel_same_min=TRAVEL_SAME_MIN, travel_sea_min=TRAVEL_SEA_MIN, travel="travel.json" if TRAVEL else "flat", grind_weight=GRIND_WEIGHT,
+                 beams=BEAMS, local_rounds=LOCAL_ROUNDS, grind_eff=GRIND_EFF, kill_sec=KILL_SEC, grind_walk=GRIND_WALK,
                  min_gain_minutes=CHAIN_MIN_GAIN_MIN, named_two_visits=sorted(TWO_VISITS), one_visit=sorted(ONE_VISIT))
     json.dump(dict(model=model, inputs=inputs, start=dict(zone=ref, x=x_ref, continent=cont_ref), starters=sorted(STARTERS),
                    order=[list(t) for t in order], run=run, splits=SPLITS, claims={str(q): o for q, o in CLAIMS.items()},
@@ -6148,8 +6393,9 @@ end
     for t in order:
         r = PI[t]
         say(f"  {r['title']:<52} {r['continent'][:4]} in {lvl_text(r['x_before']):<9} gap {r['gap']:>7,} XP {r['grind_secs'] / 3600:4.1f} h | "
-            f"guide {r['xp']:>7,} XP {r['secs'] / 3600:4.1f} h | out {lvl_text(r['x_out'])}")
+            f"travel {r['travel_secs'] / 60:4.1f} min | guide {r['xp']:>7,} XP {r['secs'] / 3600:4.1f} h | out {lvl_text(r['x_out'])}")
     say(f"  total {run['total_hours']} h: guides {run['guide_hours']}, gaps {run['gap_grind_hours']} ({run['gap_grind_xp']:,} XP), travel {run['travel_hours']}, "
-        f"to 60 after the last guide {run['grind_hours_to_60_after']} ({run['xp_short_of_60']:,} XP). Grinding everything: {run['pure_grind_hours']} h.")
+        f"to 60 after the last guide {run['grind_hours_to_60_after']} ({run['xp_short_of_60']:,} XP). Grinding everything: {run['pure_grind_hours']} h. "
+        f"Longest pure grind: {run['longest_grind_hours']} h (before {run['longest_grind_before']}).")
     for t in SIDE: say(f"  outside the chain: {PI[t]['title']}")
     _cache_summary()

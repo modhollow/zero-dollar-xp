@@ -8,6 +8,8 @@
 # Output: CustomZoneGuides.lua, quests.csv, report.json, chain.json (the plan), log.txt, flow.txt (the 1-60 run).
 # Optional: CZG_CACHE=<dir> keeps every planning and final zone build under a key of everything it reads, so a run
 # with unchanged inputs reuses it (see "Build cache" in generate.py). Unset or empty: everything is built afresh.
+# Optional: CZG_SEED=<chain.json of an earlier build> also tries that build's chain order when planning (the shorter plan
+# wins). travel.json (made by travel_data.py) holds the map placement and flight points for the travel times.
 # Optional: CZG_JOBS=<n> worker processes for the planning builds (default: one per core; 1 = none). The guides are
 # the same for any value.
 # When inputs.lock is next to this script (it is written for each release), the inputs are checked against it before
@@ -18,7 +20,7 @@ DB="${1:?data dir}"; QDB="${2:?QuestieDB dir}"; QST="${3:?Questie dir}"; RXP="${
 mkdir -p "$OUT"
 # Every setting that changes the output is pinned here: two runs give the same bytes.
 export PYTHONHASHSEED=0 RXP_DIR="$RXP"
-unset BATCH OPTIMIZE SERVICES DROP_FRAC DROP_LOW HUB_YD CZG_EXCLUDE CZG_ONLY CZG_PLAN CZG_CONFIG CZG_TRAVEL_SAME CZG_TRAVEL_SEA CZG_GRIND_EFF CZG_BEAM CZG_TABLE CZG_INDEX CZG_OTHER_INDEX CZG_DEBUG CZG_ONE_VISIT CZG_TIE CZG_PLAN_ONLY CZG_MIN_GAIN CZG_MAX_GAP CZG_QUEST_ABOVE
+unset BATCH OPTIMIZE SERVICES DROP_FRAC DROP_LOW HUB_YD CZG_EXCLUDE CZG_ONLY CZG_PLAN CZG_CONFIG CZG_TRAVEL_SAME CZG_TRAVEL_SEA CZG_GRIND_EFF CZG_BEAM CZG_TABLE CZG_INDEX CZG_OTHER_INDEX CZG_DEBUG CZG_ONE_VISIT CZG_TIE CZG_PLAN_ONLY CZG_MIN_GAIN CZG_MAX_GAP CZG_QUEST_ABOVE CZG_GRIND_WEIGHT CZG_LOCAL
 export CZG_CACHE="${CZG_CACHE-}"
 LOCK="$HERE/inputs.lock"
 if [ -f "$LOCK" ]; then
