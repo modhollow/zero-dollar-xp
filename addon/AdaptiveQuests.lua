@@ -2918,8 +2918,10 @@ do
         local target = type(n) == "table" and n2 or n
         -- accept elements ticked off by hand (skip set, never completed) on the steps being left
         for _, step in ipairs(ActiveSteps()) do
+            -- a step that stays on screen is not being left: a tick can still be taken back there
+            local leaving = type(target) == "number" and step.index and target > step.index
             -- v3: a step skipped by hand while the "Not here?" hint was up is set aside, not dismissed
-            if not LeavingHinted(guide, step, target) then
+            if leaving and not LeavingHinted(guide, step, target) then
                 for _, el in ipairs(step.elements or {}) do
                     local qid = ACCEPT[el.tag] and not el.ids and tonumber(el.questId)
                     if qid and el.skip and not el.completed then
@@ -3179,7 +3181,14 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
     elseif cmd == "clear" then
         if guide then ReleaseAll(guide) end
         wipe(announced)
-        d.dismissed = nil
+        -- pickups skipped by hand in this guide only (keyed "<guide key>:<quest id>")
+        if d.dismissed and guide then
+            local prefix = GuideKey(guide) .. ":"
+            for k in pairs(d.dismissed) do
+                if type(k) == "string" and k:sub(1, #prefix) == prefix then d.dismissed[k] = nil end
+            end
+            if next(d.dismissed) == nil then d.dismissed = nil end
+        end
         Print("Recovery steps and backlog cleared for this guide.")
         A.RequestRefresh()
     elseif cmd == "xp" then
