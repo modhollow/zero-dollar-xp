@@ -69,7 +69,7 @@ FOLLOW = {
     721: {2948: "do"},                         # Gnome Improvement (Ironforge, 2,750 XP)
     16544: {92459: "do"},                      # Friend of the Kirin Tor (265 XP)
     16550: {95798: "do", 95799: "do"},         # The Web of Magic (Dalaran), Findings for the Explorer's League (Ironforge)
-    722: {93606: "do"},                        # Not on Squealing Terms (Kog'thug, 3,900 XP)
+    2100: {93604: "do", 93606: "do"},          # Agamaggan's Blood, Not on Squealing Terms (3,900 XP): see MOVED
     1337: {2501: "do"},                        # Badlands Reagent Run II (3,750 XP)
     16842: {94891: "do"},                      # News to Farholde (4,050 XP)
     1176: {2992: "do", 2993: "do", 2994: "do"},  # The Divination -> Return to the Hinterlands -> Saving Sharpbeak (10,500 XP)
@@ -79,6 +79,11 @@ FOLLOW = {
     2017: {5264: "do"},
     1583: {5161: "do", 5162: "do", 5164: "do"},   # Haleh and Jeziba deliveries after The Matron Protectorate (7,920 XP)                        # Lord Maxwell Tyrosus (6,600 XP)
 }
+
+# dungeon -> {quest: why}: a quest of this dungeon that is done from another guide. Agamaggan's Blood (Razorfen Downs,
+# 37-46) needs Rot and Regret, a Maraudon (46-55) quest, first: in the Razorfen Downs guide it pulled in the whole
+# Shen'dralas chain and a Maraudon step that cannot be done at that level. The Maraudon guide does it (FOLLOW).
+MOVED = {722: {93604: "its chain needs Rot and Regret first, a Maraudon quest: it is in the Maraudon guide"}}
 
 # dungeon -> quests whose hand-in has to come before the first run (the dungeon's door needs it).
 # Scholomance's gate needs the Skeleton Key (Classic; not checked on Forever).
@@ -199,11 +204,7 @@ CONTINUES = {
     205: "Brother Nimetz also gives Mai'Zoth (5,050 XP, Stranglethorn Vale) once both of his quests are done; not in this guide.",
 }
 # dungeon -> quest -> line on its pickup step (chains that cannot finish at this guide's level)
-CHAIN_NOTES = {
-    722: {93594: "This chain (to Passing the Blame and Agamaggan's Blood) needs Rot and Regret, a Maraudon quest (dungeon 46-55, "
-                 "the Maraudon guide), before Passing the Blame. Do the steps up to Woodwyrd now only for their XP, or tick them "
-                 "and skip to the run."},
-}
+CHAIN_NOTES = {}
 
 # ------------------------------------------------------------------ class quests
 # A class quest is part of a guide when every other test passes, it needs less than level 60 (the epic mounts and
