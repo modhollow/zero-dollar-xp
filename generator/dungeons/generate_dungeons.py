@@ -99,16 +99,19 @@ def drop_sources(iid, limit=4):
     """Names of what drops or holds an item, best first: [(kind, id, name, rate or None)]"""
     it = D.I.get(iid) or {}
     rates = D.DROP.get(iid, {})
-    out = []
+    out, givers = [], []
     for n in it.get("2") or []:
         if n in CFG.DROP_EXCLUDE.get(iid, ()): continue
         rec = D.N.get(n)
         # "AH" in the data marks many neutral and scripted mobs (grubs, Sergeant Bly, Pusillin): they do drop the item
         if rec and rec.get("1") and rec.get("13") != "A":
             out.append(("npc", n, re.sub(r" Shapeshift$", "", lua_safe(rec["1"])), rates.get(n)))
+        elif rec and rec.get("1"):
+            givers.append(("giver", n, lua_safe(rec["1"]), None))   # a friendly NPC hands it over (Bailor Stonehand)
     placed = [t for t in out if D.N[t[1]].get("7")]
     if placed: out = placed                                 # a source with no spawn on record is named only when nothing else is
     out.sort(key=lambda t: (-(t[3] or 0), -((D.N[t[1]].get("6") or 0) == 3), t[2]))
+    if not out: out = givers                                # nobody drops it: the friendly NPCs who give it are the source
     for o in it.get("3") or []:
         rec = D.O.get(o)
         if rec and rec.get("1"): out.append(("object", o, lua_safe(rec["1"]), None))
@@ -116,6 +119,8 @@ def drop_sources(iid, limit=4):
     for t in out:
         if t[2] not in seen: seen.add(t[2]); uniq.append(t)
     return uniq[:limit], len(uniq)
+
+SRC_COLOR = {"npc": "|cRXP_ENEMY_%s|r", "giver": "|cRXP_FRIENDLY_%s|r", "object": "|cRXP_PICK_%s|r"}
 
 def item_loc(iid):
     """Where a quest-starting item is found."""
@@ -125,7 +130,7 @@ def item_loc(iid):
     if ds and not out: return Loc("inside", "item", iid, name, dungeon=sorted(ds)[0])
     pins, area_count = [], collections.Counter()
     for kind, sid, _n, _r in drop_sources(iid, 6)[0]:
-        l = npc_loc(sid) if kind == "npc" else obj_loc(sid)
+        l = npc_loc(sid) if kind in ("npc", "giver") else obj_loc(sid)
         if l.cls == "world":
             for p in l.pins: area_count[p[0]] += 1; pins.append(p)
     if pins:
@@ -222,14 +227,14 @@ def objective_parts(qid, did, core):
             srcs, total = drop_sources(o["ids"][0], 4)
             o["srcs"], o["src_total"] = srcs, total
             for kind, sid, _n, _r in srcs:
-                l = npc_loc(sid) if kind == "npc" else obj_loc(sid)
+                l = npc_loc(sid) if kind in ("npc", "giver") else obj_loc(sid)
                 if l.cls == "world": pins += l.pins
             it = D.I.get(o["ids"][0]) or {}
             for v in (it.get("14") or [])[:6]:
                 l = npc_loc(v)
                 if l.cls == "world" and friendly(v): vendor = l; break
             o["vendor"] = vendor
-            npc_srcs = [t_ for t_ in srcs if t_[0] == "npc"]
+            npc_srcs = [t_ for t_ in srcs if t_[0] in ("npc", "giver")]
             cls_ = it.get("12")
             n_vend = len(it.get("14") or [])
             generic = cls_ == 7 and (not npc_srcs or total > 8 or any(t_[0] == "object" for t_ in srcs))   # herbs, bars, cloth, leather
@@ -279,6 +284,12 @@ def objective_parts(qid, did, core):
             elif core: parts.setdefault(("inside", did), []).append(o)
             else: parts.setdefault(("none", idx), []).append(o)
         objs = objs + [o]
+    if not objs and qid in CFG.OBJ_IN_DUNGEON:
+        # no objectives on record, but the quest text says the work is inside a dungeon (dq_config.OBJ_IN_DUNGEON)
+        e_ = CFG.OBJ_IN_DUNGEON[qid]
+        o = dict(kind="unknown", ids=[], name="", idx=1, pins=[], ds={e_}, out=False)
+        parts.setdefault(("inside", e_), []).append(o)
+        objs = [o]
     if not objs and qid >= 91000 and WORK.search(clean(" ".join(q.get("8") or []))):
         o = dict(kind="unknown", ids=[], name="", idx=1, pins=[], ds=set(), out=False)
         parts.setdefault(("inside", did) if core else ("none", 1), []).append(o)
@@ -312,8 +323,12 @@ def describe(o, inside=False):
     """One instruction line for an objective. Inside a dungeon everything is elite, so only bosses and rares are marked."""
     k = o["kind"]
     if k == "note": return "|cRXP_WARN_%s|r" % lua_safe(o["name"])
+    if (o.get("q"), o.get("idx")) in CFG.OBJ_LINE: return CFG.OBJ_LINE[(o["q"], o["idx"])]
     if k in ("creature", "killcredit") and o.get("talk"):
         if o.get("custom") or internal(o["name"]): return lua_safe(o["name"]) if o.get("custom") and not internal(o["name"]) else None
+        # an NPC that needs a standing or a condition, or is not confirmed to talk to an Alliance character: say so
+        r = next((V.rule(n) for n in o["ids"] if V.rule(n)), None)
+        if r: return "Speak with |cRXP_WARN_%s|r |cRXP_WARN_(%s %s)|r" % (lua_safe(o["name"]), lua_safe(r["name"]), lua_safe(r["short"]))
         return "Speak with |cRXP_FRIENDLY_%s|r" % lua_safe(o["name"])
     if k in ("creature", "killcredit"):
         if internal(o["name"]): return None                 # an internal marker, not a mob: the quest text says what to do
@@ -335,6 +350,7 @@ def describe(o, inside=False):
             if kind == "npc":
                 r = RANK.get((D.N.get(sid) or {}).get("6") or 0)
                 names.append("|cRXP_ENEMY_%s|r%s" % (nm, " (%s)" % r if r in ("boss", "rare", "rare elite") else ""))
+            elif kind == "giver": names.append("|cRXP_FRIENDLY_%s|r (talk to them)" % nm)
             else: names.append("|cRXP_PICK_%s|r" % nm)
         more = " and %d more" % (o["src_total"] - 3) if o.get("src_total", 0) > 3 else ""
         return "Get %s from %s%s" % (item, ", ".join(names), more)
@@ -355,12 +371,12 @@ class Act:
     def __repr__(self): return "<%s %s %s %s>" % (self.kind, self.q, self.loc.cls, self.tag)
 
 def choose_pre(opts, have, did):
+    """The options of a preQuestSingle list, best first: one already in the guide, then one every character can take,
+    then one that is not itself inside another dungeon, then the lowest id."""
     ok = [o for o in opts if o in D.Q and not M.hard_reject(o, True) and W.tag(o) is not None]
-    for o in ok:
-        if o in have: return o
-    # prefer a prerequisite every character can take, then one that is not itself inside another dungeon, then the lowest id
-    ok.sort(key=lambda o: (W.tag(o) != "", bool(set(M.quest_dungeons(o)) - {did}), o))
-    return ok[0] if ok else None
+    had = [o for o in ok if o in have]
+    rest = sorted((o for o in ok if o not in have), key=lambda o: (W.tag(o) != "", bool(set(M.quest_dungeons(o)) - {did}), o))
+    return had + rest
 
 def build(did, drop=None):
     """drop: {lead-in quest id: reason} for lead-ins the route test rejected."""
@@ -375,6 +391,8 @@ def build(did, drop=None):
         if not q.get("1"): continue
         why = M.quest_dungeons(qid).get(did)
         if not why and qid not in follow: continue
+        if qid in CFG.MOVED.get(did, {}):
+            rejected.append((qid, CFG.MOVED[did][qid])); continue
         r = M.reject_reason(qid)
         if r and r.startswith("class quest"):
             # a class quest: in the guide with the class filter when it is a leveling quest
@@ -404,10 +422,14 @@ def build(did, drop=None):
         a, g, p = M.prereqs(q)
         reqs = []
         if a:
-            c = choose_pre(a, need | set(core), did)
-            if c is None:
+            opts_ = choose_pre(a, need | set(core), did)
+            if not opts_:
                 blocked[q] = "needs %s, which is not available: %s" % (" or ".join('"%s"' % (clean((D.Q.get(x) or {}).get("1")) or x) for x in a[:3]),
                                                                     M.hard_reject(a[0], True) or "no Alliance character can take it"); return False
+            # the first option whose own chain can be done (any one of them is enough)
+            c = next((o for o in opts_ if visit(o, stack | {q})), None)
+            if c is None:
+                blocked[q] = 'its chain stops at "%s" (%s)' % (qname(opts_[0]), blocked.get(opts_[0], "")); return False
             reqs.append(c); pre_choice[q] = c
         for x in g:
             if x not in D.Q or M.hard_reject(x, True):
@@ -650,7 +672,10 @@ def route_cost(seq, start, end, who=""):
 
 def optimize(seq, start, end, before):
     """Shorten the walk through one open-world block: move steps (singly or in runs of up to four) and reverse
-    stretches, keeping every step after the steps it depends on."""
+    stretches, keeping every step after the steps it depends on. Then each race or class step is moved to where it
+    costs that character least: the shared walk ignores them, so without this pass a step for one class could stand
+    anywhere (a Mage sent back to Kalimdor for a pickup at the NPC of an earlier hand-in). Moving them does not
+    change the walk of anyone else."""
     n = len(seq)
     if n < 3: return seq
     def valid(order):
@@ -682,6 +707,24 @@ def optimize(seq, start, end, before):
                 c = route_cost(cand, start, end)
                 if c < best - 1.0 and valid(cand):
                     seq, best, improved = cand, c, True
+    for _round in range(6):
+        moved = False
+        for blen in (1, 2, 3, 4):                 # a hand-in and the pickup it unlocks move together
+            i = 0
+            while i + blen <= len(seq):
+                block = seq[i:i + blen]
+                w = act_who(block[0])
+                if not w or any(act_who(b) != w for b in block): i += 1; continue
+                rest = seq[:i] + seq[i + blen:]
+                best_j, best_c = None, route_cost(seq, start, end, w) - 1.0
+                for j in range(len(rest) + 1):
+                    if j == i: continue
+                    cand = rest[:j] + block + rest[j:]
+                    c = route_cost(cand, start, end, w)
+                    if c < best_c and valid(cand): best_j, best_c = j, c
+                if best_j is not None: seq, moved = rest[:best_j] + block + rest[best_j:], True
+                i += 1
+        if not moved: break
     return seq
 
 def tidy(seq, before):
@@ -955,9 +998,22 @@ class Writer:
                 self.nlab += 1
                 lab = "%s_s%d" % (self.abbr, self.nlab)
                 lines = ["#label " + lab] + lines
-            for idx in self.pending: self.L[idx] = "    #completewith " + lab
+            for idx in self.pending:
+                self.L[idx] = "    #completewith " + lab
+                if re.search(r"_run\d+$", lab):
+                    # the next main step is the end of a run: these side steps stay open until the run is ticked
+                    j = idx + 1
+                    while j < len(self.L) and not self.L[j].startswith("step"):
+                        self.L[j] = self.L[j].replace("closes by itself when you do the next one", "closes by itself when you tick the run as finished")
+                        j += 1
             self.pending = []
         lines = self.resolve_travel(lines, who)
+        # the same bring line or level line twice in one step (two quests of one NPC): once is enough
+        seen_, kept = set(), []
+        for l in lines:
+            if (l.startswith(">>|cRXP_WARN_Have in your bags") or l.startswith(".xp ")) and l in seen_: continue
+            seen_.add(l); kept.append(l)
+        lines = kept
         self.L.append("step << " + who if who else "step")
         for l in lines:
             if l == NEXT_MAIN: self.pending.append(len(self.L))
@@ -987,7 +1043,8 @@ class Writer:
                 if (kind, d_) in seen: continue              # the nearest link of the chain is enough
                 seen.add((kind, d_))
                 if kind == "foreign":
-                    out.append(">>|cRXP_WARN_Only if you did the %s part of this chain (the %s guide); otherwise tick this.|r" % (dname(d_), dname(d_)))
+                    nm_ = dname(d_); art = "" if nm_.startswith("The ") else "the "
+                    out.append(">>|cRXP_WARN_Only if you did %s%s part of this chain (%s%s guide); otherwise tick this.|r" % (art, nm_, art, nm_))
                 else:
                     out.append(">>|cRXP_WARN_Only if you picked up %s inside %s; otherwise tick this.|r" % (qname(root), dname(d_)))
         return out
@@ -1020,9 +1077,14 @@ class Writer:
                 self.where_who[who] = (z, c if c >= 0 else pc)
                 if z != self.zone: self.dirty = True
             else:
-                pz, pc = (None, getattr(self, "cont", None)) if self.dirty else (self.zone, getattr(self, "cont", None))
+                was_dirty = self.dirty
+                pz, pc = self.zone, getattr(self, "cont", None)
                 self.zone, self.dirty, self.where_who = z, False, {}
                 if c >= 0: self.cont = c
+                if z == pz and was_dirty:
+                    # everyone else is here already; only a character whose own step went elsewhere has to come back
+                    out.append(">>|cRXP_WARN_Back to %s, if a step for your race or class took you elsewhere|r" % z)
+                    continue
             if z == pz: continue
             cont = " (%s)" % CONT[c] if c >= 0 and pc is not None and pc != c else ""
             out.append(">>|cRXP_WARN_Travel to %s%s|r" % (z, cont))
@@ -1040,6 +1102,8 @@ class Writer:
     def level_gate(self, q):
         req = D.Q[q].get("4") or 1
         if req > self.level0:
+            if q in CFG.LEVEL_NOTE:
+                return [".xp %d >>|cRXP_WARN_Needs level %d by the database:|r %s Tick this line if %s is offered to you earlier, or tick this and the line under it to go on without it" % (req, req, lua_safe(CFG.LEVEL_NOTE[q]), qname(q))]
             return [".xp %d >>|cRXP_WARN_Needs level %d:|r %s cannot be taken below it. Tick this and the line under it to go on without the quest" % (req, req, qname(q))]
         return []
     def accept_lines(self, a):
@@ -1061,6 +1125,12 @@ class Writer:
         return self.bring_line(q) + self.level_gate(q) + [".accept %d >>Accept %s%s" % (q, qname(q), note)]
     def turnin_lines(self, a):
         pre = self.dependent_lines(a.q, a.loc.name if a.loc.kind == "npc" else None)
+        req_ = D.Q[a.q].get("4") or 1
+        els_ = self.i["elsewhere"].get(a.q)
+        if els_ or req_ > self.level0:
+            why_ = ["level %d" % req_] if req_ > self.level0 else []
+            if els_: why_.append("parts from " + " and ".join(sorted({dname(e) for e, _ in els_})))
+            pre.append(">>|cRXP_WARN_Only if %s is in your quest log and complete (it needs %s); otherwise tick this to skip it.|r" % (qname(a.q), " and ".join(why_)))
         for e, part in self.i["elsewhere"].get(a.q, []):
             ds = [d_ for d_ in (describe(o, True) for o in part["objs"]) if d_]
             pre.append(">>|cRXP_WARN_%s also needs, from %s:|r %s" % (qname(a.q), dname(e), "; ".join(ds) or "part of its objectives"))
@@ -1176,8 +1246,6 @@ class Writer:
                 el = [nm for kind, sid, nm, _r in (o.get("srcs") or [])[:3] if kind == "npc" and ((D.N.get(sid) or {}).get("6") or 0) in (1, 2)]
                 if el: lines.append(">>|cRXP_WARN_%s %s elite: bring your group|r" % (" and ".join(el), "is" if len(el) == 1 else "are"))
         if pins and q in self.i["coreset"] and self.near_dungeon(pins[0]):
-            lines.insert(len(lines) - len([l for l in lines if l.startswith(">>")]) if False else 0, "")
-            lines = [l for l in lines if l != ""]
             lines.append(">>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r")
         if q in self.gated_start or q in self.sideq: lines.append(">>|cRXP_WARN_This step closes by itself when you do the next one.|r")
         lines += self.complete_lines(q, part) + self.mob_lines(part)
@@ -1205,7 +1273,7 @@ class Writer:
                              (" or ".join("|cRXP_PICK_%s|r" % s_[2] for s_ in srcs), loc.id, loc.name))
             else:
                 lines.append(">>Get {icon:%d}[|cRXP_LOOT_%s|r] from %s, then use it to start the quest" %
-                             (loc.id, loc.name, ", ".join(("|cRXP_ENEMY_%s|r" if s_[0] == "npc" else "|cRXP_PICK_%s|r") % s_[2] for s_ in srcs) or "its source"))
+                             (loc.id, loc.name, ", ".join(SRC_COLOR[s_[0]] % s_[2] for s_ in srcs) or "its source"))
             lines += self.cond_lines([a]) + self.level_gate(q) + [".collect %d,1,%d" % (loc.id, q), ".accept %d >>Accept %s" % (q, qname(q)), ".use %d" % loc.id]
         else:
             where = " (it should be in %s)" % D.area_name(loc.area) if loc.area and loc.area > 0 else ""
@@ -1245,6 +1313,7 @@ class Writer:
                     else: lines.append(".accept %d >>Accept %s (inside %s%s)" % (a.q, qname(a.q), ename, ", from " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 elif a.kind == "turnin": lines.append(".turnin %d >>Turn in %s (inside %s%s)" % (a.q, qname(a.q), ename, ", to " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 else:
+                    if any(o["kind"] == "unknown" for o in a.part["objs"]): lines += self.quest_text(a.q)   # "go by the text above"
                     lines += [">>Inside %s: %s" % (ename, d_) for d_ in (describe(o, True) for o in a.part["objs"]) if d_]
                     lines += self.complete_lines(a.q, a.part)
             self.step(lines, who_)
@@ -1308,7 +1377,7 @@ class Writer:
                 loc = acc.loc
                 if loc.kind == "item":
                     srcs = drop_sources(loc.id, 3)[0] if loc.id else []
-                    frm = ", ".join("|cRXP_ENEMY_%s|r" % s[2] if s[0] == "npc" else "|cRXP_PICK_%s|r" % s[2] for s in srcs)
+                    frm = ", ".join(SRC_COLOR[s[0]] % s[2] for s in srcs)
                     guess = " |cRXP_WARN_(source not on record: presumed inside)|r" if not frm else ""
                     if not frm: info["gaps"].append((q, "starts from an item with no source on record; presumed to drop inside"))
                     lines.append(">>|cRXP_WARN_Inside:|r get {icon:%d}[|cRXP_LOOT_%s|r]%s%s, then use it to start the quest" % (loc.id, loc.name, " from " + frm if frm else "", guess))
@@ -1383,6 +1452,9 @@ def standing_lines(info):
         out.append(">>|cRXP_WARN_Needs %s with %s:|r %s" % (standing, fac, lua_safe(t)))
     return out
 
+# reasons for leaving a quest out that the overview names (the rest are listed in DUNGEON-GUIDES.md)
+SHOWN_REJECTS = ("class quest", "needs a profession", "needs reputation", "Dungeon Set 2", "needs level 60")
+
 def write_guide(info):
     did, name, band = info["id"], info["name"], info["band"]
     quests, core = info["quests"], info["core"]
@@ -1433,7 +1505,7 @@ def write_guide(info):
         lines.append(">>|cRXP_WARN_Cannot be done from this guide:|r " + "; ".join("%s (%s)" % (qname(q), lua_safe(why)) for q, why in info["blocked"][:6]) +
                      (" and %d more" % (len(info["blocked"]) - 6) if len(info["blocked"]) > 6 else ""))
     inq = set(quests)
-    cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith("class quest") or r.startswith("needs a profession") or r.startswith("needs reputation") or r.startswith("Dungeon Set 2"))]
+    cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith(SHOWN_REJECTS) or q in CFG.DROP or q in CFG.MOVED.get(did, {}))]
     if cls:
         lines.append(">>|cRXP_WARN_Not in this guide:|r " + "; ".join("%s (%s)" % (qname(q), r.replace("class quest (", "").rstrip(")") if r.startswith("class quest") else r) for q, r in cls[:8]) +
                      (" and %d more" % (len(cls) - 8) if len(cls) > 8 else ""))
@@ -1474,7 +1546,7 @@ def write_guide(info):
 def write_report(guides, build_id):
     R = []
     R.append("# Dungeon quest guides (Alliance)\n")
-    R.append("Built from the QuestieDB data for WoW Forever (source checkout, see the repository README). Nothing here has been played in game.")
+    R.append("Built from the QuestieDB data for WoW Forever (source checkout at the commit named in the repository README).")
     R.append("The file is `CustomDungeonGuides.lua`, group **%s** in the guide menu. Build `%s`.\n" % (GROUP, build_id))
     R.append("## How a guide runs\n")
     R.append("1. An overview step (tick it once), then a level step: the lowest level at which every quest in the guide can be taken.")
@@ -1489,13 +1561,13 @@ def write_report(guides, build_id):
     R.append("- Restart the game afterwards (a `/reload` does not pick up a new file in the `.toc`).")
     R.append("- An addon update replaces the `.toc` files, so the line has to be added again afterwards (run `Install.bat` again). The guide file itself survives.\n")
     R.append("## What was not done or could not be checked\n")
-    R.append("- **Not played.** Every step comes from the database. The file was checked by a separate script (commands, labels, order of prerequisites, every pickup handed in, places, level lines) and compiles as Lua, but it has not been loaded in the game.")
+    R.append("- **Checked by script, not every quest played.** Every step comes from the database. The file is checked by a separate script (commands, labels, order of prerequisites, every pickup handed in, places, level lines) and compiles as Lua; it loads in the game. Not every quest was played: lines that rest on Classic behaviour or on public pages say \"not checked on Forever\" or \"not checked in play\".")
     R.append("- **Loading.** On the Forever client the addon loads an embedded guide only when its header has a `#forever` line (`GuideLoader.lua` 661-681, `addon.game` is FOREVER). Every guide has one.")
-    R.append("- **Data source.** Public QuestieDB source (v1.1.7 plus later commits), not the copy that ships inside the game addon (v1.1.6 when this was built). A quest changed between the two will follow the newer data.")
+    R.append("- **Data source.** Public QuestieDB source at the commit named in the repository README, not the copy that ships inside the game addon, which can be older or newer. A quest changed between the two follows the source.")
     R.append("- **Inside the dungeon.** No map pins, no boss order, no route. The run steps list what to kill, use and loot and stay on screen together.")
     R.append("- **The nine new dungeons.** Many of their quests have no XP, no start or hand-in place, or no objectives on record. Those steps say so in game and show the quest text. \"Presumed inside\" means exactly that: a guess from the missing data.")
     R.append("- **Left out on purpose** (listed per guide below): class quests, profession quests, quests behind reputation, repeatable quests, the Dungeon Set 2 chain, seasonal quests, Horde quests, quests Questie marks as not in the game. Raids are not covered.")
-    R.append("- **Shadowfang Keep** has no quest an Alliance character of any class can take, so its guide is one step that says so. **Ragefire Chasm** has no guide: all six of its quests are Horde only.")
+    R.append("- **Shadowfang Keep** has no quest every Alliance character can take: its guide holds race and class quests only (Paladin, Warlock, Rogue). **Ragefire Chasm** has no guide: all six of its quests are Horde only.")
     R.append("- **Routing.** Order is worked out from straight-line distances on the map, zone by zone, under the chain order. It does not know flight paths, boats, the tram, hearthstone or mage portals, so the long chains (Blackrock Spire, Blackrock Depths, Sunken Temple, Stratholme) cross continents more than a player with a hearthstone would.")
     R.append("- **Shared items.** Where two quests in a guide want the same item, the step warns that each hand-in takes its own. Whether the item keeps dropping after the first count is full was not checked.")
     R.append("- **RestedXP's own dungeon guide** was not read (it is encrypted) and is not changed. These guides sit beside it as a separate group.\n")
@@ -1565,7 +1637,8 @@ def main():
     text = "\n".join(body)
     build_id = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
     header = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dungeon_header.lua"), encoding="utf-8").read()
-    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP)
+    names = "{" + ", ".join('["%s"] = "%d-%d %s"' % (i["name"], i["band"][0], i["band"][1], i["name"]) for i, h, w in guides) + "}"
+    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP).replace("@NAMES@", names)
     with open(os.path.join(OUT, "CustomDungeonGuides.lua"), "w", encoding="utf-8", newline="\n") as f:
         f.write(header + "\n" + text)
     json.dump([dict(id=i["id"], name=i["name"], band=i["band"], level0=i["level0"], core=i["core"], quests=i["quests"],
@@ -1574,7 +1647,7 @@ def main():
                     stuck=sorted({a.q for a in i["stuck"]}),
                     segs=[dict(kind=s["kind"], dungeon=s.get("dungeon"), acts=[(a.kind, a.q, a.loc.cls, a.loc.note) for a in s["acts"]]) for s in i["segs"]],
                     xp={str(q): xp_of(q) for q in i["quests"]}, names={str(q): qname(q) for q in i["quests"]})
-               for i, h, w in guides], open(os.path.join(OUT, "dungeon_plan.json"), "w"), indent=1)
+               for i, h, w in guides], open(os.path.join(OUT, "dungeon_plan.json"), "w", encoding="utf-8", newline="\n"), indent=1)
     write_report(guides, build_id)
     tot_q = sum(len(i["quests"]) for i, h, w in guides); tot_s = sum(w.steps for i, h, w in guides)
     print("guides %d, quests %d, steps %d, build %s" % (len(guides), tot_q, tot_s, build_id))

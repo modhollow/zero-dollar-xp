@@ -16,6 +16,12 @@ usage: verify_dungeons.py <CustomDungeonGuides.lua> <data_dir> <questiedb_checko
 4. Loading and NPC verdicts: every guide has '#forever' in its header (the addon loads no other guide on the Forever
    client), and every talk step at an NPC whose NPC verdict says it needs a standing or a condition (or that has no
    verdict) prints the verdict's line and is a side step; where sources disagree on the standing it says so.
+5. Content: no pickup of a quest that needs level 60 (it pays no XP); no quest picked up and handed in on one step
+   while its text says there is work to do and the database has no objectives; no "Speak with" an elite or boss that
+   gives and takes no quest (a fight or an item use, not a talk); no doubled article ("the The"); no "Travel to" the
+   zone everyone is already in; no line printed twice in one step where once is meant ("Have in your bags", ".xp").
+
+--require-lua (after the five paths): a missing Lua library is an error instead of a warning.
 """
 import sys, os, re, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +31,7 @@ from dq_verdicts import Verdicts
 from dq_who import Who, VALID, RACE_NAMES, CLASS_NAMES
 
 LUA, DATA, QDB, QUESTIE, RXP = sys.argv[1:6]
+REQUIRE_LUA = "--require-lua" in sys.argv[6:]
 D = Data(DATA, QDB, QUESTIE)
 M = Model(D)
 V = Verdicts(D)
@@ -41,6 +48,12 @@ FUNCS = set(re.findall(r"^function addon\.functions\.([A-Za-z_]\w*)\(", fn_src, 
         set(re.findall(r"^\s*function addon\.functions\.([A-Za-z_]\w*)\(", fn_src, re.M)) | set(re.findall(r"^addon\.functions\.(\w+)\s*=\s*function", fn_src, re.M))
 STEP_TAGS = {"completewith", "label", "sticky", "optional", "requires", "level"}
 MAPS = set(D.AREA2MAP.values())
+# map id -> the zone name the guides print in "Travel to" lines (the zone's own area first)
+MAP2ZONE = {}
+for a_, m_ in sorted(D.AREA2MAP.items()):
+    if D.zone_of(a_) == a_ or m_ not in MAP2ZONE: MAP2ZONE[m_] = D.area_name(D.zone_of(a_))
+# the generator's words for work to do (generate_dungeons.WORK, and "find")
+WORK = re.compile(r"\b(slay|kill|collect|rescue|acquire|recover|obtain|defeat|destroy|gather|use the|eavesdrop|fill out|retrieve|capture|free the|escort|plant|learn what|investigate|examine|search the|find)\b", re.I)
 errors, warns, counts = [], [], collections.Counter()
 def err(g, n, msg): errors.append("%s step %s: %s" % (g, n, msg))
 
@@ -52,7 +65,8 @@ try:
     if ok is not True: errors.append("Lua compile: %s" % ok)
     else: counts["lua_compiled"] = 1
 except ImportError:
-    warns.append("no Lua library: file not compiled")
+    # the Lua 5.1 library is lupa (pip install lupa). python -I does not see a per-user install.
+    (errors if REQUIRE_LUA else warns).append("no Lua library (lupa) in this Python: file not compiled")
 
 guides = re.findall(r"RXPGuides\.RegisterGuide\(WithIcons\(\[\[\n(.*?)\n\]\]\)\)", src, re.S)
 if src.count("RXPGuides.RegisterGuide(") != len(guides): errors.append("guide blocks: %d registered, %d read" % (src.count("RXPGuides.RegisterGuide("), len(guides)))
@@ -198,7 +212,7 @@ for text in guides:
                 q = e[1]; counts["handins"] += first
                 if q not in log: err(g, n, "hand-in of a quest not in the log: %d" % q); continue
                 nobj = len(M.objectives(q)) + (1 if (D.Q.get(q) or {}).get("9") else 0)
-                if nobj and not worked[q] and not any(o.get("bring") for o in []):
+                if nobj and not worked[q]:
                     err(g, n, "%s handed in with no objective step before it" % clean(D.Q[q].get("1")))
                 log.discard(q); done.add(q)
         if n in placed: continue
@@ -255,6 +269,44 @@ for text in guides:
                 if r["kind"] == "reputation" and any(V.disputed.get(x) == r.get("faction_id") for x in [t[1] for t in talk]) and "Sources disagree" not in text:
                     err(g, n, "talk step at %s: the sources disagree on the standing, and the step does not say so" % tgt[0])
                 break
+    # content checks (5)
+    last_zone, filtered_since = None, False
+    for n, (els, tags) in enumerate(parsed, 1):
+        raw = steps[n - 1]
+        texts = [e[1] for e in els if e[0] == "text"]
+        acc = {e[1] for e in els if e[0] == "accept"}
+        tin = {e[1] for e in els if e[0] == "turnin"}
+        done_here = {e[1] for e in els if e[0] == "complete"}
+        for q in acc:
+            if (D.Q.get(q) or {}).get("4", 1) and (D.Q[q].get("4") or 1) >= 60:
+                err(g, n, "pickup of %s, which needs level 60 and pays no XP" % clean(D.Q[q].get("1")))
+        for q in acc & tin:
+            qq = D.Q.get(q) or {}
+            st_, en_ = qq.get("2") or [], qq.get("3") or []
+            same_place = (pos(st_, 0) and pos(st_, 0) == pos(en_, 0)) or (pos(st_, 1) and pos(st_, 1) == pos(en_, 1))
+            if same_place and q not in done_here and not M.objectives(q) and not qq.get("9") and WORK.search(clean(" ".join(qq.get("8") or []))):
+                err(g, n, "%s is picked up and handed in on one step, but its text says there is work to do" % clean(qq.get("1")))
+        for t in texts:
+            if "the The " in t: err(g, n, "doubled article: " + t[:70])
+            for m_ in re.finditer(r"Speak with \|cRXP_[A-Z]+_(.+?)\|r", t):
+                for nm in m_.group(1).split(", "):
+                    hits = [nid for nid, rec in D.N.items() if clean(rec.get("1")) == nm]
+                    if hits and all((D.N[h].get("6") or 0) >= 1 and not (D.N[h].get("10") or D.N[h].get("11")) for h in hits):
+                        err(g, n, "\"Speak with %s\": an elite or boss that gives and takes no quest" % nm)
+        once = [l for l in raw if l.startswith(">>|cRXP_WARN_Have in your bags") or l.startswith(".xp ")]
+        if len(once) != len(set(once)): err(g, n, "the same bring or level line twice in one step")
+        # travel lines: a step that says "Travel to Z" while everyone stands in Z already
+        if whos[n - 1]:
+            filtered_since = True; continue
+        if any(l.startswith("#label") and re.search(r"_run\d+$", l) for l in raw) or any("Not here:" in t for t in texts):
+            last_zone, filtered_since = None, False; continue
+        gt = [e for e in els if e[0] == "goto"]
+        if "completewith" in tags and re.search(r"_run\d+$", tags["completewith"]): continue
+        for t in texts:
+            m_ = re.match(r"\|cRXP_WARN_Travel to (.+?)(?: \((?:Eastern Kingdoms|Kalimdor)\))?\|r$", t)
+            if m_ and last_zone == m_.group(1): err(g, n, "\"Travel to %s\" while everyone who saw the previous step is already there" % last_zone)
+        if gt:
+            last_zone, filtered_since = MAP2ZONE.get(gt[0][1], last_zone), False
     def err(g, n, msg): errors.append("%s step %s: %s" % (g, n, msg))
 
 print("checked: %d guides, %d steps, %d commands, %d pickups, %d hand-ins, %d objective lines, %d place checks, %d level checks, %d quests handed in" % (

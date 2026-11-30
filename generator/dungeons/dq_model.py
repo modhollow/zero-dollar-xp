@@ -1,7 +1,7 @@
 """Which quests belong to which dungeon, and what has to be done before each can be accepted."""
 import re, collections
 from dq_data import clean, pos
-from dq_config import PREREQ_ADD, TALK
+from dq_config import PREREQ_ADD, TALK, OBJ_IN_DUNGEON, DROP
 
 # Dungeons a guide is written for (5-player dungeons, level 13-60). Raids and battlegrounds are left out.
 # id -> (guide name, level band from Blizzard's dungeon list / Classic, extra area ids that belong to it)
@@ -113,7 +113,7 @@ class Model:
             ds, o = self.npc_places(e[0])
             icon = e[2] if len(e) > 2 else None
             npc = self.D.N.get(e[0]) or {}
-            out.append(dict(kind="creature", ids=[e[0]], name=clean(e[1]) if len(e) > 1 and e[1] else clean(npc.get("1")), ds=ds, out=o,
+            out.append(dict(kind="creature", q=qid, ids=[e[0]], name=clean(e[1]) if len(e) > 1 and e[1] else clean(npc.get("1")), ds=ds, out=o,
                             talk=self.talk_target([e[0]], icon), custom=bool(len(e) > 1 and e[1])))
         for e in pos(t, 4) or []:
             ids = e[0] or []
@@ -122,7 +122,7 @@ class Model:
                 d2, o2 = self.npc_places(nid); ds |= d2; o |= o2
             nm = clean(e[2]) if len(e) > 2 and e[2] else ", ".join(sorted({clean((self.D.N.get(i) or {}).get("1")) for i in ids if self.D.N.get(i)}))
             icon = e[3] if len(e) > 3 else None
-            out.append(dict(kind="killcredit", ids=ids, name=nm, ds=ds, out=o, custom=bool(len(e) > 2 and e[2]),
+            out.append(dict(kind="killcredit", q=qid, ids=ids, name=nm, ds=ds, out=o, custom=bool(len(e) > 2 and e[2]),
                             talk=self.talk_target(ids, icon)))
         for e in pos(t, 1) or []:
             ds, o = self.obj_places(e[0])
@@ -185,6 +185,7 @@ class Model:
             ds, out = self.obj_places(oid)
             if not out:
                 for d in ds: res.setdefault(d, "handed in at an object inside")
+        if qid in OBJ_IN_DUNGEON: res.setdefault(OBJ_IN_DUNGEON[qid], "objective only found inside (dq_config.OBJ_IN_DUNGEON)")
         unknown = [o for o in objs if not o["ds"] and not o["out"]]
         if unknown:
             text = clean(" ".join(q.get("8") or [])).lower()
@@ -225,7 +226,10 @@ class Model:
         r = self.hard_reject(qid, allow_class)
         if r: return r
         D, q = self.D, self.D.Q[qid]
+        if qid in DROP: return DROP[qid]
         if (q.get("24") or 0) & 1: return "repeatable"
+        # a quest that needs the level cap pays no experience: not a leveling quest ("In Demand" collections)
+        if (q.get("4") or 1) >= 60: return "needs level 60, pays no XP at the level cap"
         fl = q.get("23") or 0
         if fl & 4096 or fl & 32768: return "daily/weekly"
         if 8900 <= qid <= 9032 or qid in (97447, 97448, 97449): return "Dungeon Set 2 chain (needs your class's dungeon set)"
