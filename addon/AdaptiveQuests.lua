@@ -3,7 +3,7 @@
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
 
 --[[
-AdaptiveQuests.lua (v4) - live quest-state adaptation for RXPGuides
+AdaptiveQuests.lua (v5) - live quest-state adaptation for RXPGuides
 
 Problem this solves
   Stock RXP evaluates quest conditions (.isOnQuest, .isQuestTurnedIn,
@@ -43,7 +43,7 @@ Added in v3: what only the game knows (the quest data cannot tell)
   7. Steps that need a quest whose pickup is set aside stay hidden (their
      parts for that quest complete themselves) and come back with the quest.
   8. Level: a pickup whose required level a guide file registered
-     (addon.adaptive.RegisterQuestLevels) and the generator's "reach level N"
+     (RegisterQuestLevels or RegisterQuestInfo) and the generator's "reach level N"
      steps show "Needs level N, you are level M".
   9. Standing at a step's pin for a while with its NPC never seen and no
      window opened gives a one-line hint; skipping the step by hand then sets
@@ -66,6 +66,24 @@ plan export, addon.czgPlan; every other guide is left alone)
       level when this one no longer fits. /rxpa xp shows it again;
       /rxpa xp off | on hides or shows the XP lines.
 
+Added in v5: steps done out of order, and the chain of guides
+  12. A pickup whose pre-quest was skipped says so before the walk to it
+      (one red line, one chat line naming the quest and its step). The
+      pre-quest's step comes back as a Recovery step when going back pays
+      at least three quarters of what grinding would; otherwise the pickups
+      that need it are set aside and come back if it is done after all.
+      A pre-quest in another guide, or in none, is named with its guide or
+      its giver. A quest the game will not offer any more (its exclusive
+      partner or the quest its breadcrumb leads to is done) is never brought
+      back. Every pickup shows the level it needs. /rxpa pre lists what
+      waits in the rest of the guide.
+  13. The closing step names the guide the addon will really open next: the
+      first of the guide's "#next" list it still offers this character
+      (a guide above its "#maxlevel" is passed over).
+  14. "Reach level N" steps say how many kills of your level that takes, and
+      how many with your rested XP. /rxpa go <zone | level> opens the guide
+      of a zone, or the chain guide for a level.
+
 Modes (settings panel, or /rxpa adapt | skip | never)
   adapt  default, described above
   skip   stock RXP behaviour, module inactive
@@ -79,8 +97,11 @@ For guide files
       marked #czgtry is never pulled back as a Recovery step by a missing
       quest, and #czgnote steps (arrival, level, closing) never come back.
   addon.adaptive.RegisterQuestLevels({[questId] = level, ...}) at file scope.
+  addon.adaptive.RegisterQuestInfo({[questId] = {p, g, pa, l, x, b, gd, w}, ...}):
+      what the game checks before it offers each quest (see "Prerequisites
+      the player skipped" below); without it Questie's database is used.
 
-Slash: /rxpa  (status | adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | xp [on|off])
+Slash: /rxpa  (status | adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | pre | xp [on|off] | go <zone|level>)
 
 Load after functions.lua and before GuideLoader.lua (see RXPGuides.toc).
 ]]
@@ -2603,12 +2624,59 @@ XP.Setup = function()
         return r
     end
 
-    -- A guide of the chain planned near level L, preferring the first one after this guide.
-    local function GuideForLevel(p, index, L)
+    -- The loaded guide of a plan title (in `group` when given, else the first of that name).
+    local function FindGuide(name, group)
+        name = NormName(name)
+        if not name then return nil end
+        if group and type(addon.GetGuideTable) == "function" then
+            local ok, g = pcall(addon.GetGuideTable, group, name)
+            if ok and type(g) == "table" then return g end
+        end
+        for _, g in pairs(type(addon.guides) == "table" and addon.guides or {}) do
+            if type(g) == "table" and g.name == name and (not group or g.group == group) then return g end
+        end
+        if group then return FindGuide(name) end
+    end
+
+    -- Would the addon offer this plan guide to this character now? A guide carries "#maxlevel": above it the addon
+    -- leaves the guide out of its list and passes over it at the end of the guide before it.
+    local function Offered(entry, group)
+        local g = FindGuide(entry.t, group)
+        if not g or type(addon.IsGuideActive) ~= "function" then return true end     -- not known here: as before
+        local ok, yes = pcall(addon.IsGuideActive, g)
+        return not ok or (yes and true or false)
+    end
+
+    -- The guide the addon opens when `guide` ends: the first guide of its "#next A;B;C" list that it offers this
+    -- character, else the last one listed (the addon's own rule). -> plan index, plan entry, names passed over
+    local function NextOf(p, guide)
+        if type(guide.next) ~= "string" then return end
+        local found, passed, last = nil, {}, nil
+        for raw in guide.next:gmatch("[^;]+") do
+            raw = raw:match("^%s*(.-)%s*$")
+            local group = raw:match("^(.-)\\") or guide.group
+            local name = NormName(raw)
+            for i, g in pairs(p.guides) do
+                if type(g) == "table" and NormName(g.t) == name then
+                    last = {i = i, g = g}
+                    if Offered(g, group) then found = last else passed[#passed + 1] = g.t end
+                    break
+                end
+            end
+            if found then break end
+        end
+        found = found or last
+        if found and passed[#passed] == found.g.t then passed[#passed] = nil end
+        if found then return found.i, found.g, passed end
+    end
+
+    -- A guide of the chain planned near level L, preferring the first one after this guide; never one the addon
+    -- no longer offers this character (above its "#maxlevel").
+    local function GuideForLevel(p, index, L, group)
         local best, bestScore
         for i, g in pairs(p.guides) do
             local a = type(g) == "table" and tonumber(g.a)
-            if a and i ~= index and a > 1 and a <= L + 1 and a >= L - 2 then
+            if a and i ~= index and a > 1 and a <= L + 1 and a >= L - 2 and Offered(g, group) then
                 local score = (i > index and 0 or 1000) + math.abs(a - L) * 100 + i / 1000
                 if not bestScore or score < bestScore then best, bestScore = i, score end
             end
@@ -2661,7 +2729,7 @@ XP.Setup = function()
             end
         end
         if L >= r.level + 3 or (r.planK > 0 and kp < 70) or losing then
-            local nextG = GuideForLevel(p, index, L)
+            local nextG = GuideForLevel(p, index, L, guide.group)
             if nextG then parts[#parts + 1] = fmt("consider the next guide: %s (planned for %d)", nextG.t, nextG.a) end
         end
         return table.concat(parts, "; ")
@@ -2675,23 +2743,76 @@ XP.Setup = function()
         for _, el in ipairs(step.elements or {}) do
             if el.tag == "zone" or (el.tag == "xp" and step.czgnote == nil) then closing = true end
         end
-        if not closing or type(guide.next) ~= "string" then return end
-        local nextName = NormName(guide.next)
-        local ng
-        for i, g in pairs(p.guides) do
-            if type(g) == "table" and NormName(g.t) == nextName then ng = {i = i, g = g} break end
-        end
-        if not (ng and tonumber(ng.g.a)) then return end
-        local a = ng.g.a
+        if not closing then return end
+        -- "#next A;B;C": the guide the addon will open, after the ones this character is past
+        local ni, ng, passed = NextOf(p, guide)
+        if not (ng and tonumber(ng.a)) then return end
+        local a = ng.a
+        local over = passed and passed[1] and fmt(" (the chain passes over %s: you are past %s)", table.concat(passed, ", "),
+                                                    #passed == 1 and "its level" or "their levels") or ""
         if L >= a + 3 then
-            local other = GuideForLevel(p, ng.i - 0.5, L)
-            local tail = other and other.t ~= ng.g.t and fmt(": consider %s (planned for %d)", other.t, other.a) or ""
-            return fmt("You are level %d; %s is planned for %d, so its mobs and quests pay less%s", L, ng.g.t, a, tail), true
+            local other = GuideForLevel(p, ni - 0.5, L, guide.group)
+            local tail = other and other.t ~= ng.t and fmt(": consider %s (planned for %d)", other.t, other.a) or ""
+            return fmt("You are level %d; %s is planned for %d, so its mobs and quests pay less%s%s", L, ng.t, a, tail, over), true
         end
-        return fmt("You are level %d; %s is planned for %d", L, ng.g.t, a), false
+        return fmt("You are level %d; %s is planned for %d%s", L, ng.t, a, over), false
+    end
+
+    local function TimeText(sec)
+        if sec < 5400 then return fmt("%d min", math.max(1, Round(sec / 60))) end
+        return fmt("%.1f h", sec / 3600)
+    end
+
+    -- Kills of mobs of your own level from now to level `target`: kills with the rested pool R (kill XP doubled
+    -- until R XP has been earned that way), their time at the plan's grind, and the kills without rest.
+    local function KillsTo(p, target, R)
+        local L, toNext = Level(), p.xpToNext
+        if L <= 0 or not tonumber(target) or target <= L or type(toNext) ~= "table" then return end
+        local have = tonumber((Game("UnitXP", "player"))) or 0
+        local kills, plain = 0, 0
+        R = math.max(0, R or 0)
+        for l = L, math.min(target, 60) - 1 do
+            local need = (tonumber(toNext[l]) or 0) - (l == L and have or 0)
+            local xp = MobXP(l, l)
+            if need > 0 and xp > 0 then
+                local doubled = math.min(need, R)
+                R = R - doubled
+                kills, plain = kills + doubled / (2 * xp) + (need - doubled) / xp, plain + need / xp
+            end
+        end
+        if kills <= 0 then return end
+        local g = type(p.grind) == "table" and p.grind or {}
+        local sec = (tonumber(g.sec) or GRIND_SEC) / math.max(0.1, tonumber(g.eff) or GRIND_EFF)
+        return math.ceil(kills), math.ceil(kills) * sec, math.ceil(plain)
+    end
+
+    local function Rested()
+        local r = tonumber((Game("GetXPExhaustion"))) or 0
+        return r > 0 and r or 0
+    end
+
+    -- A "reach level N" line (.xp N) the character is below: the kills it takes, and what rested XP does to them.
+    local function GrindText(p, el, L)
+        if el.tag ~= "xp" or type(el.level) ~= "number" or el.reverseLogic or el.completed or L >= el.level then return end
+        local R = Rested()
+        local kills, sec, plain = KillsTo(p, el.level, R)
+        if not kills then return end
+        if R > 0 and plain > kills then
+            return fmt("Rested: %s XP (kills pay double until it is used up): about %s kills (%s) to reach level %d instead of %s",
+                       Comma(R), Comma(kills), TimeText(sec), el.level, Comma(plain))
+        end
+        return fmt("About %s kills of your level (%s) to reach level %d. Rested XP doubles kill XP: it builds while you are logged out, fastest in an inn or a city",
+                   Comma(kills), TimeText(sec), el.level)
+    end
+
+    local function GrindLines(p, step, L, quiet)
+        for _, el in ipairs(step.elements or {}) do
+            if el.tag == "xp" then SetXPNote(el, GrindText(p, el, L), nil, quiet) end
+        end
     end
 
     local function XPLines(p, guide, step, L, quiet)
+        GrindLines(p, step, L, quiet)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
         local line, poor = KillLine(p, guide, step, L)
         SetXPNote(KillHolder(step), line, poor, quiet)
@@ -2814,6 +2935,7 @@ XP.Setup = function()
         local L = Level()
         for _, step in ipairs(ActiveSteps()) do
             if step.index and guide.steps[step.index] == step then
+                GrindLines(p, step, L)          -- a grind step's kill count, with what is left of the rested pool
                 for _, m in ipairs(MobNames(step)) do
                     if m == name then XPLines(p, guide, step, L) break end
                 end
@@ -2843,6 +2965,83 @@ XP.Setup = function()
     XP.GrindAt = function(L)
         local p = Plan()
         return p and GrindPerHour(p, L) or nil
+    end
+    -- The plan's running speed at level L in yards a second (it rides from its mount level).
+    XP.Speed = function(L)
+        local p = Plan()
+        local g = p and type(p.grind) == "table" and p.grind or {}
+        if tonumber(g.mount) and tonumber(g.myps) and (L or 0) >= g.mount then return g.myps end
+        return tonumber(g.yps) or 7
+    end
+
+    -- /rxpa xp: the rested pool, and the kills to the level an active step asks for.
+    XP.RestedText = function(guide)
+        local p, L = Plan(), Level()
+        if not p or L <= 0 then return nil end
+        for _, step in ipairs(ActiveSteps()) do
+            if not guide or (step.index and guide.steps[step.index] == step) then
+                for _, el in ipairs(step.elements or {}) do
+                    local t = GrindText(p, el, L)
+                    if t then return t end
+                end
+            end
+        end
+        local R = Rested()
+        if R <= 0 then return nil end
+        local xp = MobXP(L, L)
+        return fmt("Rested: %s XP: kills pay double until it is used up (about %s kills of your level)", Comma(R),
+                   Comma(math.ceil(R / math.max(1, 2 * xp))))
+    end
+
+    -- /rxpa go <zone words | level>: open the plan guide that fits. -> message
+    XP.Go = function(arg)
+        local p = Plan()
+        if not p then return "No guide file with a plan is loaded." end
+        local group = addon.currentGuide and PlanGuide(addon.currentGuide) and addon.currentGuide.group or nil
+        local L, best = tonumber(arg), nil
+        local function Fits(g)      -- a starting zone is for the races it is planned for
+            if not (type(g.w) == "string" and g.w ~= "" and type(addon.applies) == "function") then return true end
+            local ok, yes = pcall(addon.applies, g.w)
+            return not ok or (yes and true or false)
+        end
+        if L then
+            -- the chain guide planned for the highest level up to L (ties: the earlier one); below the chain, the
+            -- starting zone of this character's race
+            for i, g in pairs(p.guides) do
+                local a = type(g) == "table" and tonumber(g.a)
+                if a and a <= L and (g.c == nil or g.c == "chain") and a > 1 and
+                   (not best or a > best.g.a or (a == best.g.a and i < best.i)) then best = {i = i, g = g} end
+            end
+            if not best then
+                for i, g in pairs(p.guides) do
+                    if type(g) == "table" and tonumber(g.a) == 1 and (g.c == nil or g.c == "start") and Fits(g) and
+                       (not best or i < best.i) then best = {i = i, g = g} end
+                end
+            end
+            if not best then return fmt("No guide of the plan starts at or below level %d.", L) end
+        else
+            local words = {}
+            for w in tostring(arg or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+            if not words[1] then return "Usage: /rxpa go <zone> or /rxpa go <level>, for example /rxpa go feralas or /rxpa go 30" end
+            local mine = Level()
+            for i, g in pairs(p.guides) do
+                local t = type(g) == "table" and type(g.t) == "string" and g.t:lower()
+                local all = t and true
+                for _, w in ipairs(words) do all = all and t:find(w, 1, true) ~= nil end
+                if all and Fits(g) then
+                    -- several (a zone in two parts): the one planned nearest below your level, else the lowest
+                    local a = tonumber(g.a) or 0
+                    local score = (a <= mine and (mine - a) or (1000 + a)) * 1000 + i
+                    if not best or score < best.score then best = {i = i, g = g, score = score} end
+                end
+            end
+            if not best then return fmt("No guide of the plan has \"%s\" in its name.", tostring(arg)) end
+        end
+        local guide = FindGuide(best.g.t, group)
+        if not (guide and type(addon.LoadGuide) == "function") then return fmt("%s is not loaded.", best.g.t) end
+        local ok = pcall(addon.LoadGuide, addon, guide)
+        if not ok then return fmt("%s could not be opened.", best.g.t) end
+        return fmt("Opened %s (planned for level %d).", best.g.t, tonumber(best.g.a) or 0)
     end
 end
 XP.Setup()
@@ -3939,7 +4138,12 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             if guide then v, why = XP.Verdict(guide, Level()) end
             Print("%s", v and (v .. ".") or why == "done" and "Nothing the plan counts is left in this guide." or
                   "This guide has no plan data, so there is nothing to compare with.")
+            local rested = XP.RestedText(guide)
+            if rested then Print("%s.", rested) end
         end
+    elseif cmd == "go" then
+        -- jump in: open the plan guide of a zone or a level
+        Print("%s", XP.Go(arg))
     elseif cmd == "pre" then
         -- the pickups ahead that wait for a quest, a level or a choice made earlier
         if not guide then return Print("No guide is open.") end
@@ -3973,6 +4177,6 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             for _, l in ipairs(lines) do Print("%s", l[2]) end
         end
         if n == 0 then Print("  No skipped or recovered steps for this guide.") end
-        Print("Commands: /rxpa adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | pre | xp [on | off]")
+        Print("Commands: /rxpa adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | pre | xp [on | off] | go <zone | level>")
     end
 end
