@@ -14,8 +14,10 @@ Model:
   are marked, because the real XP is then lower than planned;
 - missing XP is ground at one mob of the character's level per 38 seconds (the kill and the walk to the next mob, the
   figure the guides and the plan export use; a build's report.json model overrides it): (45 + 5 * level) XP per kill;
-- travel between guides is not in the guides' own hours. It is shown in its own column with the planner's
-  assumption (8 minutes on one continent, 20 with a sea crossing) and is in the totals.
+- travel between guides is not in the guides' own hours. It is shown in its own column and is in the totals: the
+  planner's own time for each leg (report.json: leg_in_hours of a chain guide when the guide before is the one the plan
+  comes from, leg_out_hours of a starting zone), else the flat assumption (8 minutes on one continent, 20 with a sea
+  crossing).
 """
 import sys, os, re, json
 
@@ -57,7 +59,8 @@ def load(build):
             guides[r["title"]] = dict(title=r["title"], zone=r["zone"], arrive=r["arrive"], end=r["end"], pct=r["pct"],
                                       xp=r["xp"] + r["kill_xp"] + r["grind_xp"], hours=r["hours"], quests=r["quests"],
                                       continent=r.get("continent") or cont or "?", kind=r.get("kind"),
-                                      next=r.get("next") if "next" in r else "?")
+                                      next=r.get("next") if "next" in r else "?",
+                                      leg_in=r.get("leg_in_hours"), leg_from=r.get("leg_from"), leg_out=r.get("leg_out_hours"))
     lua = os.path.join(build, "CustomZoneGuides.lua")
     if any(g["next"] == "?" for g in guides.values()):
         if not os.path.exists(lua): sys.exit(f"{build}: the report has no links and there is no CustomZoneGuides.lua to read them from")
@@ -72,12 +75,15 @@ def load(build):
 def run(guides, start):
     """Follow the links from a starting guide. -> (rows, totals)"""
     x, rows, seen, cont = 0, [], set(), guides[start]["continent"]
-    hq = hg = ht = 0.0; gapxp = 0; name = start; notes = []
+    hq = hg = ht = 0.0; gapxp = 0; name = start; notes = []; before = None
     while name and name in guides and name not in seen:
         seen.add(name); g = guides[name]
         need = pos(g["arrive"])
         gap = max(0, need - x); gh = grind_hours(x, x + gap)
-        travel = 0.0 if name == start else (TRAVEL_SAME_MIN if g["continent"] == cont else TRAVEL_SEA_MIN) / 60
+        if name == start: travel = 0.0
+        elif before == start and guides[before].get("leg_out") is not None: travel = guides[before]["leg_out"]
+        elif g.get("leg_in") is not None and g.get("leg_from") == before: travel = g["leg_in"]
+        else: travel = (TRAVEL_SAME_MIN if g["continent"] == cont else TRAVEL_SEA_MIN) / 60
         x_in = x + gap
         over = level_of(x_in)[0] - g["arrive"]
         flag = []
@@ -88,7 +94,7 @@ def run(guides, start):
         hours = g["hours"] * (paid / g["xp"] if g["xp"] else 1) if x_in < XP_60 else 0.0
         rows.append(dict(guide=name, continent=g["continent"], plan=g["arrive"], level_in=lv(x), gap_xp=round(gap), grind_hours=round(gh, 2),
                          travel_hours=round(travel, 2), xp=g["xp"], hours=round(hours, 2), level_out=lv(x_in + paid), note="; ".join(flag)))
-        x = x_in + paid; hq += hours; hg += gh; ht += travel; gapxp += gap; cont = g["continent"]
+        x = x_in + paid; hq += hours; hg += gh; ht += travel; gapxp += gap; cont = g["continent"]; before = name
         nxt = g["next"]
         if nxt and nxt in guides and max(guides[nxt]["arrive"], guides[nxt]["end"]) < level_of(pos(g["end"], g["pct"]))[0]:      # a link into a guide whose range holds the level is fine
             notes.append(f"link to a lower level: {name} (ends at {g['end']}+{g['pct']}%) -> {nxt} (planned for {guides[nxt]['arrive']})")
@@ -98,6 +104,7 @@ def run(guides, start):
     tail = grind_hours(x, XP_60)
     return rows, dict(start=start, guides=len(rows), guide_xp=sum(r["xp"] for r in rows), guide_hours=round(hq, 1), gap_xp=round(gapxp),
                       gap_grind_hours=round(hg, 1), travel_hours=round(ht, 1), end_level=lv(x), xp_short_of_60=round(max(0, XP_60 - x)),
+                      longest_grind_hours=round(max([r["grind_hours"] for r in rows] + [tail]), 2),
                       grind_hours_to_60_after=round(tail, 1), total_hours=round(hq + hg + ht + tail, 1),
                       total_hours_without_travel=round(hq + hg + tail, 1), sea_crossings=sum(1 for a, b in zip(rows, rows[1:]) if a["continent"] != b["continent"]),
                       problems=notes)
@@ -128,7 +135,7 @@ def main():
                 print(f"{i:>2} {r['guide']:<50} {r['continent'][:4]:<4} {r['plan']:>4} {r['level_in']:>7} {r['gap_xp']:>8,} {r['grind_hours']:>7.1f} "
                       f"{r['travel_hours']:>6.1f} {r['xp']:>8,} {r['hours']:>5.1f} {r['level_out']:>7}  {r['note']}")
         print(f"-- {s}: {tot['guides']} guides, {tot['guide_xp']:,} XP in {tot['guide_hours']} h; gaps {tot['gap_xp']:,} XP = {tot['gap_grind_hours']} h of grinding; "
-              f"travel {tot['travel_hours']} h (assumed), {tot['sea_crossings']} sea crossings; ends at {tot['end_level']}, {tot['xp_short_of_60']:,} XP short of 60 "
+              f"travel {tot['travel_hours']} h, {tot['sea_crossings']} sea crossings; longest pure grind {tot['longest_grind_hours']} h; ends at {tot['end_level']}, {tot['xp_short_of_60']:,} XP short of 60 "
               f"(+{tot['grind_hours_to_60_after']} h). 1-60: {tot['total_hours']} h ({tot['total_hours_without_travel']} h without travel).")
         for p in tot["problems"]: print(f"   PROBLEM {p}")
     side = sorted(t for t in guides if t not in used)
