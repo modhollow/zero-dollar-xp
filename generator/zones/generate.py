@@ -25,6 +25,9 @@ SERVICES = _os.environ.get("SERVICES", "1") == "1"
 # less XP than spending that time killing mobs of your level, and no kept quest depends on it.
 DROP_FRAC = float(_os.environ.get("DROP_FRAC", "1.0"))
 DROP_LOW = _os.environ.get("DROP_LOW", "1") == "1"    # efficiency first: a quest slower than grinding is dropped
+# The planner's weight on pure grinding (CZG_GRIND_WEIGHT, default 1): a quest is kept while it is up to this many times
+# slower than grinding, since the XP it gives would otherwise be ground with no quest at all.
+DROP_GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
 
 # Eastern Kingdoms outdoor zones and cities: areaId -> name
 ZONES = {
@@ -2987,7 +2990,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
                 lvl = max([t["level"] for t in steps if t["q"] in u] or [1])
                 ratio = (xp / secs) / (mob_xp(lvl, lvl) / (KILL_SEC + GRIND_WALK))
                 if _os.environ.get("CZG_DEBUG"): print("     ratio", round(ratio, 2), file=sys.stderr)
-                if ratio < DROP_FRAC * EFF_KEEP and (worst is None or ratio < worst[0]): worst = (ratio, u, rest)
+                if ratio < DROP_FRAC * EFF_KEEP / DROP_GRIND_WEIGHT and (worst is None or ratio < worst[0]): worst = (ratio, u, rest)
             if worst is None: break
             gone |= worst[1]; full = worst[2]
             plan = [t for t in plan if t["q"] not in worst[1]]
@@ -5016,10 +5019,24 @@ def task_first(zname):
     EXCLUSIVE_TAKEN.clear()
     return cached_unit("first", (zname, AREAS[zname]), lambda: summary(*build_zone(AREAS[zname], zname), accepts=True))
 def totals(z): return (sum(P["secs"] for P in z["parts"]), sum(P["xp"] + P["kill_xp"] + P["grind_xp"] for P in z["parts"]))
+def run_change(za, zb, w=1.0):
+    """Seconds the whole run gains (negative) or loses with build zb of a zone instead of za: the guide's time, plus the XP
+    zb gives up (or adds), ground at the level the part ends in which it is lost, times w (the grind weight). Builds with
+    other parts are compared as wholes, at the level the last part ends. None when zb has more parts."""
+    if not za or not zb or len(zb["parts"]) > len(za["parts"]): return None
+    def one(A, B):
+        xa, xb = A["xp"] + A["kill_xp"] + A["grind_xp"], B["xp"] + B["kill_xp"] + B["grind_xp"]
+        ea, eb = xp_pos(A["end"], A.get("pct", 0)), xp_pos(B["end"], B.get("pct", 0))
+        return B["secs"] - A["secs"] + w * (grind_secs(eb, eb + xa - xb) if xa > xb else -grind_secs(ea, ea + xb - xa))
+    if [P["arrive"] for P in za["parts"]] == [P["arrive"] for P in zb["parts"]]:
+        return sum(one(A, B) for A, B in zip(za["parts"], zb["parts"]))
+    (sa, xa), (sb, xb) = totals(za), totals(zb)
+    return one(dict(za["parts"][-1], secs=sa, xp=xa, kill_xp=0, grind_xp=0), dict(zb["parts"][-1], secs=sb, xp=xb, kill_xp=0, grind_xp=0))
 def plan_zone(zname, e1=0, e2=0):
     """Build a zone for arrival at e1 (second visit not before e2), then the drop rounds: rebuild without the quests
     the efficiency test marks as slower than grinding (z["low"]), and keep the shorter guide only if the whole run
-    gets faster: the XP it gives up has to be ground instead, at the level the guide ends, and that time is charged."""
+    gets faster: the XP it gives up has to be ground instead, at the level the part ends in which it is lost, and that
+    time (times the grind weight) is charged."""
     zone = AREAS[zname]; claims_view(zname)
     excl, dropped = frozenset(EXTRA_EXCL.get(zname, ())), []
     z, stats = build_zone(zone, zname, excl, entry=e1, entry2=e2)
@@ -5027,11 +5044,9 @@ def plan_zone(zname, e1=0, e2=0):
         if not (z and DROP_LOW and z["low"]): break
         cand = frozenset(excl | set(z["low"]))
         z2, stats2 = build_zone(zone, zname, cand, entry=e1, entry2=e2)
-        if not z2 or len(z2["parts"]) > len(z["parts"]): break
-        (sa, xa), (sb, xb) = totals(z), totals(z2)
-        end_b = xp_pos(z2["parts"][-1]["end"], z2["parts"][-1].get("pct", 0))
-        charge = grind_secs(end_b, end_b + (xa - xb)) if xa > xb else 0.0
-        if sb + charge < sa:
+        d = run_change(z, z2, DROP_GRIND_WEIGHT)
+        if d is None: break
+        if d < 0:
             dropped += [(i, z["quests"][i]["name"]) for i in sorted(z["low"])]
             z, stats, excl = z2, stats2, cand
         else: break
