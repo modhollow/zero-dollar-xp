@@ -30,9 +30,9 @@ DROP_LOW = _os.environ.get("DROP_LOW", "1") == "1"    # efficiency first: a ques
 # the same level and adds no problem to the guide. The searches are seeded: the guides are the same on every run.
 ROUTE_TRIES = int(_os.environ.get("CZG_ROUTE_TRIES", "6"))
 SEED_SPREAD = 0.5
-# The planner's weight on pure grinding (CZG_GRIND_WEIGHT, default 1): a quest is kept while it is up to this many times
+# The planner's weight on pure grinding (CZG_GRIND_WEIGHT, default 1.25): a quest is kept while it is up to this many times
 # slower than grinding, since the XP it gives would otherwise be ground with no quest at all.
-DROP_GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
+DROP_GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.25"))
 # The final build tries each unit the efficiency test puts under DROP_TEST times grinding (divided by the weight): it is
 # built again without it and the drop is kept when the run gains at least DROP_MIN_SEC (the estimate alone is often wrong:
 # taking a quest out changes the route, and a quest that looks slow can save walking elsewhere, or the other way round).
@@ -4861,7 +4861,9 @@ ONE_VISIT = set(_CFG.get("one_visit", [])) | {x.strip() for x in _os.environ.get
 CHAIN_MIN_GAIN_MIN = float(_os.environ.get("CZG_MIN_GAIN", "0"))     # a guide stays in the chain only if the run gains this many minutes
 # Pure grinding (a gap before a guide, or after the last one) counts this many times in the chain search's score, so that a
 # plan with more quest content and less grinding wins even when it is a little slower; the hours reported stay real.
-GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
+# 1.25 takes about 40 minutes more over the run for about 6 hours less pure grinding (Stonetalon, Thousand Needles and
+# Shen'dralas come back into the chain).
+GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.25"))
 GAP_TIE_MIN = 5.0                                                     # plans this close: the one with the shortest single grind wins
 CHAIN_TIE_MIN = float(_os.environ.get("CZG_TIE", "10"))              # ties go to questing: guides left out are put back while the whole run
                                                                       # stays within this many minutes of the best plan found (the size of the
