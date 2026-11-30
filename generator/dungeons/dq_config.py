@@ -80,6 +80,10 @@ RUN_NEEDS = {2057: [5505]}
 # Glow: "the fallout is unstable and will collapse rather quickly".
 URGENT = {2962}
 
+# quest -> dungeon: the work is inside that dungeon, but the database has no objectives for the quest. The Horn of
+# Xelthos: "Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village."
+OBJ_IN_DUNGEON = {78261: 209}
+
 # quest -> text: part of the work is inside the dungeon although the database places all of it outside. A step in the
 # run says what to do there; the open-world part comes after the run as a side step. Mother's Milk.
 INSIDE_FIRST = {
@@ -97,6 +101,7 @@ NOTES = {
     96335: "Mason Connery sits in a cell in Zarla Ober's room at the end of Alcaz Prison. Find him before you kill The Questioner: the key drops only while you have his quest.",
     2994: "Jintha'Alor is full of elite Vilebranch trolls (level 45-50) and Vile Priestess Hexx is at the top: bring a group.",
     5344: "Alexi Barov is at the Bulwark, between Western Plaguelands and Tirisfal Glades: Horde territory with Horde guards. Only worth it with a group or on a PvE realm.",
+    78261: "The quest text says to do this alone: go into Shadowfang Keep without a group.",
     5505: "Only one person in the group needs the key. If someone in your group already has one (or a rogue can open the gate), you can skip this chain; it pays about 20,000 XP anyway.",
 }
 # quest -> line on every step of its work (objective steps, open world or inside)
@@ -117,8 +122,19 @@ DROP_EXCLUDE = {18250: [14325]}
 # quest -> {item id: count} where the database objective has no count. The Gordok Ogre Suit asks for 4 Bolts of
 # Runecloth (quest text).
 COUNT = {5518: {14048: 4}}
-# npc id -> False: the database marks it friendly but the objective is a fight. Vectus (Dawn's Gambit) turns hostile.
-TALK = {10432: False}
+# npc id -> False: the objective is a fight or an item use, not a talk, although the database marks the NPC friendly or
+# gives the objective a talk, event or interact icon. Vectus (Dawn's Gambit) turns hostile; Prince Tortheldrin is the
+# Dire Maul West boss of The Madness Within; the devilsaurs of Toxic Test are elites you stab with the Devilsaur Barb.
+TALK = {10432: False, 11486: False, 6498: False, 6499: False, 6500: False}
+# (quest, objective number) -> the instruction line, where the database's objective says the wrong thing: the
+# Andorhal towers are marked with the Beacon Torch (quest text), the devilsaurs are stabbed with the Devilsaur Barb.
+OBJ_LINE = {
+    (9051, 1): "Stab a |cRXP_ENEMY_Devilsaur|r (elite) with the Devilsaur Barb",
+    (5097, 1): "Mark |cRXP_PICK_Andorhal Tower One|r: stand in its doorway with the Beacon Torch",
+    (5097, 2): "Mark |cRXP_PICK_Andorhal Tower Two|r: stand in its doorway with the Beacon Torch",
+    (5097, 3): "Mark |cRXP_PICK_Andorhal Tower Three|r: stand in its doorway with the Beacon Torch",
+    (5097, 4): "Mark |cRXP_PICK_Andorhal Tower Four|r: stand in its doorway with the Beacon Torch",
+}
 
 # dungeon -> line on the entrance step
 ENTRANCE_NOTE = {

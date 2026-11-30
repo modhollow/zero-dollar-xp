@@ -279,6 +279,12 @@ def objective_parts(qid, did, core):
             elif core: parts.setdefault(("inside", did), []).append(o)
             else: parts.setdefault(("none", idx), []).append(o)
         objs = objs + [o]
+    if not objs and qid in CFG.OBJ_IN_DUNGEON:
+        # no objectives on record, but the quest text says the work is inside a dungeon (dq_config.OBJ_IN_DUNGEON)
+        e_ = CFG.OBJ_IN_DUNGEON[qid]
+        o = dict(kind="unknown", ids=[], name=lua_safe(" ".join(q.get("8") or [])), idx=1, pins=[], ds={e_}, out=False)
+        parts.setdefault(("inside", e_), []).append(o)
+        objs = [o]
     if not objs and qid >= 91000 and WORK.search(clean(" ".join(q.get("8") or []))):
         o = dict(kind="unknown", ids=[], name="", idx=1, pins=[], ds=set(), out=False)
         parts.setdefault(("inside", did) if core else ("none", 1), []).append(o)
@@ -312,8 +318,12 @@ def describe(o, inside=False):
     """One instruction line for an objective. Inside a dungeon everything is elite, so only bosses and rares are marked."""
     k = o["kind"]
     if k == "note": return "|cRXP_WARN_%s|r" % lua_safe(o["name"])
+    if (o.get("q"), o.get("idx")) in CFG.OBJ_LINE: return CFG.OBJ_LINE[(o["q"], o["idx"])]
     if k in ("creature", "killcredit") and o.get("talk"):
         if o.get("custom") or internal(o["name"]): return lua_safe(o["name"]) if o.get("custom") and not internal(o["name"]) else None
+        # an NPC that needs a standing or a condition, or is not confirmed to talk to an Alliance character: say so
+        r = next((V.rule(n) for n in o["ids"] if V.rule(n)), None)
+        if r: return "Speak with |cRXP_WARN_%s|r |cRXP_WARN_(%s %s)|r" % (lua_safe(o["name"]), lua_safe(r["name"]), lua_safe(r["short"]))
         return "Speak with |cRXP_FRIENDLY_%s|r" % lua_safe(o["name"])
     if k in ("creature", "killcredit"):
         if internal(o["name"]): return None                 # an internal marker, not a mob: the quest text says what to do
@@ -322,7 +332,9 @@ def describe(o, inside=False):
         return "Kill |cRXP_ENEMY_%s|r%s" % (lua_safe(o["name"]), tag)
     if k == "object": return "Use |cRXP_PICK_%s|r" % lua_safe(o["name"])
     if k == "event": return "|cRXP_WARN_Event:|r " + lua_safe(o["name"])
-    if k == "unknown": return "|cRXP_WARN_The database has no objectives for this quest: go by the text above|r"
+    if k == "unknown":
+        if o.get("name"): return "|cRXP_WARN_No objectives on record; the quest text says:|r %s" % o["name"]
+        return "|cRXP_WARN_The database has no objectives for this quest: go by the text above|r"
     if k == "reputation": return "Reach the reputation the quest asks for"
     if k == "spell": return lua_safe(o["name"])
     item = "{icon:%d}[|cRXP_LOOT_%s|r]" % (o["ids"][0], lua_safe(o["name"]))
