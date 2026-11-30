@@ -305,7 +305,8 @@
   ]
  },
  "chain_after": {
-  "Mount Hyjal": ["Winterspring"]
+  "Mount Hyjal": ["Winterspring"],
+  "Loch Modan": ["The Barrens"]
  },
  "chain_exclude": {
   "Shen'dralas": "only two of its quests (about 6,000 XP) can be counted, which does not pay for the trip against grinding at this level. The rest (Powering the Pylons and what follows) have no objective data and are optional."
