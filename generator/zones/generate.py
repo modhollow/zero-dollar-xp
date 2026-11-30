@@ -6074,8 +6074,13 @@ if __name__ == "__main__":
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
             text_ = re.sub(r"\b(dq\d+_(?:run|s)\d+)\b", lambda m_: m_.group(1) + sfx, text_)     # labels unique in the zone file
-            turned = {int(x) for x in re.findall(r"^\s*\.turnin -?(\d+)", text_, re.M)}
-            xp_ = sum(int(x.replace(",", "")) for x in re.findall(r"^\s*\.turnin .*?\(\+([\d,]+) XP", text_, re.M))
+            # the numbers count what every character gets: hand-ins on steps without a race or class filter, each quest once
+            # (the dungeon guide's own opening lines name the race and class quests)
+            turned, xp_ = set(), 0
+            for l_ in (l_ for sub in steps_ if sub[0].strip() == "step" for l_ in sub):
+                m_ = re.match(r"\s*\.turnin -?(\d+)(?:.*?\(\+([\d,]+) XP)?", l_)
+                if m_ and int(m_.group(1)) not in turned:
+                    turned.add(int(m_.group(1))); xp_ += int((m_.group(2) or "0").replace(",", ""))
             keep_ = [l_ for l_ in blocks[0].split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]
             intro = ["step",                         # '.dungeon TAG' with a text: the addon keeps it as the step's first line
                      f"    .dungeon {tag} >>|cRXP_WARN_With a group: {c['dungeon']} (dungeon level {lo_}-{hi_}), an optional part of the chain.|r These steps show "
