@@ -191,14 +191,42 @@ do
         return type(addon) == "table" and type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) or false
     end
 
+    -- The kill message as this client writes it: COMBATLOG_XPGAIN_FIRSTPERSON is "%s dies, you gain %d experience."
+    -- in English; other languages word and order it differently. The English form stays the fallback.
+    local killPattern, killSwapped
+    local function ParseKill(msg)
+        if killPattern == nil then
+            killPattern = false
+            local f = _G.COMBATLOG_XPGAIN_FIRSTPERSON
+            local s, d = type(f) == "string" and f:find("%%%d?%$?s"), type(f) == "string" and f:find("%%%d?%$?d")
+            if s and d then
+                killSwapped = d < s
+                f = f:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
+                f = f:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+                killPattern = "^" .. f:gsub("\1", "(.-)"):gsub("\2", "(%%d+)")
+            end
+        end
+        local name, total
+        if killPattern then
+            name, total = msg:match(killPattern)
+            if killSwapped then name, total = total, name end
+        end
+        if not (name and name ~= "" and tonumber(total)) then name, total = msg:match("^(.+) dies, you gain (%d+) experience") end
+        total = tonumber(total)
+        if not (name and name ~= "" and total) then return nil end
+        local bonus = 0      -- rested and group bonuses: "(+125 exp Rested bonus)", "(+20 group bonus)"
+        for n in msg:gmatch("%(%+(%d+)") do bonus = bonus + tonumber(n) end
+        return name, total, bonus
+    end
+
     local function OnKill(msg)
         local d = DB()
         if not d or Secret(msg) or type(msg) ~= "string" then return end
-        local name, total = msg:match("^(.+) dies, you gain (%d+) experience")
-        total = tonumber(total)
-        if not (name and total) then return end
-        local bonus = (tonumber(msg:match("%+(%d+) exp Rested bonus")) or 0) + (tonumber(msg:match("%+(%d+) group bonus")) or 0)
+        local name, total, bonus = ParseKill(msg)
+        if not name then return end
         local base = total - bonus
+        -- in a group the kill's XP is shared out: count it, but keep it out of the comparison with the formula
+        local grouped = (IsInGroup and IsInGroup()) or msg:find("group bonus", 1, true) ~= nil
         local level = UnitLevel("player") or 0
         -- the mob's level, when the kill is still targeted (the target's name or level may be secret: then unknown)
         local mobLevel
@@ -211,12 +239,13 @@ do
             end
         end)
         if mobLevel and mobLevel <= 0 then mobLevel = nil end
+        if grouped then mobLevel = nil end
         local index = OpenGuideIndex()
         if not index then return end
         local g = GuideRecord(d, index, total)
         d.current = index
         g.rested = (g.rested or 0) + bonus
-        local plan = PlanStepFor(name)
+        local plan = not grouped and PlanStepFor(name)
         if plan then
             g.kills = (g.kills or 0) + 1
             g.killGot = (g.killGot or 0) + base

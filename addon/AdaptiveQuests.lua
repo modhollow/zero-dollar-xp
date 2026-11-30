@@ -2686,14 +2686,42 @@ XP.Setup = function()
     end
 
     -- "Gordunni Brute dies, you gain 104 experience. (+104 exp Rested bonus)": the base XP of the kill.
+    -- The kill message as this client writes it: COMBATLOG_XPGAIN_FIRSTPERSON is "%s dies, you gain %d experience."
+    -- in English; other languages word and order it differently. The English form stays the fallback.
+    local killPattern, killSwapped
+    local function ParseKill(msg)
+        if killPattern == nil then
+            killPattern = false
+            local f = _G.COMBATLOG_XPGAIN_FIRSTPERSON
+            local s, d = type(f) == "string" and f:find("%%%d?%$?s"), type(f) == "string" and f:find("%%%d?%$?d")
+            if s and d then
+                killSwapped = d < s
+                f = f:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
+                f = f:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+                killPattern = "^" .. f:gsub("\1", "(.-)"):gsub("\2", "(%%d+)")
+            end
+        end
+        local name, total
+        if killPattern then
+            name, total = msg:match(killPattern)
+            if killSwapped then name, total = total, name end
+        end
+        if not (name and name ~= "" and tonumber(total)) then name, total = msg:match("^(.+) dies, you gain (%d+) experience") end
+        total = tonumber(total)
+        if not (name and name ~= "" and total) then return nil end
+        local bonus = 0      -- rested and group bonuses: "(+125 exp Rested bonus)", "(+20 group bonus)"
+        for n in msg:gmatch("%(%+(%d+)") do bonus = bonus + tonumber(n) end
+        return name, total, bonus
+    end
+
     local function OnKillXP(msg)
         msg = Clean(msg)
         if type(msg) ~= "string" then return end
-        local name, total = msg:match("^(.+) dies, you gain (%d+) experience")
+        local name, total, bonus = ParseKill(msg)
         if not name then return end
-        local rested = tonumber(msg:match("%+(%d+) exp Rested bonus")) or 0
-        local group = tonumber(msg:match("%+(%d+) group bonus")) or 0
-        lastKill[name] = {xp = tonumber(total) - rested - group, t = GetTime()}
+        -- in a group the kill's XP is shared out, so it says nothing about what a kill pays alone
+        if Game("IsInGroup") or msg:find("group bonus", 1, true) then return end
+        lastKill[name] = {xp = total - bonus, t = GetTime()}
         local guide = addon.currentGuide
         local p = Plan()
         if not (p and guide and guide.steps and PlanGuide(guide)) or XPOff() or Mode() == "skip" then return end
