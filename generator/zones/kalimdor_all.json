@@ -315,6 +315,11 @@
    "    .target Highlord Bolvar Fordragon"
   ]
  },
+ "entry_levels": {
+  "Blasted Lands": [49, 50, "settled arrival level: the zone's quests are planned for 49-50"],
+  "Azshara": [51, 51, "settled arrival level"],
+  "Un'Goro Crater": [52, 52, "settled arrival level"]
+ },
  "chain_after": {
   "Mount Hyjal": ["Winterspring"],
   "Loch Modan": ["The Barrens"]
