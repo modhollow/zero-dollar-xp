@@ -6024,26 +6024,34 @@ if __name__ == "__main__":
             return not (sp[2][1] < Lp - 3 or sp[2][0] > Lp + 3), x_me
         n_fit = max(1, sum(1 for sp in spots if fits(sp, D / 2)[0]))      # (judged half way through the grind)
         floor_ = CATCH_MIN / 3 * 60 * grind_rate(level_of(max(1, spots[0][3] + segs[spots[0][0]][3]))[0])
-        cut, done, rem = [], 0, D
-        for j_, sp in enumerate(spots):
-            if rem <= 0: break
-            ok_, x_me = fits(sp, done)
-            if not ok_: continue
-            si, i = sp[0], sp[1]
-            n, k, x0, off, frm = segs[si]; P = BUILT[n][0]["parts"][k]; S = P["steps"]; qs_ = BUILT[n][0]["quests"]
-            # at least what the pickups before the next stop need (their required level)
-            nxt_i = next((sp2[1] for sp2 in spots[j_ + 1:] if sp2[0] == si), len(S))
+        # the stops: kill steps whose mobs suit the player there (judged with an even split of the grind)
+        el = []
+        for sp in spots:
+            if fits(sp, min(D, D * (len(el) + 0.5) / n_fit))[0]: el.append(sp)
+        if not el: return []
+        # what must be ground by each stop: enough for the required level of every pickup before the next stop
+        need = []
+        for j_, sp in enumerate(el):
+            si, i = sp[0], sp[1]; n, k, x0, off, frm = segs[si]
+            nxt_i = next((sp2[1] for sp2 in el[j_ + 1:] if sp2[0] == si), len(BUILT[n][0]["parts"][k]["steps"]))
             need_ = 0
             if off < 0:
-                xs = plan_xs(P, x0)
+                P = BUILT[n][0]["parts"][k]; S = P["steps"]; qs_ = BUILT[n][0]["quests"]; xs = plan_xs(P, x0)
                 for t in range(i + 1, nxt_i):
                     st_ = S[t]
                     if st_["kind"] == "A" and st_.get("q") in qs_ and not st_.get("cond"):
-                        need_ = max(need_, XP_AT[min(qs_[st_["q"]]["req"], 60)] - (xs[t] + off + done))
-            p_ = min(rem, max(D / n_fit, floor_, need_))
-            cut.append([si, i, sp[2], p_, x_me]); done += p_; rem -= p_
+                        need_ = max(need_, XP_AT[min(qs_[st_["q"]]["req"], 60)] - (xs[t] + off))
+            need.append(min(D, need_))
+        # the same amount at every stop, as small as the requirements allow (a pickup that needs a level spreads over the
+        # stops before it, not into one long stop); the cumulative amount after stop j is min(D, M * (j + 1))
+        M = max(D / len(el), floor_, max(nd_ / (j_ + 1) for j_, nd_ in enumerate(need)))
+        cut, done = [], 0
+        for j_, sp in enumerate(el):
+            c_ = min(D, M * (j_ + 1))
+            if c_ <= done: break
+            cut.append([sp[0], sp[1], sp[2], c_ - done, sp[3] + segs[sp[0]][3] + done]); done = c_
         if not cut: return []
-        if rem > 0: cut[-1][3] += rem                       # what the stops could not take: at the last one
+        if D - done > 0: cut[-1][3] += D - done              # (rounding)
         out = []
         for c_, (si, i, mr, p_, x_me) in enumerate(cut):
             n, k = segs[si][0], segs[si][1]; S = BUILT[n][0]["parts"][k]["steps"]
