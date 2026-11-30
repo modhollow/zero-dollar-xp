@@ -3876,6 +3876,19 @@ def emit_part(z, P, k, suggestions):
         if c_ is None: return f"czgend{k}"
         tg = gidx[id(c_[1])]
         return f"czgb{k}x{tg}" if c_[0] == "b" else labels.setdefault(tg, f"czgc{k}x{tg}")
+    def ABOVE_AT(g):
+        """The step written right above the one being written is a side step at the same NPC or object, so the two show
+        together. A tick, bridge, level or on-the-way step can stand between two side steps at one NPC: then the second
+        step repeats the full note instead of pointing at a step that is not the one above it."""
+        cur_, prev_ = None, None
+        for j_ in range(len(L) - 1, -1, -1):
+            if L[j_] == "step" or L[j_].startswith("step "):
+                if cur_ is None: cur_ = j_
+                else: prev_ = j_; break
+        if prev_ is None: return False
+        blk_ = L[prev_:cur_]
+        tags_ = (f"|cRXP_WARN_{g.name}|r", f"|cRXP_FRIENDLY_{g.name}|r", f"|cRXP_PICK_{g.name}|r")
+        return any(x_.startswith("    #completewith") for x_ in blk_) and any(t_ in x_ for x_ in blk_ for t_ in tags_)
     def TRY_TEXT(gi, grp):
         """Plain words for a side step: what is not known, and what to do."""
         t = grp[0]; v, g = quests[t["q"]], t["g"]
@@ -3887,7 +3900,8 @@ def emit_part(z, P, k, suggestions):
         prev_ = groups[gi - 1][0] if gi > 0 and (gi - 1) in side else None
         # not when the 'not marked complete' step of an uncertain hand-in stands between them (Barkskin Beginnings)
         ask_ = t["kind"] == "T" and v.get("uncertain") and not any(o_.get("located") for o_ in v["objs"])
-        if prev_ is not None and prev_.get("g") is not None and (prev_["g"].kind, prev_["g"].id) == (g.kind, g.id) and (g.trust != "ok" or side[gi]["follows"]) and not ask_:
+        if prev_ is not None and prev_.get("g") is not None and (prev_["g"].kind, prev_["g"].id) == (g.kind, g.id) and (g.trust != "ok" or side[gi]["follows"]) and not ask_ \
+                and ABOVE_AT(g):
             return [f"Optional as well: same as the step above ({who})."]
         if g.kind == "npc" and g.trust == "note": m = [NPC_NOTES[g.id] + f" If that does not work, {go}."]
         elif g.kind == "npc" and g.trust == "ally":
