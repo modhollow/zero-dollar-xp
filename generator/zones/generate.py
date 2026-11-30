@@ -3800,6 +3800,8 @@ def emit_part(z, P, k, suggestions):
     def TRY(grp):
         t = grp[0]
         if t["kind"] == "A" and quests[t["q"]].get("elite_opt") and t["g"].kind != "item": return True      # an optional elite quest: a pickup nobody has to take
+        if t["kind"] == "A" and quests[t["q"]]["soft"] == "group" and (quests[t["q"]]["q"].get("23") or 0) & 64 and t["g"].kind != "item":
+            return True             # a group quest the database marks as a raid quest (The Battle of Darrowshire): never holds a solo player back
         if t["kind"] == "A": return quests[t["q"]]["soft_pick"] and quests[t["q"]]["soft"] != "group" and t["g"].kind != "item"
         return t["kind"] in "TE" and t["g"].trust != "ok"       # (E: the extra hand-in of an uncertain quest)
     def NEEDS(grp):             # quests whose state decides whether this group shows
@@ -3935,6 +3937,7 @@ def emit_part(z, P, k, suggestions):
         elif cls == "repgoal": m = [f"Optional{nc}. {nm}: {v['soft_why']}. Hand it in whenever it completes."]
         elif cls == "pvp": m = [f"Optional PvP quest{nc}; it is not accepted automatically. {nm}: {v['soft_why']}. Take it only if you want that fight."]
         elif cls == "disputed": m = [f"Optional pickup{nc}. {nm}: {v['soft_why']}. If {who} does not offer it, {go}."]
+        elif cls == "group": m = [f"Optional{nc}: {nm} {v['soft_why']}. Take it only with a group; alone, {go}."]
         elif end_ is not None and end_.id in NPC_REQ:
             m = [f"Optional{nc}. {nm} is handed in to {end_.name}. {NPC_REQ[end_.id]} If {who} does not offer it, {go}."]
         else:

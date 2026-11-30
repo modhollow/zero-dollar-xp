@@ -113,9 +113,10 @@
   "969": 3,
   "93444": 3,
   "92329": 3,
-  "92959": 2
+  "92959": 2,
+  "5721": 5
  },
- "_group_quests": "No quest-type field exists in the database. 211 Alas, Andorhal: Araj the Summoner is a level 61 elite (database). 5944 In Dreams: elite escort out of Hearthglen (Classic knowledge). 969 Luck Be With You: Frostmaul Shards drop from level 60 elite giants (database). 93444 Bait the Beast and 92329 Drum Up Trouble: Ghansurok is a level 61 elite; 92959 The Dying Ancients: Sunderbark is a level 56 elite (database).",
+ "_group_quests": "No quest-type field exists in the database. 211 Alas, Andorhal: Araj the Summoner is a level 61 elite (database). 5944 In Dreams: elite escort out of Hearthglen (Classic knowledge). 969 Luck Be With You: Frostmaul Shards drop from level 60 elite giants (database). 93444 Bait the Beast and 92329 Drum Up Trouble: Ghansurok is a level 61 elite; 92959 The Dying Ancients: Sunderbark is a level 56 elite (database). 5721 The Battle of Darrowshire: the database marks it as a raid quest (questFlags 64); in Classic it is a scripted battle against waves of Scourge in Darrowshire, done with a group (Classic knowledge).",
 
  "pvp_quests": {
   "9664": "capturing the four towers is a world PvP objective"
