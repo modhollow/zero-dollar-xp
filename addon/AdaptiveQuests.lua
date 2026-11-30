@@ -2932,7 +2932,17 @@ end)
 -- v3: the addon's own .isQuestOffered closes its step for good when the NPC's quest list lacks
 -- the quest. Keep that, but remember the pickup as set aside, so it comes back like any other
 -- refused pickup (level-up, reputation rank, or a quest window offering it).
+-- On this client the texts of a quest giver's or innkeeper's window can be hidden (secret) values; the
+-- addon's own .isQuestOffered and .home checks then raise an error when they compare them. They could
+-- not have decided anything, and the module's own window check covers refused pickups, so only that kind
+-- of error is dropped here; any other error is passed on unchanged.
 do
+    local function Passed(ok, ...)
+        if ok then return true, ... end
+        local err = ...
+        if type(err) == "string" and err:find("secret", 1, true) then return false end
+        error(err, 0)
+    end
     local orig = F.isQuestOffered
     if type(orig) == "function" then
         F.isQuestOffered = function(self, ...)
@@ -2940,9 +2950,18 @@ do
             local el = self.element
             local step = el and el.step
             local before = step and step.completed
-            local a, b = orig(self, ...)
+            local ok, a, b = Passed(pcall(orig, self, ...))
+            if not ok then return end
             if step and step.active and not before and step.completed then Guard(NotOffered, step, el) end
             return a, b
+        end
+    end
+    local origHome = F.home
+    if type(origHome) == "function" then
+        F.home = function(self, ...)
+            if type(self) ~= "table" then return origHome(self, ...) end -- parse time
+            local ok, a, b = Passed(pcall(origHome, self, ...))
+            if ok then return a, b end
         end
     end
 end
