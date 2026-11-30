@@ -2807,7 +2807,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
                         k2 = k
                         while k2 > jb + 1 and seg[k2 - 1].get("cond") and seg[k2 - 1]["kind"] not in "GBHFS" and \
                                 seg[k2 - 1]["p"][2] == inn[1][2] and yards0(seg[k2 - 1]["p"], inn[1]) < 300: k2 -= 1
-                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or inn[0], last=k == len(seg))))
+                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg))))   # no town name: the inn, as on the .home step
             for fi_, fm in enumerate(fms if (hub and pn == 0) else []):
                 if not fm[2]: continue
                 def added2(j):
@@ -4340,9 +4340,11 @@ def emit_part(z, P, k, suggestions):
             tail = f" (about {est} kills, +{sum(t['kxp'] for t in grp):,} XP)" if est else ""
             L += ["    >>" + ln for ln in objective_lines(grp)]
             for i_ in dict.fromkeys(t["q"] for t in grp): L += step_notes(quests[i_], grp[0], "O", noted)
+            said_one_ = set()              # one line per mob, also when two quests on the step want it
             for t in grp:                  # a drop from one named mob with one spawn: say what to do when he is not there
                 src_ = t["o"].get("src") or []
-                if len(src_) == 1 and spawn_count(NPC[src_[0][0]]) <= 1 and not t["o"].get("talk"):
+                if len(src_) == 1 and spawn_count(NPC[src_[0][0]]) <= 1 and not t["o"].get("talk") and src_[0][0] not in said_one_:
+                    said_one_.add(src_[0][0])
                     if (t["o"].get("count") or 1) <= 1:
                         L.append(f"    >>|cRXP_WARN_{clean(NPC[src_[0][0]].get('1'))} has a single spawn point. If it is not there, it was killed a moment ago: "
                                  "wait, or skip this step by hand and come back.|r")
@@ -5681,8 +5683,9 @@ if __name__ == "__main__":
         if r["kind"] != "chain":            # a starting zone or side guide: name the first chain guide that needs no crossing
             Lv = level_of(r["x_out"])[0]
             near = next((PI[t] for t in order if PI[t]["continent"] == here and PI[t]["arrive"] >= Lv and t[0] != n and t != nxt), None)
-            if near and r2["continent"] != here:
-                g2 = max(0, XP_AT[near["arrive"]] - r["x_out"])
+            g2 = max(0, XP_AT[near["arrive"]] - r["x_out"]) if near else 0
+            # (not when the grind there would take longer than half a day's play: then it is no real choice)
+            if near and r2["continent"] != here and grind_secs(r["x_out"], r["x_out"] + g2) <= 4 * 3600:
                 L.append(f"    >>To stay on this continent: the first guide of the chain here is {near['title']}, planned for level {near['arrive']}" +
                          (f" (about {g2:,} XP short: {hours_text(grind_secs(r['x_out'], r['x_out'] + g2))} of grinding at {KILL_SEC + GRIND_WALK} s a kill)." if g2 else "."))
                 if GUIDE_RACE.get(n) == "NightElf":
