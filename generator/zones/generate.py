@@ -3,7 +3,7 @@
 usage: generate.py <data_dir> <questiedb_dir> <questie_dir> <out_dir>
 Inputs are read-only data; nothing from them is executed.
 """
-import sys, re, json, math, collections
+import sys, re, json, math, collections, heapq
 
 DATA, QDB, QUESTIE, OUT = sys.argv[1:5]
 FACTION = "Alliance"
@@ -185,7 +185,9 @@ def wreg(p):
     return -1
 def swims(a, b): return a[2] == b[2] and a[2] in WATER and wreg(a) != wreg(b)
 def yards0(a, b):
-    if a[2] != b[2]: return 1500.0          # crossing into the next zone's map: rough allowance
+    if a[2] != b[2]:                         # crossing into another map: the real way inside a grouped zone, else a rough allowance
+        y_ = cross_map_yards(a, b) if TRAVEL else None
+        return 1500.0 if y_ is None else y_
     w = WIDTH.get(a[2], 3500)
     return math.hypot((a[0] - b[0]) * w / 100.0, (a[1] - b[1]) * w / 150.0)
 _YC = {}
@@ -467,6 +469,94 @@ def fly_secs(a, b):
     if a == b: return 0
     ia, ib = FP_TIME.get(a), FP_TIME.get(b)
     return ia[1].get(ib[0]) if ia and ib else None
+
+# ---- Travel between guides, and between the maps of one grouped zone ----
+# travel.json (written by travel_data.py) places each zone map in world coordinates and names the Alliance flight points,
+# the boats and the two gateways (Riverglades from Lakeshire, Mount Hyjal from Everlook). A way from one map point to
+# another is the shortest over: riding (a straight line between two world positions, or within one map, times the
+# detour), flights between flight points the character knows (the addon's flight times plus FLY_EXTRA for talking,
+# take-off and landing), boats (BOAT_SEC: waiting half a round, then the crossing) and the gateways. A point in Stormwind
+# or Ironforge counts as the city's flight master. Without travel.json the chain falls back to TRAVEL_SAME_MIN /
+# TRAVEL_SEA_MIN per guide change and grouped maps to 1,500 yards.
+_TRAVEL_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "travel.json")
+TRAVEL = json.load(open(_TRAVEL_FILE, encoding="utf-8")) if _os.path.exists(_TRAVEL_FILE) else {}
+RIDE_DETOUR = float(TRAVEL.get("ride_detour", 1.3))
+FLY_EXTRA = float(TRAVEL.get("flight_extra_sec", 45))
+BOAT_SEC = 60.0 * float(TRAVEL.get("boat_min", 6.5))
+WORLD_AT = {int(a): (float(v[0]), float(v[1]), int(v[2])) for a, v in TRAVEL.get("world", {}).items()}
+TRAVEL_FP = {nm: v for nm, v in TRAVEL.get("flight_points", {}).items() if nm in FP_TIME}
+CITY_WORLD = {int(v[0]): (float(v[3]), float(v[4]), 0) for v in TRAVEL_FP.values() if len(v) >= 5}
+def world_pos(p):
+    """(world x, world y, continent 0/1) of a map point (x, y, area), or None where the map has no world placement."""
+    a = p[2]
+    if a in CITY_WORLD: return CITY_WORLD[a]
+    if a not in WORLD_AT:
+        a = zone_of(a) if "zone_of" in globals() else a            # (flight points are placed while the module loads)
+        if a in CITY_WORLD: return CITY_WORLD[a]
+        if a not in WORLD_AT: return None
+    X0, Y0, c = WORLD_AT[a]
+    W = WIDTH.get(a, 3500)
+    return (X0 - p[1] * W * 2 / 3 / 100.0, Y0 - p[0] * W / 100.0, c)
+def _tnode(p): return (p[0], p[1], p[2], world_pos(p))
+_TFP = {nm: _tnode((v[1], v[2], int(v[0]))) if v[1] is not None else (None, None, int(v[0]), CITY_WORLD[int(v[0])]) for nm, v in TRAVEL_FP.items()}
+_TBOAT = [(a, b) for a, b in TRAVEL.get("boats", []) if a in _TFP and b in _TFP]
+_TGATE = [g for g in TRAVEL.get("gateways", []) if g.get("from") in _TFP and g.get("to") in _TFP]
+def _ride_yd(u, v, detour):
+    if u[3] and v[3]:
+        return math.hypot(u[3][0] - v[3][0], u[3][1] - v[3][1]) * detour if u[3][2] == v[3][2] else None
+    if u[2] == v[2] and u[0] is not None and v[0] is not None:
+        W = WIDTH.get(u[2], 3500)
+        return math.hypot((u[0] - v[0]) * W / 100.0, (u[1] - v[1]) * W / 150.0) * detour
+    return None
+_TMEMO = {}
+def travel_secs(p, q, known=None, level=60, detour=None):
+    """Seconds from map point p to map point q (x, y, area) for a character of this level: the shortest way over rides,
+    flights between the flight points in `known` (a frozenset of names; None = all), boats and gateways. None when there
+    is no way (no world placement and no flight)."""
+    if not TRAVEL: return None
+    detour = RIDE_DETOUR if detour is None else detour
+    key = (p, q, known, level >= MOUNT_LEVEL, detour)
+    if key in _TMEMO: return _TMEMO[key]
+    yps = speed(level)
+    nodes = dict(_TFP); nodes["<from>"] = _tnode(p); nodes["<to>"] = _tnode(q)
+    kn = set(TRAVEL_FP) if known is None else set(known)
+    def edges(u):
+        nu = nodes[u]
+        for v, nv in nodes.items():
+            if v == u or v == "<from>": continue
+            d = _ride_yd(nu, nv, detour)
+            if d is not None: yield v, d / yps
+        if u in TRAVEL_FP:
+            if u in kn:
+                for v in kn:
+                    if v != u and v in TRAVEL_FP:
+                        t = fly_secs(u, v)
+                        if t: yield v, t + FLY_EXTRA
+            for a, b in _TBOAT:
+                if u == a: yield b, BOAT_SEC
+                elif u == b: yield a, BOAT_SEC
+            for g in _TGATE:
+                if u in (g["from"], g["to"]):
+                    yield (g["to"] if u == g["from"] else g["from"]), (g["sec"] + FLY_EXTRA if "sec" in g else g.get("yards", 1500) * detour / yps)
+    dist, pq = {"<from>": 0.0}, [(0.0, "<from>")]
+    res = None
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u == "<to>": res = d; break
+        if d > dist.get(u, 1e18): continue
+        for v, w in edges(u):
+            if d + w < dist.get(v, 1e18): dist[v] = d + w; heapq.heappush(pq, (d + w, v))
+    if len(_TMEMO) > 200000: _TMEMO.clear()
+    _TMEMO[key] = res
+    return res
+GROUP_OF_AREA = {a_: g_ for g_, as_ in GROUPS.items() for a_ in as_}      # area -> the grouped zone it belongs to
+def cross_map_yards(a, b):
+    """Between two maps of one grouped zone (Hillsbrad and Alterac): the real way, as yards at the mounted riding
+    speed (a flight second counts as that many yards), instead of a flat allowance. None if there is no way."""
+    ga = GROUP_OF_AREA.get(a[2], GROUP_OF_AREA.get(zone_of(a[2])))
+    if ga is None or ga != GROUP_OF_AREA.get(b[2], GROUP_OF_AREA.get(zone_of(b[2]))): return None
+    s = travel_secs(a, b, None, MOUNT_LEVEL, 1.0)
+    return None if s is None else s * RUN_YPS * MOUNT_FACTOR
 def city_way(town, zname, next_title):
     """how the closing city errand is labelled: "on the way" only when flying through the city
     costs at most a minute more than flying straight on to the next guide's hub (the addon's flight times); otherwise
@@ -4717,7 +4807,7 @@ import pickle as _pk, hashlib as _hl, types as _ty, dis as _dis, time as _time, 
 _CACHE_DIR = _os.environ.get("CZG_CACHE", "")
 _CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
 _CACHE_RECORDED = ("UNIQUE_NAMES", "BUY_FROM")
-_CACHE_PURE = ("_YC", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
+_CACHE_PURE = ("_YC", "_TMEMO", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
 _CACHE = dict(on=bool(_CACHE_DIR) and not any(_os.environ.get(v_) for v_ in ("CZG_DEBUG", "CZG_DEBUG_MV", "CZG_ROUTE")),
               started=False, pid=None, checked_pid=None, static=None, static_files=0, names=None, base=None, pids=None,
               in_unit=False, run=None, warned=False)
