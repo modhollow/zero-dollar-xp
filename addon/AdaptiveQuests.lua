@@ -2392,12 +2392,31 @@ XP.Setup = function()
         if el.step then addon.UpdateStepText(el) end
     end
 
-    local function KillLine(p, step, L)
+    -- Quests of the guide's optional elite pickups ("#czgtry elite"): their mobs are counted as normal mobs.
+    local eliteCache = setmetatable({}, {__mode = "k"})
+    local function EliteQuests(guide)
+        local c = eliteCache[guide]
+        if c then return c end
+        c = {}
+        for _, step in ipairs(guide and guide.steps or {}) do
+            if step.czgtry == "elite" then
+                for _, el in ipairs(step.elements or {}) do
+                    if ACCEPT[el.tag] and tonumber(el.questId) then c[abs(el.questId)] = true end
+                end
+            end
+        end
+        eliteCache[guide] = c
+        return c
+    end
+
+    local function KillLine(p, guide, step, L)
         local seen, kills, paidPlan, paidHere, lo, hi, planLevel = {}, 0, 0, 0, 0, 0, nil
+        local elite
         for _, el in ipairs(step.elements or {}) do
             local key, e = StepEntry(p, el)
             if key and not seen[key] and e.k > 0 and e.d > 0 then
                 seen[key] = true
+                if EliteQuests(guide)[abs(el.questId)] then elite = true end
                 local per = MobXP(L, e.m)
                 kills, paidPlan, paidHere = kills + e.k, paidPlan + e.d, paidHere + per * e.k
                 local a, b = per, per
@@ -2417,6 +2436,10 @@ XP.Setup = function()
         local tail = last and fmt("; your last kill here gave %s", Comma(last.xp)) or ""
         if hi <= 0 then
             return fmt("At your level (%d) these mobs are grey: no XP from them (planned %s each at %d)%s", L, Comma(planned), planLevel, tail), true
+        end
+        if elite then
+            -- not confirmed in play on Forever, so the line says so
+            tail = "; counted as normal mobs: an elite pays double in Classic (not confirmed on Forever)" .. tail
         end
         local each = (Round(hi) - Round(lo) >= 5) and fmt("%s-%s", Comma(lo), Comma(hi)) or Comma(here)
         if math.abs(here - planned) <= math.max(1, planned * 0.05) then
@@ -2616,7 +2639,7 @@ XP.Setup = function()
 
     local function XPLines(p, guide, step, L)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
-        local line, poor = KillLine(p, step, L)
+        local line, poor = KillLine(p, guide, step, L)
         SetXPNote(KillHolder(step), line, poor)
         for _, el in ipairs(step.elements or {}) do
             local id, q = QuestEntry(p, el)
