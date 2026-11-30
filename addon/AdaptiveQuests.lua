@@ -314,11 +314,22 @@ local function QName(id)
     return name and name ~= "" and name or fmt("quest %d", tonumber(id) or 0)
 end
 
+-- Questie's database functions take the quest id as their only argument: QuestieDB.GetQuest(questId).
+local function QuestieQuest(id)
+    local db = addon.questieDB
+    if not (type(db) == "table" and type(db.GetQuest) == "function") then return nil end
+    local ok, q = pcall(db.GetQuest, id)
+    return ok and type(q) == "table" and q or nil
+end
+
 local function Repeatable(id)
     local db = addon.questieDB
-    if not (db and type(db.GetQuest) == "function") then return false end
-    local ok, q = pcall(db.GetQuest, db, id)
-    return ok and q and q.IsRepeatable and true or false
+    if type(db) == "table" and type(db.IsRepeatable) == "function" then
+        local ok, r = pcall(db.IsRepeatable, id)
+        if ok then return r and true or false end
+    end
+    local q = QuestieQuest(id)
+    return q and q.IsRepeatable and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -401,10 +412,8 @@ local function Fingerprint(step)
 end
 
 local function QuestiePrereqs(id, out)
-    local db = addon.questieDB
-    if not (db and type(db.GetQuest) == "function") then return end
-    local ok, q = pcall(db.GetQuest, db, id)
-    if not (ok and q) then return end
+    local q = QuestieQuest(id)
+    if not q then return end
     if q.preQuestGroup then
         for _, p in pairs(q.preQuestGroup) do
             if not TurnedIn(p) then tinsert(out, p) end
