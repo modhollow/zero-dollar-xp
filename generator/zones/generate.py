@@ -5680,7 +5680,8 @@ if __name__ == "__main__":
                 if GUIDE_RACE.get(n) == "NightElf":
                     L.append(f"    >>Night Elves: the addon's own guides go on to Darkshore at this level. This chain's {near['title']} is planned "
                              f"for level {near['arrive']} and is not built for an earlier start, so this guide sends you to {r2['zone']}, which fits your level.")
-        if ARRIVE.get(r2["zone"]): L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {ARRIVE[r2['zone']]}")
+        arr_ = (ARRIVE.get(f"{r2['zone']} part {r2['part'] + 1}") if r2["part"] else None) or ARRIVE.get(r2["zone"])
+        if arr_: L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {arr_}")
         if ask: L.append(f"    .xp {ask} >>Reach level {ask}")
         if r2["map_in"] and r2["map_in"] != r["map_out"]: L.append(f"    .zone {r2['map_in']} >>Travel to {r2['zone']}")
         elif not ask: L.append(f"    .xp {min(r2['arrive'], level_of(r['x_out'])[0])} >>Go on with the next guide")
