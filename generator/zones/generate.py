@@ -37,7 +37,9 @@ ZONES = {
 }
 # Cities are not questing zones: no guide, but their NPCs must not be counted as part of the zone around them.
 # Zones routed together because their quests cross between them: name -> areas
-GROUPS = {"Hillsbrad Foothills and Alterac Mountains": {267, 36}}
+GROUPS = {"Hillsbrad Foothills and Alterac Mountains": {267, 36},
+          # one guide: the Darrowshire chain goes back and forth between the two zones
+          "Western and Eastern Plaguelands": {28, 139}}
 CITIES = {1519: "Stormwind", 1537: "Ironforge", 1497: "Undercity", 1657: "Darnassus"}
 # One quest table for both continents. More zones are added from JSON files: kalimdor_all.json next to this script by
 # default, or the files named in CZG_CONFIG (separated by the path separator; CZG_CONFIG="" builds the table above alone):

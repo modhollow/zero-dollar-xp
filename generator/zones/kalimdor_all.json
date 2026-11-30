@@ -25,6 +25,10 @@
   "Teldrassil": [
    141,
    1657
+  ],
+  "Mount Hyjal": [
+   616,
+   493
   ]
  },
  "cities": {
@@ -185,6 +189,7 @@
   "564": "From Dun Garok ride back west to Southshore and take the road north into the Alterac Mountains, keeping well west of Tarren Mill (Horde town)."
  },
  "accept_notes": {
+  "92612": "Aid from Moonglade is handed in at Nighthaven in Moonglade, and The Pact from there brings you back to Mount Hyjal. Moonglade lies between Felwood and Winterspring: fly there from Everlook (Winterspring) and back the way you came into Mount Hyjal (flights not checked on Forever).",
   "4281": "Thalanaar is at the far eastern end of the road. The road passes Camp Mojache (Horde town, around 75,44): leave the road and go round it on the south side.",
   "8465": "Salfa is in Winterspring, through Timbermaw Hold. Not confirmed for Forever: in Classic the furbolgs in the tunnel attack until you are at least Unfriendly with Timbermaw Hold. Check your standing (reputation tab) before you go; if they are hostile (red names), ride straight through without fighting."
  },
@@ -237,9 +242,8 @@
   "Arathi Highlands": "fly to Menethil Harbor (Wetlands) and ride north over Thandol Span; the guide starts at the bridge. Refuge Pointe (flight path) is further north. (Classic route; not checked on Forever.)",
   "Badlands": "fly to Thelsamar (Loch Modan) and ride south out of Loch Modan into the Badlands; the first stop, Lotwil Veriatus's camp, is in the middle of the zone. Kargath, at the far west, is a Horde town. (Classic route; not checked on Forever.)",
   "Blasted Lands": "fly to Darkshire (Duskwood), ride east through Deadwind Pass into the Swamp of Sorrows and south into the Blasted Lands. Nethergarde Keep, in the north-east, has the flight master: learn the flight path there. (Classic route; not checked on Forever.)",
-  "Western Plaguelands": "fly to Southshore (Hillsbrad Foothills) and ride north into the Western Plaguelands (the road passes Tarren Mill, a Horde town: go round it); Chillwind Camp, where the guide starts, is just over the border. Learn its flight path. (Classic route; not checked on Forever.)",
-  "Burning Steppes": "fly to Thorium Point (Searing Gorge) and ride east through Blackrock Mountain into the Burning Steppes; the first stop is at Flame Crest. Morgan's Vigil (flight path) is in the south-east, also reached from Lakeshire (Redridge Mountains) by the road north. (Classic routes; not checked on Forever.)",
-  "Eastern Plaguelands": "fly to Chillwind Camp (Western Plaguelands) and ride north-east along the road into the Eastern Plaguelands; the first stops are just over the Thondroril River. Light's Hope Chapel (flight path) is in the far east. (Classic route; not checked on Forever.)"
+  "Western and Eastern Plaguelands": "fly to Southshore (Hillsbrad Foothills) and ride north into the Western Plaguelands (the road passes Tarren Mill, a Horde town: go round it); Chillwind Camp, where the guide starts, is just over the border. Learn its flight path. (Classic route; not checked on Forever.)",
+  "Burning Steppes": "fly to Thorium Point (Searing Gorge) and ride east through Blackrock Mountain into the Burning Steppes; the first stop is at Flame Crest. Morgan's Vigil (flight path) is in the south-east, also reached from Lakeshire (Redridge Mountains) by the road north. (Classic routes; not checked on Forever.)"
  },
  "stack_items": [
   8391,
