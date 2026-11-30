@@ -1187,7 +1187,7 @@ function A.Reevaluate()
               table.concat(retried, ", step "))
     end
     if changed then A.RequestRefresh() end
-    if recheck then C_Timer.After(0.5, function() RecheckActive() end) end
+    if recheck then Later(0.5, function() RecheckActive() end) end
     A.LookAhead()
     return changed
 end
@@ -1366,7 +1366,7 @@ local lookAheadQueued
 local function ScheduleLookAhead()
     if lookAheadQueued then return end
     lookAheadQueued = true
-    C_Timer.After(0.5, function()
+    Later(0.5, function()
         lookAheadQueued = false
         if not InCombatLockdown() then A.LookAhead() end
     end)
@@ -2900,47 +2900,51 @@ end
 -- because a leftover sticky step blocks the automatic move to the next guide.
 do
     local origSetStep = addon.SetStep
-    addon.SetStep = function(n, n2, loopback)
-        local guide = addon.currentGuide
-        if guide and guide.steps and A.Enabled() then
-            local target = type(n) == "table" and n2 or n
-            -- accept elements ticked off by hand (skip set, never completed) on the steps being left
-            for _, step in ipairs(ActiveSteps()) do
-                -- v3: a step skipped by hand while the "Not here?" hint was up is set aside, not dismissed
-                if not LeavingHinted(guide, step, target) then
-                    for _, el in ipairs(step.elements or {}) do
-                        local qid = ACCEPT[el.tag] and not el.ids and tonumber(el.questId)
-                        if qid and el.skip and not el.completed then
-                            qid = abs(qid)
-                            if not (OnQuest(qid) or TurnedIn(qid)) then
-                                local dd = DB()
-                                dd.dismissed = dd.dismissed or {}
-                                dd.dismissed[fmt("%s:%d", GuideKey(guide), qid)] = true
-                            end
+    local function BeforeSetStep(guide, n, n2)
+        local target = type(n) == "table" and n2 or n
+        -- accept elements ticked off by hand (skip set, never completed) on the steps being left
+        for _, step in ipairs(ActiveSteps()) do
+            -- v3: a step skipped by hand while the "Not here?" hint was up is set aside, not dismissed
+            if not LeavingHinted(guide, step, target) then
+                for _, el in ipairs(step.elements or {}) do
+                    local qid = ACCEPT[el.tag] and not el.ids and tonumber(el.questId)
+                    if qid and el.skip and not el.completed then
+                        qid = abs(qid)
+                        if not (OnQuest(qid) or TurnedIn(qid)) then
+                            local dd = DB()
+                            dd.dismissed = dd.dismissed or {}
+                            dd.dismissed[fmt("%s:%d", GuideKey(guide), qid)] = true
                         end
                     end
                 end
             end
-            if type(target) == "number" and target > #guide.steps and not guide.loop then
-                local names, left = {}, {}
-                for _, e in pairs(Entries(guide) or {}) do
-                    if e.surfaced then
-                        tinsert(names, QName(e.qid or (e.ids and e.ids[1]) or (e.rf and e.rf[1]) or 0))
-                    elseif (e.rf and e.rf[1]) or e.kind == "npc" then
-                        tinsert(left, Describe(e))
-                    end
+        end
+        if type(target) == "number" and target > #guide.steps and not guide.loop then
+            local names, left = {}, {}
+            for _, e in pairs(Entries(guide) or {}) do
+                if e.surfaced then
+                    tinsert(names, QName(e.qid or (e.ids and e.ids[1]) or (e.rf and e.rf[1]) or 0))
+                elseif (e.rf and e.rf[1]) or e.kind == "npc" then
+                    tinsert(left, Describe(e))
                 end
-                table.sort(names)
-                table.sort(left)
-                if names[1] then
-                    Print("End of this guide. Recovery steps left unfinished and now released: %s.", table.concat(names, ", "))
-                end
-                if left[1] then
-                    Print("End of this guide. Set aside and never done here: %s.", table.concat(left, "; "))
-                end
-                ReleaseAll(guide)
             end
-            ApplyFlags(guide)
+            table.sort(names)
+            table.sort(left)
+            if names[1] then
+                Print("End of this guide. Recovery steps left unfinished and now released: %s.", table.concat(names, ", "))
+            end
+            if left[1] then
+                Print("End of this guide. Set aside and never done here: %s.", table.concat(left, "; "))
+            end
+            ReleaseAll(guide)
+        end
+        ApplyFlags(guide)
+    end
+    addon.SetStep = function(n, n2, loopback)
+        local guide = addon.currentGuide
+        if guide and guide.steps and A.Enabled() then
+            -- the module's bookkeeping must never keep the guide from moving on
+            Guard(BeforeSetStep, guide, n, n2)
         end
         local r = origSetStep(n, n2, loopback)
         lastSetStep = GetTime()
@@ -3034,7 +3038,7 @@ local pending
 ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_ENTERING_WORLD" then
         readyAt = GetTime() + GRACE
-        C_Timer.After(GRACE + 0.5, function()
+        Later(GRACE + 0.5, function()
             if not A.IsReady() then return end -- another loading screen started
             -- No forced SetStep here: that would wipe partial progress on the current step.
             RecheckActive()
@@ -3053,7 +3057,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     end
     if pending then return end
     pending = true
-    C_Timer.After(1, function()
+    Later(1, function()
         pending = false
         if addon.isHidden then return end
         if needRecheck and A.IsReady() then RecheckActive() end
