@@ -5462,6 +5462,16 @@ if __name__ == "__main__":
             globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
             if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]      # a zone visited twice: where its last part stands
             GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}        # and each part (city errands)
+        # development aid (CZG_ALLPOS=1): a single-zone build at an earlier plan gives every guide of that plan its chain
+        # position, as the full build does; without it the guides not built rank by arrival level and the cross-guide
+        # rules (hand-ins left to a later guide, inbound quests) differ from the full build
+        if PLAN_IN and _only and os.environ.get("CZG_ALLPOS") == "1":
+            for n in sorted(PLAN_IN["zones"]):
+                if n in names: continue
+                at = [i for i, t in enumerate(order) if t[0] == n]
+                globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
+                if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]
+                GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}
     BUILT = {n: full(n) for n in names}
     if PLAN_IN and _only:          # a single zone built at an earlier plan's levels may have fewer parts than that plan
         order = [t for t in order if t[0] not in BUILT or t[1] < len((BUILT[t[0]][0] or {}).get("parts") or [])]
