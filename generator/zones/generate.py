@@ -5904,6 +5904,44 @@ if __name__ == "__main__":
         if text[:end].endswith(tail_): text = text[:end - len(tail_)] + text[end:]; end -= len(tail_)
         return text[:end] + "\n".join(closing_step(n, k)) + "\n" + text[end:]
 
+    # The chain as the addon follows it. '#next A;B;C': the addon opens the first guide of the list that is active for the
+    # character (functions.lua, addon.functions.next); '#maxlevel L': a guide is not active above level L (RXPGuides.lua,
+    # stepLogic.LevelCheck, with the addon's XP step skipping setting, on by default). A character ahead of the plan so
+    # passes over the zones it has out-levelled. A guide above its max level is also left out of the guide menu for that
+    # character; it still opens from the guide before it, or by name.
+    NEXT_COUNT, MAXLEVEL_SLACK = 3, 2
+    def max_level(t):
+        """'#maxlevel' of a chain or starting guide: the level the plan has the character at when the guide after it starts
+        (or when this one ends, if that is later), plus MAXLEVEL_SLACK. None for side guides and the last chain guide."""
+        r = PI[t]; nx = r.get("next")
+        if r["kind"] == "side" or not nx: return None
+        return max(PI[nx]["arrive"], level_of(r["x_out"])[0]) + MAXLEVEL_SLACK
+    def next_list(t):
+        """The guides the addon may open after t: the guide after it and the chain guides after that one, NEXT_COUNT in all."""
+        nx = PI[t].get("next")
+        if not nx: return []
+        out = [nx]
+        if nx in order: out += [u for u in order[order.index(nx) + 1:] if u[0] in BUILT][:NEXT_COUNT - 1]
+        return out
+    def chain_links(text, n, k):
+        """The guide's '#next' list and '#maxlevel'; the closing step closes by itself when the guide it sends the
+        character to is out-levelled, so that the addon opens the next guide that fits."""
+        if PLAN_IN is None and _only: return text                 # a single-zone test build has no chain
+        lst = next_list((n, k))
+        if not lst: return text
+        at = text.index("\nstep")
+        head, rest = text[:at], text[at:]
+        line = "#next " + ";".join(PI[u]["title"] for u in lst)
+        ml = max_level((n, k))
+        if ml: line += f"\n#maxlevel {ml}"
+        head = re.sub(r"^#next .*$", lambda m_: line, head, count=1, flags=re.M) if re.search(r"^#next ", head, re.M) else head.rstrip("\n") + "\n" + line + "\n"
+        ml_a = max_level(lst[0])
+        if ml_a and len(lst) > 1:
+            end = rest.rindex("]]))")
+            rest = (rest[:end] + f"    .xp {ml_a + 1},1 >>|cRXP_WARN_From level {ml_a + 1} on, this step closes by itself and the next guide that "
+                    f"fits your level opens instead of {PI[lst[0]]['zone']}.|r\n" + rest[end:])
+        return head + rest
+
     # Where a closing step lets the character in below the next guide's planned level (the grind to it
     # would be long), that guide writes its "reach level" steps from the level the character may have on arrival.
     for (n, k), r in sorted(PI.items()):
@@ -5925,7 +5963,7 @@ if __name__ == "__main__":
         state = states.setdefault(n, dict(acc=set(), tur=set()))
         text = emit_part(z, P, k + 1, lambda *a: [])
         probs = validate(z, P, text, state)
-        text = with_chain(text, n, k)
+        text = chain_links(with_chain(text, n, k), n, k)
         texts.append(text)
         stepno, cnt = {}, 0                      # step numbers as they stand in the written guide, by quest and objective
         for blk in text.split("\nstep")[1:]:
