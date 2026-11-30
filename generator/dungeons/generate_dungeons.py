@@ -971,9 +971,22 @@ class Writer:
                 self.nlab += 1
                 lab = "%s_s%d" % (self.abbr, self.nlab)
                 lines = ["#label " + lab] + lines
-            for idx in self.pending: self.L[idx] = "    #completewith " + lab
+            for idx in self.pending:
+                self.L[idx] = "    #completewith " + lab
+                if re.search(r"_run\d+$", lab):
+                    # the next main step is the end of a run: these side steps stay open until the run is ticked
+                    j = idx + 1
+                    while j < len(self.L) and not self.L[j].startswith("step"):
+                        self.L[j] = self.L[j].replace("closes by itself when you do the next one", "closes by itself when you tick the run as finished")
+                        j += 1
             self.pending = []
         lines = self.resolve_travel(lines, who)
+        # the same bring line or level line twice in one step (two quests of one NPC): once is enough
+        seen_, kept = set(), []
+        for l in lines:
+            if (l.startswith(">>|cRXP_WARN_Have in your bags") or l.startswith(".xp ")) and l in seen_: continue
+            seen_.add(l); kept.append(l)
+        lines = kept
         self.L.append("step << " + who if who else "step")
         for l in lines:
             if l == NEXT_MAIN: self.pending.append(len(self.L))
@@ -1003,7 +1016,8 @@ class Writer:
                 if (kind, d_) in seen: continue              # the nearest link of the chain is enough
                 seen.add((kind, d_))
                 if kind == "foreign":
-                    out.append(">>|cRXP_WARN_Only if you did the %s part of this chain (the %s guide); otherwise tick this.|r" % (dname(d_), dname(d_)))
+                    nm_ = dname(d_); art = "" if nm_.startswith("The ") else "the "
+                    out.append(">>|cRXP_WARN_Only if you did %s%s part of this chain (%s%s guide); otherwise tick this.|r" % (art, nm_, art, nm_))
                 else:
                     out.append(">>|cRXP_WARN_Only if you picked up %s inside %s; otherwise tick this.|r" % (qname(root), dname(d_)))
         return out
@@ -1036,9 +1050,14 @@ class Writer:
                 self.where_who[who] = (z, c if c >= 0 else pc)
                 if z != self.zone: self.dirty = True
             else:
-                pz, pc = (None, getattr(self, "cont", None)) if self.dirty else (self.zone, getattr(self, "cont", None))
+                was_dirty = self.dirty
+                pz, pc = self.zone, getattr(self, "cont", None)
                 self.zone, self.dirty, self.where_who = z, False, {}
                 if c >= 0: self.cont = c
+                if z == pz and was_dirty:
+                    # everyone else is here already; only a character whose own step went elsewhere has to come back
+                    out.append(">>|cRXP_WARN_Back to %s, if a step for your race or class took you elsewhere|r" % z)
+                    continue
             if z == pz: continue
             cont = " (%s)" % CONT[c] if c >= 0 and pc is not None and pc != c else ""
             out.append(">>|cRXP_WARN_Travel to %s%s|r" % (z, cont))
@@ -1056,6 +1075,8 @@ class Writer:
     def level_gate(self, q):
         req = D.Q[q].get("4") or 1
         if req > self.level0:
+            if q in CFG.LEVEL_NOTE:
+                return [".xp %d >>|cRXP_WARN_Needs level %d by the database:|r %s Tick this line if %s is offered to you earlier, or tick this and the line under it to go on without it" % (req, req, lua_safe(CFG.LEVEL_NOTE[q]), qname(q))]
             return [".xp %d >>|cRXP_WARN_Needs level %d:|r %s cannot be taken below it. Tick this and the line under it to go on without the quest" % (req, req, qname(q))]
         return []
     def accept_lines(self, a):
@@ -1077,6 +1098,12 @@ class Writer:
         return self.bring_line(q) + self.level_gate(q) + [".accept %d >>Accept %s%s" % (q, qname(q), note)]
     def turnin_lines(self, a):
         pre = self.dependent_lines(a.q, a.loc.name if a.loc.kind == "npc" else None)
+        req_ = D.Q[a.q].get("4") or 1
+        els_ = self.i["elsewhere"].get(a.q)
+        if els_ or req_ > self.level0:
+            why_ = ["level %d" % req_] if req_ > self.level0 else []
+            if els_: why_.append("parts from " + " and ".join(sorted({dname(e) for e, _ in els_})))
+            pre.append(">>|cRXP_WARN_Only if %s is in your quest log and complete (it needs %s); otherwise tick this to skip it.|r" % (qname(a.q), " and ".join(why_)))
         for e, part in self.i["elsewhere"].get(a.q, []):
             ds = [d_ for d_ in (describe(o, True) for o in part["objs"]) if d_]
             pre.append(">>|cRXP_WARN_%s also needs, from %s:|r %s" % (qname(a.q), dname(e), "; ".join(ds) or "part of its objectives"))
@@ -1494,7 +1521,7 @@ def write_guide(info):
 def write_report(guides, build_id):
     R = []
     R.append("# Dungeon quest guides (Alliance)\n")
-    R.append("Built from the QuestieDB data for WoW Forever (source checkout, see the repository README). Nothing here has been played in game.")
+    R.append("Built from the QuestieDB data for WoW Forever (source checkout at the commit named in the repository README).")
     R.append("The file is `CustomDungeonGuides.lua`, group **%s** in the guide menu. Build `%s`.\n" % (GROUP, build_id))
     R.append("## How a guide runs\n")
     R.append("1. An overview step (tick it once), then a level step: the lowest level at which every quest in the guide can be taken.")
@@ -1509,13 +1536,13 @@ def write_report(guides, build_id):
     R.append("- Restart the game afterwards (a `/reload` does not pick up a new file in the `.toc`).")
     R.append("- An addon update replaces the `.toc` files, so the line has to be added again afterwards (run `Install.bat` again). The guide file itself survives.\n")
     R.append("## What was not done or could not be checked\n")
-    R.append("- **Not played.** Every step comes from the database. The file was checked by a separate script (commands, labels, order of prerequisites, every pickup handed in, places, level lines) and compiles as Lua, but it has not been loaded in the game.")
+    R.append("- **Checked by script, not every quest played.** Every step comes from the database. The file is checked by a separate script (commands, labels, order of prerequisites, every pickup handed in, places, level lines) and compiles as Lua; it loads in the game. Not every quest was played: lines that rest on Classic behaviour or on public pages say \"not checked on Forever\" or \"not checked in play\".")
     R.append("- **Loading.** On the Forever client the addon loads an embedded guide only when its header has a `#forever` line (`GuideLoader.lua` 661-681, `addon.game` is FOREVER). Every guide has one.")
-    R.append("- **Data source.** Public QuestieDB source (v1.1.7 plus later commits), not the copy that ships inside the game addon (v1.1.6 when this was built). A quest changed between the two will follow the newer data.")
+    R.append("- **Data source.** Public QuestieDB source at the commit named in the repository README, not the copy that ships inside the game addon, which can be older or newer. A quest changed between the two follows the source.")
     R.append("- **Inside the dungeon.** No map pins, no boss order, no route. The run steps list what to kill, use and loot and stay on screen together.")
     R.append("- **The nine new dungeons.** Many of their quests have no XP, no start or hand-in place, or no objectives on record. Those steps say so in game and show the quest text. \"Presumed inside\" means exactly that: a guess from the missing data.")
     R.append("- **Left out on purpose** (listed per guide below): class quests, profession quests, quests behind reputation, repeatable quests, the Dungeon Set 2 chain, seasonal quests, Horde quests, quests Questie marks as not in the game. Raids are not covered.")
-    R.append("- **Shadowfang Keep** has no quest an Alliance character of any class can take, so its guide is one step that says so. **Ragefire Chasm** has no guide: all six of its quests are Horde only.")
+    R.append("- **Shadowfang Keep** has no quest every Alliance character can take: its guide holds race and class quests only (Paladin, Warlock, Rogue). **Ragefire Chasm** has no guide: all six of its quests are Horde only.")
     R.append("- **Routing.** Order is worked out from straight-line distances on the map, zone by zone, under the chain order. It does not know flight paths, boats, the tram, hearthstone or mage portals, so the long chains (Blackrock Spire, Blackrock Depths, Sunken Temple, Stratholme) cross continents more than a player with a hearthstone would.")
     R.append("- **Shared items.** Where two quests in a guide want the same item, the step warns that each hand-in takes its own. Whether the item keeps dropping after the first count is full was not checked.")
     R.append("- **RestedXP's own dungeon guide** was not read (it is encrypted) and is not changed. These guides sit beside it as a separate group.\n")

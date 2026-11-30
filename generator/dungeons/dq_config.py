@@ -97,18 +97,22 @@ NOTES = {
     3801: "Franclorn Forgewright is a ghost: he can only be seen and spoken to while you are dead. Die nearby and walk to him as a spirit (Classic behaviour, not checked on Forever).",
     971: "If you carry The Powers Below (the Darkshore book quest), hand it in to Gerrig Bonegrip first: he offers Knowledge in the Deeps only once it is gone.",
     95250: "Captain Truman stands inside Ruins of Lordaeron, on your left as you enter (warcraft.wiki.gg).",
-    92432: "The step says 30, the in-game journal says 24: try it below 30.",
     96335: "Mason Connery sits in a cell in Zarla Ober's room at the end of Alcaz Prison. Find him before you kill The Questioner: the key drops only while you have his quest.",
     2994: "Jintha'Alor is full of elite Vilebranch trolls (level 45-50) and Vile Priestess Hexx is at the top: bring a group.",
     5344: "Alexi Barov is at the Bulwark, between Western Plaguelands and Tirisfal Glades: Horde territory with Horde guards. Only worth it with a group or on a PvE realm.",
+    5538: "Krinkle Goodsteel charges 15 gold for the mold (quest text).",
+    5801: "Bring 2 Thorium Bars (quest text).",
     78261: "The quest text says to do this alone: go into Shadowfang Keep without a group.",
     5505: "Only one person in the group needs the key. If someone in your group already has one (or a rogue can open the gate), you can skip this chain; it pays about 20,000 XP anyway.",
 }
+# quest -> line on its level line, where the in-game journal gives another level than the database (not checked in play)
+LEVEL_NOTE = {92432: "the in-game journal says 24 (not checked in play)."}
 # quest -> line on every step of its work (objective steps, open world or inside)
 OBJ_NOTES = {
     2952: "This second Sparklematic quest needs another Grime-Encrusted Object and 3 silver.",
     3520: "Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.",
     4743: "Emberstrife is an elite dragon in the Wyrmbog (Dustwallow Marsh): bring a group.",
+    5803: "Araj the Summoner (Andorhal) is elite: bring help.",
     1654: "Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes "
           "the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in "
           "Blackfathom Deeps (Classic behaviour, not checked on Forever).",
@@ -143,8 +147,9 @@ OBJ_LINE = {
 
 # dungeon -> line on the entrance step
 ENTRANCE_NOTE = {
-    16611: "Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. Take the boat Menethil "
-           "Harbor - Southshore, then the road through Silverpine Forest and Tirisfal Glades. On a PvP realm expect Horde players "
+    16611: "Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. From Menethil Harbor "
+           "take the road north over the Thandol Span and through Arathi Highlands to Southshore, then the road through Silverpine "
+           "Forest and Tirisfal Glades (the Classic route; a quicker boat on Forever was not checked). On a PvP realm expect Horde players "
            "and Undercity guards at the gate.",
     16620: "The portal is in the basement of the large building on Alcaz Island, off the north-east coast of Dustwallow Marsh: "
            "from the dock take the hill path on the left. (Swimming to the island from the coast was not checked in play.)",
