@@ -3233,7 +3233,7 @@ def objective_lines(grp):
     """Sentences for an objective step. Every sentence names only the mobs that belong to that objective:
     plain kills in one sentence, and one loot sentence per group of mobs with exactly the items they drop.
     What the plan does not know (a drop rate, an amount) is said in plain words."""
-    kill, lines, notes, loot_sets = [], [], [], collections.OrderedDict()
+    kill, lines, notes, loot_sets, nonum_ = [], [], [], collections.OrderedDict(), []
     flat = []
     for t in grp:
         o = t["o"]
@@ -3252,7 +3252,7 @@ def objective_lines(grp):
                 if real: kill += [f"|cRXP_ENEMY_{P_(n)}|r" for n in real]
                 elif o.get("qtext"): lines.append(clip(o["qtext"], 220))
                 if real and o.get("src") and not o.get("count_known", True) and not o.get("named"):
-                    notes.append("The quest text gives no number for " + join_and([P_(n) for n in real]) + ": kill them until the quest tracker is done.")
+                    nonum_ += [P_(n) for n in real]
         elif o["kind"] == "item":
             tag = item_tag(o)
             vendors = [n[7:] for n in o["names"] if n.startswith("vendor ")]
@@ -3295,6 +3295,8 @@ def objective_lines(grp):
         elif o["kind"] == "blind":
             lines.append("|cRXP_WARN_Do this before handing in. The data has no map location for it, so there is no pin:|r")
             lines.append(clip(o["text"], 300))
+    if nonum_:      # one sentence for every objective whose count the quest text does not give
+        notes.append("The quest text gives no number for " + join_and(nonum_) + ": kill them until the quest tracker is done.")
     out = []
     kill = list(dict.fromkeys(kill))
     for o in flat:
@@ -3741,7 +3743,7 @@ def emit_part(z, P, k, suggestions):
             for iid, nm, cnt, i, qn, xp in buy_now:
                 L.append(f"    >>{cnt}x {{icon:{iid}}}[|cRXP_LOOT_{nm}|r] for {qn}" + (f" (+{xp:,} XP)" if xp else ""))
         if buy_skip:
-            L.append("    >>|cRXP_WARN_Or buy these to skip the farming (you lose the kill XP):|r")
+            L.append("    >>|cRXP_WARN_" + ("Or buy" if buy_now else "Buy") + " these to skip the farming (you lose the kill XP):|r")
             for iid, nm, cnt, i, qn, kills in buy_skip:
                 L.append(f"    >>{cnt}x {{icon:{iid}}}[|cRXP_LOOT_{nm}|r] for {qn}, saves about {kills} kills")
         L.append("    *|cRXP_WARN_Skip this step if you do not want to buy any|r")
@@ -3920,7 +3922,7 @@ def emit_part(z, P, k, suggestions):
     if lead_step:
         ah_emitted = True                     # shares the label of the auction step: both close with the first real step
         L += ["step", "    #optional", "    #completewith czgah" + str(k),
-              f"    >>|cRXP_WARN_Before you travel to {z['name']} (optional): quests from a city that are handed in there.|r"] + city_lines
+              f"    >>|cRXP_WARN_Before you travel to {z['name']} (optional): quests you can pick up in a city and hand in here.|r"] + city_lines
         L += [f"    .accept {i} >>Accept {quests[i]['name']} in {quests[i]['city']}" for i in lead_ids]
     if ah_emitted and _first_real is not None: labels[_first_real] = "czgah" + str(k)
     elif ah_emitted: L[:] = [x.replace("#completewith czgah" + str(k), "#completewith next") for x in L]
