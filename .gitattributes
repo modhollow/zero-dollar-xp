@@ -1,3 +1,7 @@
-# Keep the shipped files byte for byte as they are (the zone guide file and the .bat files use CRLF).
+# Line endings: the generators, scripts, data and docs are LF on every system (bash under WSL needs LF scripts, and
+# the zone guide file's header hashes the generator's files); the shipped files are kept byte for byte as they are
+# (the zone guide file and the installer's .bat and README.txt files use CRLF).
+* text=auto eol=lf
 addon/*.lua -text
 installer/* -text
+*.zip binary
