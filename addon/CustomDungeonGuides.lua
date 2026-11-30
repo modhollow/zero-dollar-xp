@@ -9,8 +9,10 @@
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "fc5cd282c4eb"
+    local BUILD = "8f239ca0ffaf"
     local GROUP = "Zero Dollar XP Dungeon Quests (A)"
+    -- dungeon name -> the guide's full name (its level band is part of it): a guide whose band changed keeps its place
+    local NAMES = {["The Hall of Thanes"] = "13-18 The Hall of Thanes", ["The Deadmines"] = "17-26 The Deadmines", ["Ruins of Lordaeron"] = "15-20 Ruins of Lordaeron", ["Wailing Caverns"] = "17-24 Wailing Caverns", ["Shadowfang Keep"] = "22-30 Shadowfang Keep", ["Blackfathom Deeps"] = "24-32 Blackfathom Deeps", ["The Stockade"] = "24-32 The Stockade", ["Excavation Site: Wetlands"] = "24-29 Excavation Site: Wetlands", ["Gnomeregan"] = "29-38 Gnomeregan", ["City of Dalaran"] = "28-33 City of Dalaran", ["Razorfen Kraul"] = "29-38 Razorfen Kraul", ["Scarlet Monastery"] = "34-45 Scarlet Monastery", ["The Drowned City"] = "35-40 The Drowned City", ["Razorfen Downs"] = "37-46 Razorfen Downs", ["Uldaman"] = "41-51 Uldaman", ["Krol'dok Stronghold"] = "40-45 Krol'dok Stronghold", ["Zul'Farrak"] = "44-54 Zul'Farrak", ["Maraudon"] = "46-55 Maraudon", ["Alcaz Prison"] = "48-53 Alcaz Prison", ["The Temple of Atal'Hakkar"] = "50-56 The Temple of Atal'Hakkar", ["Blackrock Depths"] = "52-60 Blackrock Depths", ["Blackmaw Hold"] = "55-60 Blackmaw Hold", ["Blackrock Spire"] = "55-60 Blackrock Spire", ["Dire Maul"] = "56-60 Dire Maul", ["Scholomance"] = "58-60 Scholomance", ["Stratholme"] = "58-60 Stratholme", ["The Shaper's Terrace"] = "58-60 The Shaper's Terrace"}
     if type(addon) == "table" and type(addon.OnInitialize) == "function" and not addon.cdgResetHook then
         addon.cdgResetHook = true
         local orig = addon.OnInitialize
@@ -23,6 +25,11 @@ do
                     end
                 end
                 if d.currentGuideGroup == GROUP then
+                    local name = d.currentGuideName
+                    if type(name) == "string" then
+                        local full = NAMES[(name:gsub("^%d+%-%d+ ", ""))]
+                        if full then d.currentGuideName = full end
+                    end
                     d.currentStep, d.currentStepId = 1, nil
                     d.stepSkip, d.completedWaypoints = {}, {}
                 end
@@ -168,13 +175,6 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Gryan Stoutmantle|r
     .accept 65 >>Accept The Defias Brotherhood
     .target Gryan Stoutmantle
-step
-    .goto 1433,21.4,45.4
-    >>|cRXP_WARN_Travel to Redridge Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Wiley the Black|r
-    .turnin 65 >>Turn in The Defias Brotherhood (+1,350 XP)
-    .accept 132 >>Accept The Defias Brotherhood
-    .target Wiley the Black
 step << Paladin
     >>|cRXP_WARN_The database has no starting place for this quest. Its text:|r
     >>|cRXP_WARN_The Tome of Valor:|r Speak to Duthorian Rall in Stormwind.
@@ -184,14 +184,23 @@ step << Paladin
     .goto 1453,50.5,47.5
     >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duthorian Rall|r
+    >>|cRXP_WARN_Only if The Tome of Valor is in your quest log and complete (it needs level 20); otherwise tick this to skip it.|r
     .turnin 1649 >>Turn in The Tome of Valor (+390 XP)
     .xp 20 >>|cRXP_WARN_Needs level 20:|r The Tome of Valor cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 1650 >>Accept The Tome of Valor
     .target Duthorian Rall
+step
+    .goto 1433,21.4,45.4
+    >>|cRXP_WARN_Travel to Redridge Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Wiley the Black|r
+    .turnin 65 >>Turn in The Defias Brotherhood (+1,350 XP)
+    .accept 132 >>Accept The Defias Brotherhood
+    .target Wiley the Black
 step << Paladin
     .goto 1436,41.7,89.2
     >>|cRXP_WARN_Travel to Westfall|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Daphne Stilwell|r
+    >>|cRXP_WARN_Only if The Tome of Valor is in your quest log and complete (it needs level 20); otherwise tick this to skip it.|r
     .turnin 1650 >>Turn in The Tome of Valor (+1,850 XP)
     .xp 20 >>|cRXP_WARN_Needs level 20:|r The Tome of Valor cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 1651 >>Accept The Tome of Valor
@@ -204,7 +213,10 @@ step << Paladin
 step << Paladin
     .goto 1436,41.7,89.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Daphne Stilwell|r
+    >>|cRXP_WARN_Only if The Tome of Valor is in your quest log and complete (it needs level 20); otherwise tick this to skip it.|r
     .turnin 1651 >>Turn in The Tome of Valor (+1,000 XP)
+    .xp 20 >>|cRXP_WARN_Needs level 20:|r The Tome of Valor cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 1652 >>Accept The Tome of Valor
     .target Daphne Stilwell
 step
     .goto 1436,56.6,18.7
@@ -215,12 +227,6 @@ step
     >>Get {icon:254547}[|cRXP_LOOT_Molsen Farm Water Sample|r] from |cRXP_PICK_Molsen Farm Water Well|r
     .complete 92742,1
     .complete 92742,2
-step << Paladin
-    .goto 1436,41.7,89.2
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Daphne Stilwell|r
-    .xp 20 >>|cRXP_WARN_Needs level 20:|r The Tome of Valor cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 1652 >>Accept The Tome of Valor
-    .target Daphne Stilwell
 step
     .goto 1436,34.6,17.9
     .goto 1436,43.7,9.9,0
@@ -280,6 +286,7 @@ step << Paladin
     .goto 1453,50.5,47.5
     >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duthorian Rall|r
+    >>|cRXP_WARN_Only if The Tome of Valor is in your quest log and complete (it needs level 20); otherwise tick this to skip it.|r
     .turnin 1652 >>Turn in The Tome of Valor (+2,550 XP)
     .xp 20 >>|cRXP_WARN_Needs level 20:|r The Test of Righteousness cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 1653 >>Accept The Test of Righteousness
@@ -291,7 +298,6 @@ step
     .turnin 92748 >>Turn in Explosive Consultation (+580 XP)
     >>|cRXP_WARN_Have in your bags for A Dynamite Plan:|r 10x {icon:4358}[|cRXP_LOOT_Rough Dynamite|r]
     .accept 92749 >>Accept A Dynamite Plan
-    >>|cRXP_WARN_Have in your bags for A Dynamite Plan:|r 10x {icon:4358}[|cRXP_LOOT_Rough Dynamite|r]
     .complete 92749,1
     .turnin 92749 >>Turn in A Dynamite Plan (+580 XP)
     .accept 92750 >>Accept Detonation at a Distance
@@ -325,6 +331,29 @@ step
     .turnin 92751 >>Turn in Detonation at a Distance (+115 XP)
     .accept 92752 >>Accept Explosive Consultation
     .target Sprite Jumpsprocket
+step << Paladin
+    .goto 1426,52.5,36.9
+    >>|cRXP_WARN_Travel to Dun Morogh|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jordan Stilwell|r
+    >>|cRXP_WARN_Only if The Test of Righteousness is in your quest log and complete (it needs level 20); otherwise tick this to skip it.|r
+    .turnin 1653 >>Turn in The Test of Righteousness (+830 XP)
+    .xp 20 >>|cRXP_WARN_Needs level 20:|r The Test of Righteousness cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 1654 >>Accept The Test of Righteousness
+    .target Jordan Stilwell
+step << Paladin
+    .goto 1432,36.0,44.9
+    >>|cRXP_WARN_Travel to Loch Modan|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
+    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] from |cRXP_FRIENDLY_Bailor Stonehand|r (talk to them)
+    .complete 1654,2
+step << Paladin
+    .goto 1439,37.4,40.1
+    >>|cRXP_WARN_Travel to Darkshore (Kalimdor)|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
+    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] from |cRXP_FRIENDLY_Thundris Windweaver|r (talk to them)
+    .complete 1654,4
 step
     .goto 1436,56.3,47.5
     >>|cRXP_WARN_Travel to Westfall|r
@@ -388,14 +417,6 @@ step
     .mob Skeletal Miner
     .mob Undead Dynamiter
     .mob Undead Excavator
-step << Paladin
-    .goto 1426,52.5,36.9
-    >>|cRXP_WARN_Travel to Dun Morogh|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jordan Stilwell|r
-    .turnin 1653 >>Turn in The Test of Righteousness (+830 XP)
-    .xp 20 >>|cRXP_WARN_Needs level 20:|r The Test of Righteousness cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 1654 >>Accept The Test of Righteousness
-    .target Jordan Stilwell
 step
     #completewith dq1581_run1
     .goto 1436,42.5,71.7
@@ -424,12 +445,9 @@ step
 step << Paladin
     #completewith dq1581_run1
     >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
     >>Get {icon:6994}[|cRXP_LOOT_Whitestone Oak Lumber|r] from |cRXP_ENEMY_Goblin Woodcarver|r
-    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] |cRXP_WARN_(the database does not say where it comes from)|r
-    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] |cRXP_WARN_(the database does not say where it comes from)|r
     .complete 1654,1
-    .complete 1654,2
-    .complete 1654,4
     .mob Goblin Woodcarver
 step
     #completewith dq1581_run1
@@ -496,6 +514,7 @@ step << Paladin
     .goto 1426,52.5,36.9
     >>|cRXP_WARN_Travel to Dun Morogh|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jordan Stilwell|r
+    >>|cRXP_WARN_Only if The Test of Righteousness is in your quest log and complete (it needs level 20 and parts from Shadowfang Keep); otherwise tick this to skip it.|r
     >>|cRXP_WARN_The Test of Righteousness also needs, from Shadowfang Keep:|r Get {icon:6895}[|cRXP_LOOT_Jordan's Smithing Hammer|r] from |cRXP_PICK_Jordan's Hammer|r
     .turnin 1654 >>Turn in The Test of Righteousness (+870 XP)
     .target Jordan Stilwell
@@ -520,7 +539,7 @@ step
     #completewith dq16611_run1
     .goto 1458,72.4,11.4
     >>|cRXP_WARN_The run: Ruins of Lordaeron.|r Entrance: Undercity (72, 11). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. Take the boat Menethil Harbor - Southshore, then the road through Silverpine Forest and Tirisfal Glades. On a PvP realm expect Horde players and Undercity guards at the gate.|r
+    >>|cRXP_WARN_Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. From Menethil Harbor take the road north over the Thandol Span and through Arathi Highlands to Southshore, then the road through Silverpine Forest and Tirisfal Glades (the Classic route; a quicker boat on Forever was not checked). On a PvP realm expect Horde players and Undercity guards at the gate.|r
     +Go to the entrance of Ruins of Lordaeron with your group
 step
     #completewith dq16611_run1
@@ -773,7 +792,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Shadowfang Keep quests (Alliance). Dungeon level 22-30.|r No quest here that every Alliance character can take; the quests below are for some races or classes only.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
-    >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Paladin: The Tome of Valor (+390 XP), The Tome of Valor (+1,850 XP), The Tome of Valor (+1,000 XP), The Tome of Valor (+2,550 XP), The Test of Righteousness (+830 XP), The Test of Righteousness (+870 XP); Warlock: The Orb of Soran'ruk (+2,550 XP)
+    >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Paladin: The Tome of Valor (+390 XP), The Tome of Valor (+1,850 XP), The Tome of Valor (+1,000 XP), The Tome of Valor (+2,550 XP), The Test of Righteousness (+830 XP), The Test of Righteousness (+870 XP); Warlock: The Orb of Soran'ruk (+2,550 XP); Rogue: The Horn of Xelthos (+1,850 XP)
     +Tick this to start
 step
     .xp 22 >>Reach level 22: the lowest level at which every quest here can be taken
@@ -783,6 +802,12 @@ step << Warlock
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Doan Karhan|r
     .accept 1740 >>Accept The Orb of Soran'ruk
     .target Doan Karhan
+step << Rogue
+    .goto 1421,47.1,71.0
+    >>|cRXP_WARN_Travel to Silverpine Forest|r
+    >>Click |cRXP_PICK_Dead Drop|r
+    >>|cRXP_WARN_The quest text says to do this alone: go into Shadowfang Keep without a group.|r
+    .accept 78261 >>Accept The Horn of Xelthos
 step << Paladin
     >>|cRXP_WARN_The database has no starting place for this quest. Its text:|r
     >>|cRXP_WARN_The Tome of Valor:|r Speak to Duthorian Rall in Stormwind.
@@ -826,7 +851,21 @@ step << Paladin
     .turnin 1653 >>Turn in The Test of Righteousness (+830 XP)
     .accept 1654 >>Accept The Test of Righteousness
     .target Jordan Stilwell
-step << Paladin/Warlock
+step << Paladin
+    .goto 1432,36.0,44.9
+    >>|cRXP_WARN_Travel to Loch Modan|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
+    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] from |cRXP_FRIENDLY_Bailor Stonehand|r (talk to them)
+    .complete 1654,2
+step << Paladin
+    .goto 1439,37.4,40.1
+    >>|cRXP_WARN_Travel to Darkshore (Kalimdor)|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
+    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] from |cRXP_FRIENDLY_Thundris Windweaver|r (talk to them)
+    .complete 1654,4
+step << Paladin/Rogue/Warlock
     #completewith dq209_run1
     .goto 1421,44.8,67.8
     >>|cRXP_WARN_The run: Shadowfang Keep.|r Entrance: Silverpine Forest (45, 68). Everything listed below this stays on screen until it is done or you tick the run as finished
@@ -834,27 +873,35 @@ step << Paladin/Warlock
 step << Paladin
     #completewith dq209_run1
     >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
-    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] |cRXP_WARN_(the database does not say where it comes from)|r
+    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
     >>Get {icon:6895}[|cRXP_LOOT_Jordan's Smithing Hammer|r] from |cRXP_PICK_Jordan's Hammer|r
-    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] |cRXP_WARN_(the database does not say where it comes from)|r
-    .complete 1654,2
     .complete 1654,3
-    .complete 1654,4
 step << Warlock
     #completewith dq209_run1
     >>|cRXP_WARN_The Orb of Soran'ruk:|r Find 3 Soran'ruk Fragments and 1 Large Soran'ruk Fragment and return them to Doan Karhan in the Barrens.
     >>Get {icon:6915}[|cRXP_LOOT_Large Soran'ruk Fragment|r] from |cRXP_ENEMY_Shadowfang Darksoul|r
     .complete 1740,2
     .mob Shadowfang Darksoul
-step << Paladin/Warlock
+step << Rogue
+    #completewith dq209_run1
+    >>|cRXP_WARN_The Horn of Xelthos:|r Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village. You must complete the job alone.
+    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    .complete 78261,1
+step << Paladin/Rogue/Warlock
     #label dq209_run1
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside Shadowfang Keep
+step << Rogue
+    .goto 1421,47.1,71.0
+    >>|cRXP_WARN_Travel to Silverpine Forest|r
+    >>Click |cRXP_PICK_Dead Drop|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 78261 >>Turn in The Horn of Xelthos (+1,850 XP)
 step << Paladin
     .goto 1426,52.5,36.9
     >>|cRXP_WARN_Travel to Dun Morogh|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jordan Stilwell|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if The Test of Righteousness is in your quest log and complete (it needs parts from The Deadmines); otherwise tick this to skip it.|r
     >>|cRXP_WARN_The Test of Righteousness also needs, from The Deadmines:|r Get {icon:6994}[|cRXP_LOOT_Whitestone Oak Lumber|r] from |cRXP_ENEMY_Goblin Woodcarver|r
     .turnin 1654 >>Turn in The Test of Righteousness (+870 XP)
     .target Jordan Stilwell
@@ -862,6 +909,7 @@ step << Warlock
     .goto 1413,49.3,57.2
     >>|cRXP_WARN_Travel to The Barrens|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Doan Karhan|r
+    >>|cRXP_WARN_Only if The Orb of Soran'ruk is in your quest log and complete (it needs parts from Blackfathom Deeps); otherwise tick this to skip it.|r
     >>|cRXP_WARN_The Orb of Soran'ruk also needs, from Blackfathom Deeps:|r Get {icon:6914}[|cRXP_LOOT_Soran'ruk Fragment|r] from |cRXP_ENEMY_Twilight Acolyte|r
     .turnin 1740 >>Turn in The Orb of Soran'ruk (+2,550 XP)
     .target Doan Karhan
@@ -891,6 +939,12 @@ step
     >>|cRXP_WARN_If you carry The Powers Below (the Darkshore book quest), hand it in to Gerrig Bonegrip first: he offers Knowledge in the Deeps only once it is gone.|r
     .accept 971 >>Accept Knowledge in the Deeps
     .target Gerrig Bonegrip
+step << Warlock
+    .goto 1413,49.3,57.2
+    >>|cRXP_WARN_Travel to The Barrens (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Doan Karhan|r
+    .accept 1740 >>Accept The Orb of Soran'ruk
+    .target Doan Karhan
 step
     .goto 1457,55.2,24.0
     >>|cRXP_WARN_Travel to Darnassus (Kalimdor)|r
@@ -908,12 +962,6 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Gershala Nightwhisper|r
     .accept 1275 >>Accept Researching the Corruption
     .target Gershala Nightwhisper
-step << Warlock
-    .goto 1413,49.3,57.2
-    >>|cRXP_WARN_Travel to The Barrens|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Doan Karhan|r
-    .accept 1740 >>Accept The Orb of Soran'ruk
-    .target Doan Karhan
 step
     #completewith dq719_run1
     .goto 1440,14.5,14.2
@@ -987,6 +1035,7 @@ step << Warlock
     .goto 1413,49.3,57.2
     >>|cRXP_WARN_Travel to The Barrens|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Doan Karhan|r
+    >>|cRXP_WARN_Only if The Orb of Soran'ruk is in your quest log and complete (it needs parts from Shadowfang Keep); otherwise tick this to skip it.|r
     >>|cRXP_WARN_The Orb of Soran'ruk also needs, from Shadowfang Keep:|r Get {icon:6915}[|cRXP_LOOT_Large Soran'ruk Fragment|r] from |cRXP_ENEMY_Shadowfang Darksoul|r
     .turnin 1740 >>Turn in The Orb of Soran'ruk (+2,550 XP)
     .target Doan Karhan
@@ -1079,14 +1128,14 @@ step
 step
     .goto 1453,57.7,47.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Baros Alexston|r
-    >>|cRXP_WARN_Only if you did the The Deadmines part of this chain (the The Deadmines guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Deadmines part of this chain (The Deadmines guide); otherwise tick this.|r
     .turnin 373 >>Turn in The Unsent Letter (+870 XP)
     .accept 389 >>Accept Bazil Thredd
     .target Baros Alexston
 step
     .goto 1453,51.5,69.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    >>|cRXP_WARN_Only if you did the The Deadmines part of this chain (the The Deadmines guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Deadmines part of this chain (The Deadmines guide); otherwise tick this.|r
     .turnin 389 >>Turn in Bazil Thredd (+435 XP)
     .target Warden Thelwater
 step
@@ -1156,13 +1205,13 @@ step
     .goto 1453,51.5,69.4
     >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    >>|cRXP_WARN_Only if you did the The Deadmines part of this chain (the The Deadmines guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Deadmines part of this chain (The Deadmines guide); otherwise tick this.|r
     .accept 392 >>Accept The Curious Visitor
     .target Warden Thelwater
 step
     .goto 1453,57.7,47.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Baros Alexston|r
-    >>|cRXP_WARN_Only if you did the The Deadmines part of this chain (the The Deadmines guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Deadmines part of this chain (The Deadmines guide); otherwise tick this.|r
     .turnin 392 >>Turn in The Curious Visitor (+590 XP)
     .target Baros Alexston
 step
@@ -1579,7 +1628,6 @@ step
     .turnin 2947 >>Turn in Return of the Ring (+2,700 XP)
     >>|cRXP_WARN_Have in your bags for Gnome Improvement:|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r], 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r]
     .accept 2948 >>Accept Gnome Improvement
-    >>|cRXP_WARN_Have in your bags for Gnome Improvement:|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r], 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r]
     .complete 2948,1
     .complete 2948,2
     .turnin 2948 >>Turn in Gnome Improvement (+2,750 XP)
@@ -1653,14 +1701,14 @@ step
     .goto 1424,48.3,60.0
     >>|cRXP_WARN_Travel to Hillsbrad Foothills|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Emissary Jacques|r
-    >>|cRXP_WARN_The step says 30, the in-game journal says 24: try it below 30.|r
-    .xp 30 >>|cRXP_WARN_Needs level 30:|r An Alarming Request cannot be taken below it. Tick this and the line under it to go on without the quest
+    .xp 30 >>|cRXP_WARN_Needs level 30 by the database:|r the in-game journal says 24 (not checked in play). Tick this line if An Alarming Request is offered to you earlier, or tick this and the line under it to go on without it
     .accept 92432 >>Accept An Alarming Request
     .target Emissary Jacques
 step
     .goto 1421,68.6,45.1
     >>|cRXP_WARN_Travel to Silverpine Forest|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Image of Archmage Modera|r
+    >>|cRXP_WARN_Only if An Alarming Request is in your quest log and complete (it needs level 30); otherwise tick this to skip it.|r
     .turnin 92432 >>Turn in An Alarming Request (+660 XP)
     .target Image of Archmage Modera
 step
@@ -1800,6 +1848,7 @@ step << Shaman
     .goto 1417,59.8,27.6
     >>|cRXP_WARN_Travel to Arathi Highlands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Veyric Thunderhame|r
+    >>|cRXP_WARN_Only if Call of Air is in your quest log and complete (it needs level 30); otherwise tick this to skip it.|r
     .turnin 94789 >>Turn in Call of Air (+2,450 XP)
     .xp 30 >>|cRXP_WARN_Needs level 30:|r Elemental Aid cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 96264 >>Accept Elemental Aid
@@ -1931,6 +1980,7 @@ step << Shaman
     .goto 1417,59.8,27.6
     >>|cRXP_WARN_Travel to Arathi Highlands (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Veyric Thunderhame|r
+    >>|cRXP_WARN_Only if Elemental Aid is in your quest log and complete (it needs level 30); otherwise tick this to skip it.|r
     .turnin 96264 >>Turn in Elemental Aid
     .target Veyric Thunderhame
 step
@@ -1952,6 +2002,26 @@ step
     +Tick this to start
 step
     .xp 34 >>Reach level 34: the lowest level at which every quest here can be taken
+step << Rogue
+    .goto 1421,47.1,71.0
+    >>|cRXP_WARN_Travel to Silverpine Forest|r
+    >>Click |cRXP_PICK_Dead Drop|r
+    >>|cRXP_WARN_The quest text says to do this alone: go into Shadowfang Keep without a group.|r
+    .accept 78261 >>Accept The Horn of Xelthos
+step << Rogue
+    >>|cRXP_WARN_Not here: this part is done inside Shadowfang Keep.|r Use the guide for Shadowfang Keep, then come back. Tick the lines to go on without it; what depends on them cannot be done
+    >>|cRXP_WARN_The Horn of Xelthos:|r Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village. You must complete the job alone.
+    >>Inside Shadowfang Keep: |cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    .complete 78261,1
+step << Rogue
+    .goto 1421,47.1,71.0
+    >>|cRXP_WARN_Travel to Silverpine Forest|r
+    >>Click |cRXP_PICK_Dead Drop|r
+    >>|cRXP_WARN_Only if you did the Shadowfang Keep part of this chain (the Shadowfang Keep guide); otherwise tick this.|r
+    .turnin 78261 >>Turn in The Horn of Xelthos (+1,850 XP)
+    .accept 78307 >>Accept The Horn of Xelthos
+    .turnin 78307 >>Turn in The Horn of Xelthos
+    .accept 78676 >>Accept The Eye of Bhossca
 step
     .goto 1443,66.5,7.9
     >>|cRXP_WARN_Travel to Desolace|r
@@ -1973,39 +2043,18 @@ step
     .turnin 261 >>Turn in Down the Scarlet Path (+3,000 XP)
     .accept 1052 >>Accept Down the Scarlet Path
     .target Brother Anton
+step << Mage
+    .goto 1455,27.2,8.3
+    >>|cRXP_WARN_Travel to Ironforge (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bink|r
+    .accept 1947 >>Accept Journey to the Marsh
+    .target Bink
 step
     .goto 1455,75.0,12.5
     >>|cRXP_WARN_Travel to Ironforge (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Librarian Mae Paledust|r
     .accept 1050 >>Accept Mythology of the Titans
     .target Librarian Mae Paledust
-step << Mage
-    .goto 1455,27.2,8.3
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bink|r
-    .accept 1947 >>Accept Journey to the Marsh
-    .target Bink
-step
-    .goto 1424,51.5,58.4
-    >>|cRXP_WARN_Travel to Hillsbrad Foothills|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Raleigh the Devout|r
-    .turnin 1052 >>Turn in Down the Scarlet Path (+1,550 XP)
-    .accept 1053 >>Accept In the Name of the Light
-    .target Raleigh the Devout
-step
-    .goto 1416,9.5,62.2
-    >>|cRXP_WARN_Travel to Alterac Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magus Olvek|r
-    .accept 96800 >>Accept Past Due
-    .target Magus Olvek
-step << Rogue
-    .goto 1421,47.1,71.0
-    >>|cRXP_WARN_Travel to Silverpine Forest|r
-    >>Click |cRXP_PICK_Dead Drop|r
-    .accept 78261 >>Accept The Horn of Xelthos
-    .turnin 78261 >>Turn in The Horn of Xelthos (+1,850 XP)
-    .accept 78307 >>Accept The Horn of Xelthos
-    .turnin 78307 >>Turn in The Horn of Xelthos
-    .accept 78676 >>Accept The Eye of Bhossca
 step << Mage
     .goto 1445,46.1,57.1
     >>|cRXP_WARN_Travel to Dustwallow Marsh (Kalimdor)|r
@@ -2031,6 +2080,19 @@ step << Mage
     .turnin 1950 >>Turn in Get the Scoop (+1,850 XP)
     .accept 1951 >>Accept Rituals of Power
     .target Magus Tirth
+step
+    .goto 1424,51.5,58.4
+    >>|cRXP_WARN_Travel to Hillsbrad Foothills|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Raleigh the Devout|r
+    .turnin 1052 >>Turn in Down the Scarlet Path (+1,550 XP)
+    .accept 1053 >>Accept In the Name of the Light
+    .target Raleigh the Devout
+step
+    .goto 1416,9.5,62.2
+    >>|cRXP_WARN_Travel to Alterac Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magus Olvek|r
+    .accept 96800 >>Accept Past Due
+    .target Magus Olvek
 step
     #completewith dq796_run1
     .goto 1420,82.6,33.8
@@ -2093,6 +2155,7 @@ step << Rogue
     .goto 1421,47.1,71.0
     >>|cRXP_WARN_Travel to Silverpine Forest|r
     >>Click |cRXP_PICK_Dead Drop|r
+    >>|cRXP_WARN_Only if you did the Shadowfang Keep part of this chain (the Shadowfang Keep guide); otherwise tick this.|r
     .turnin 78676 >>Turn in The Eye of Bhossca (+3,450 XP)
 step
     .goto 1424,51.5,58.4
@@ -2111,6 +2174,7 @@ step << Paladin
     >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aeonas the Vindicated|r
     >>|cRXP_WARN_Only if you picked up Aeonas the Vindicated inside Scarlet Monastery; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Aeonas the Vindicated is in your quest log and complete (it needs level 35); otherwise tick this to skip it.|r
     .turnin 79970 >>Turn in Aeonas the Vindicated (+2,350 XP)
     .target Aeonas the Vindicated
 step << Mage
@@ -2329,118 +2393,15 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 30-49
 
 step
-    >>|cRXP_WARN_Razorfen Downs quests (Alliance). Dungeon level 37-46.|r 6 quests for the dungeon, 9 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 29,105 (3 quests have no XP on record).
+    >>|cRXP_WARN_Razorfen Downs quests (Alliance). Dungeon level 37-46.|r 5 quests for the dungeon. Known quest XP: 12,285 (1 quest has no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Not in this guide:|r Agamaggan's Blood (its chain needs Rot and Regret first, a Maraudon quest: it is in the Maraudon guide)
     +Tick this to start
 step
-    .xp 37 >>Reach level 37: the dungeon's level. Its quests can be taken from 35; Bring the Light needs a higher level and says so on its step
+    .xp 37 >>Reach level 37: the dungeon's level. Its quests can be taken from 34; Bring the Light needs a higher level and says so on its step
 step
-    .goto 2652,43.7,34.3
-    >>|cRXP_WARN_Travel to Shen'dralas|r
-    >>Click |cRXP_PICK_Shen'dralar Pylon|r
-    .accept 92914 >>Accept Strange Pylons
-step
-    .goto 2652,72.8,23.1
-    >>|cRXP_WARN_Strange Pylons:|r Explore Shen'dralas in an effort to find other pylons like the one you found.
-    >>|cRXP_WARN_Event:|r Eastern pylon found
-    .complete 92914,1
-step
-    .goto 2652,35.2,46.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mordent Evenshade|r
-    .turnin 92914 >>Turn in Strange Pylons (+3,600 XP)
-    .accept 96010 >>Accept Fragments of the Pylons
-    .target Mordent Evenshade
-step
-    .goto 1443,68.1,78.9
-    >>|cRXP_WARN_Travel to Desolace|r
-    >>|cRXP_WARN_Fragments of the Pylons:|r Recover shards and fragments of the pylons, found guarded at the Magram and Gelkis villages. Return them to Mordent Evenshade.
-    >>Get {icon:255656}[|cRXP_LOOT_Pylon Fragment|r] from |cRXP_PICK_Pylon Shard|r
-    .complete 96010,1
-step
-    .goto 1443,36.2,85.6
-    >>|cRXP_WARN_Fragments of the Pylons:|r Recover shards and fragments of the pylons, found guarded at the Magram and Gelkis villages. Return them to Mordent Evenshade.
-    >>Get {icon:255657}[|cRXP_LOOT_Pylon Shard|r] from |cRXP_PICK_Pylon Shard|r
-    .complete 96010,2
-step
-    .goto 2652,35.2,46.6
-    >>|cRXP_WARN_Travel to Shen'dralas|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mordent Evenshade|r
-    .turnin 96010 >>Turn in Fragments of the Pylons (+2,450 XP)
-    .accept 96018 >>Accept Powering the Pylons
-    .target Mordent Evenshade
-step
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_Powering the Pylons:|r Acquire the Mana Sieve from within the temple in Shen'dralas and use it to collect Ancient Mana Crystals. Once you have acquired enough mana, empower the pylons and return to Mordent Evenshade.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
-    .complete 96018,1
-step
-    .goto 2652,35.2,46.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mordent Evenshade|r
-    .turnin 96018 >>Turn in Powering the Pylons (+3,600 XP)
-    .accept 93016 >>Accept A Brief History Lesson
-    .turnin 93016 >>Turn in A Brief History Lesson (+360 XP)
-    .accept 93394 >>Accept Meeting the Magister
-    .target Mordent Evenshade
-step
-    .goto 2652,47.4,76.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magister Kirandis|r
-    .turnin 93394 >>Turn in Meeting the Magister (+360 XP)
-    .target Magister Kirandis
-step
-    .goto 2652,53.3,76.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mithera|r
-    .accept 93341 >>Accept Forlorn Gardens
-    .target Mithera
-step
-    .goto 2652,70.3,79.7
-    >>|cRXP_WARN_Forlorn Gardens:|r Investigate the Forlorn Gardens near Shen'dralas and then return to Mithera at the nearby temple.
-    >>|cRXP_WARN_Event:|r Pedestal examined
-    .complete 93341,1
-step
-    .goto 2652,53.3,76.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mithera|r
-    .turnin 93341 >>Turn in Forlorn Gardens (+1,800 XP)
-    >>|cRXP_WARN_This chain (to Passing the Blame and Agamaggan's Blood) needs Rot and Regret, a Maraudon quest (dungeon 46-55, the Maraudon guide), before Passing the Blame. Do the steps up to Woodwyrd now only for their XP, or tick them and skip to the run.|r
-    .accept 93594 >>Accept Word of the Woods
-    .target Mithera
-step
-    .goto 2652,69.7,71.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Woodwyrd|r
-    .turnin 93594 >>Turn in Word of the Woods (+360 XP)
-    .accept 93404 >>Accept Rot and Regret
-    .target Woodwyrd
-step
-    .goto 2652,69.7,71.8
-    >>|cRXP_WARN_Rot and Regret:|r Venture to Maraudon and recover a Vial of Earth Song Water and return it to Woodwyrd at the Forlorn Gardens in Desolace.
-    >>Speak with |cRXP_FRIENDLY_Woodwyrd|r
-    +Tick this when that part of Rot and Regret is done (the objective numbering of this quest is not known)
-step
-    >>|cRXP_WARN_Not here: this part is done inside Maraudon.|r Use the guide for Maraudon, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Maraudon: Get {icon:258296}[|cRXP_LOOT_Vial of Earth Song Water|r] from |cRXP_PICK_Earth Song Splash|r
-    +Tick this when that part of Rot and Regret is done (the objective numbering of this quest is not known)
-step
-    .goto 2652,69.7,71.8
-    >>|cRXP_WARN_Travel to Shen'dralas|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Woodwyrd|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    .turnin 93404 >>Turn in Rot and Regret
-    >>|cRXP_WARN_Passing the Blame is handed in to Kog'thug the Brave, who talks to you only under a condition, written on that NPC's step.|r
-    .accept 93601 >>Accept Passing the Blame
-    .target Woodwyrd
-step
-    #completewith dq722_s1
-    .goto 2652,72.7,31.2
-    >>|cRXP_WARN_Kog'thug the Brave is an elite quilboar chief; the quilboar around are not friendly. Go there only with Passing the Blame in your log (from Woodwyrd, after the Maraudon quest Rot and Regret) or with the dropped Corpsefeeder's Carapace. Kog'thug takes both from either faction.|r
-    >>|cRXP_WARN_If it does not work, go on: this step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kog'thug the Brave|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    .turnin 93601 >>Turn in Passing the Blame (+390 XP)
-    .accept 93604 >>Accept Agamaggan's Blood
-    .target Kog'thug the Brave
-step
-    #label dq722_s1
     .goto 1453,50.3,45.5
-    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
+    >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archbishop Benedictus|r
     .xp 39 >>|cRXP_WARN_Needs level 39:|r Bring the Light cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 3636 >>Accept Bring the Light
@@ -2458,19 +2419,6 @@ step
     .accept 6626 >>Accept A Host of Evil
     .target Myriam Moonsinger
 step
-    #completewith dq722_s2
-    .goto 1413,48.8,93.5
-    >>|cRXP_WARN_Agamaggan's Blood:|r Venture to Razorfen Downs and acquire Virulent Blood of Agamaggan, then return it to Kog'thug the Brave at Bristleback Retreat in the Desolace. Kog'thug felt it worth reminding that the Blood of Agamaggan inside Razorfen Kraul would not be sufficient.
-    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Agamaggan's Blood (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    >>Get {icon:260237}[|cRXP_LOOT_Virulent Blood of Agamaggan|r] from |cRXP_ENEMY_Virulent Blood of Agamaggan|r
-    >>|cRXP_WARN_Virulent Blood of Agamaggan is elite: bring your group|r
-    >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    .complete 93604,1
-    .mob Virulent Blood of Agamaggan
-step
-    #label dq722_s2
     .goto 1413,47.0,90.2
     .goto 1413,48.4,92.6,0
     .goto 1413,47.3,91.1,0
@@ -2495,36 +2443,6 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Myriam Moonsinger|r
     .turnin 6626 >>Turn in A Host of Evil (+3,450 XP)
     .target Myriam Moonsinger
-step
-    #completewith dq722_run1
-    .goto 2652,72.7,31.2
-    >>|cRXP_WARN_Travel to Shen'dralas|r
-    >>|cRXP_WARN_Kog'thug the Brave is an elite quilboar chief; the quilboar around are not friendly. Go there only with Passing the Blame in your log (from Woodwyrd, after the Maraudon quest Rot and Regret) or with the dropped Corpsefeeder's Carapace. Kog'thug takes both from either faction.|r
-    >>|cRXP_WARN_If it does not work, go on: this step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kog'thug the Brave|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    .turnin 93604 >>Turn in Agamaggan's Blood
-    .accept 93606 >>Accept Not on Squealing Terms
-    .target Kog'thug the Brave
-step
-    #completewith dq722_run1
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_Not on Squealing Terms:|r Quell the quilboar's quarrel by bringing Quolga a Benevolent Bouquet and the Virulent Blood of Agamaggan. The flowers to make the bouquet can be acquired at the Forlorn Gardens, near Shen'dralas in the Desolace.
-    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Not on Squealing Terms (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    >>Get {icon:260244}[|cRXP_LOOT_Benevolent Bouquet|r] |cRXP_WARN_(the database does not say where it comes from)|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    .complete 93606,1
-step
-    #completewith dq722_run1
-    .goto 2652,58.1,14.8
-    >>|cRXP_WARN_Not confirmed yet, probably friendly while you carry Not on Squealing Terms (from Kog'thug the Brave, after the Razorfen Downs quest Agamaggan's Blood). She is an elite quilboar: look at her name first. Red, do not approach; carry on.|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Quolga the Wise|r
-    >>|cRXP_WARN_Only if you did the Maraudon part of this chain (the Maraudon guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Not on Squealing Terms (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    .turnin 93606 >>Turn in Not on Squealing Terms (+3,900 XP)
-    .target Quolga the Wise
 step
     #completewith dq722_run1
     .goto 1413,49.0,93.9
@@ -2567,6 +2485,7 @@ step
     >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archbishop Benedictus|r
     >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Bring the Light is in your quest log and complete (it needs level 39); otherwise tick this to skip it.|r
     .turnin 3636 >>Turn in Bring the Light (+4,300 XP)
     .target Archbishop Benedictus
 step
@@ -2636,6 +2555,7 @@ step << Mage
     .goto 1445,46.1,57.1
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tabetha|r
     .turnin 1955 >>Turn in The Exorcism (+2,350 XP)
+    .accept 1956 >>Accept Power in Uldaman
     .target Tabetha
 step
     .goto 1432,37.1,49.4
@@ -2793,15 +2713,8 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Stormpike|r
     .accept 2398 >>Accept The Lost Dwarves
     .target Prospector Stormpike
-step << Mage
-    .goto 1445,46.1,57.1
-    >>|cRXP_WARN_Travel to Dustwallow Marsh (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tabetha|r
-    .accept 1956 >>Accept Power in Uldaman
-    .target Tabetha
 step
     .goto 1455,74.2,9.4
-    >>|cRXP_WARN_Travel to Ironforge|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Krom Stoutarm|r
     .accept 1360 >>Accept Reclaimed Treasures
     .target Krom Stoutarm
@@ -2811,7 +2724,6 @@ step
     .turnin 2198 >>Turn in The Shattered Necklace (+3,300 XP)
     >>|cRXP_WARN_Have in your bags for Lore for a Price:|r 5x {icon:2842}[|cRXP_LOOT_Silver Bar|r]
     .accept 2199 >>Accept Lore for a Price
-    >>|cRXP_WARN_Have in your bags for Lore for a Price:|r 5x {icon:2842}[|cRXP_LOOT_Silver Bar|r]
     .complete 2199,1
     .turnin 2199 >>Turn in Lore for a Price (+2,450 XP)
     .accept 2200 >>Accept Back to Uldaman
@@ -3193,7 +3105,6 @@ step
     .turnin 94980 >>Turn in Krol'dok Moulding (+3,300 XP)
     >>|cRXP_WARN_Have in your bags for Key Ingredients:|r 4x {icon:4304}[|cRXP_LOOT_Thick Leather|r], 12x {icon:3575}[|cRXP_LOOT_Iron Bar|r]
     .accept 94981 >>Accept Key Ingredients
-    >>|cRXP_WARN_Have in your bags for Key Ingredients:|r 4x {icon:4304}[|cRXP_LOOT_Thick Leather|r], 12x {icon:3575}[|cRXP_LOOT_Iron Bar|r]
     .complete 94981,1
     .complete 94981,2
     .turnin 94981 >>Turn in Key Ingredients (+3,300 XP)
@@ -3223,33 +3134,39 @@ step
     +Tick this to start
 step
     .xp 40 >>Reach level 40: the lowest level at which every quest here can be taken (the dungeon itself is meant for 44 and up)
+step << Mage
+    .goto 1453,48.9,86.5
+    >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Garion Wendell|r
+    .xp 42 >>|cRXP_WARN_Needs level 42:|r A Lesson in Literacy cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 82084 >>Accept A Lesson in Literacy
+    .target Garion Wendell
 step
     .goto 1416,15.3,73.9
     >>|cRXP_WARN_Travel to Alterac Mountains|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Lan'dalock|r
     .accept 96770 >>Accept The Witch Doctor's Head
     .target Archmage Lan'dalock
+step << Rogue
+    .goto 1416,84.5,80.3
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fahrad|r
+    .xp 45 >>|cRXP_WARN_Needs level 45:|r Fool Me Twice cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 80526 >>Accept Fool Me Twice
+    >>|cRXP_WARN_Only if Fool Me Twice is in your quest log and complete (it needs level 45); otherwise tick this to skip it.|r
+    .turnin 80526 >>Turn in Fool Me Twice (+470 XP)
+    .xp 45 >>|cRXP_WARN_Needs level 45:|r The Talisman of Kazdor cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 80411 >>Accept The Talisman of Kazdor
+    .target Fahrad
 step
     .goto 1425,9.8,44.5
     >>|cRXP_WARN_Travel to The Hinterlands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Gryphon Master Talonaxe|r
     .accept 2988 >>Accept Witherbark Cages
     .target Gryphon Master Talonaxe
-step << Rogue
-    .goto 1416,84.5,80.3
-    >>|cRXP_WARN_Travel to Alterac Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fahrad|r
-    .xp 45 >>|cRXP_WARN_Needs level 45:|r Fool Me Twice cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 80526 >>Accept Fool Me Twice
-    .turnin 80526 >>Turn in Fool Me Twice (+470 XP)
-    .xp 45 >>|cRXP_WARN_Needs level 45:|r The Talisman of Kazdor cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 80411 >>Accept The Talisman of Kazdor
-    .target Fahrad
 step
     .goto 1425,23.3,58.8
     .goto 1425,23.1,58.8,0
     .goto 1425,32.0,57.3,0
-    >>|cRXP_WARN_Travel to The Hinterlands|r
     >>|cRXP_WARN_Witherbark Cages:|r Check the cages at the two Witherbark villages, then return to Gryphon Master Talonaxe.
     >>Use |cRXP_PICK_Check First Cage|r
     >>Use |cRXP_PICK_Check Second Cage|r
@@ -3263,6 +3180,18 @@ step
     .turnin 2988 >>Turn in Witherbark Cages (+3,900 XP)
     .accept 2989 >>Accept The Altar of Zul
     .target Gryphon Master Talonaxe
+step << Mage
+    .goto 1425,60.2,52.1
+    .goto 1425,53.4,52.1,0
+    .goto 1425,60.9,44.9,0
+    .goto 1425,53.7,44.7,0
+    .goto 1425,51.8,59.3,0
+    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
+    >>Get {icon:221359}[|cRXP_LOOT_Pristine Owlbeast Quill|r] from |cRXP_ENEMY_Primitive Owlbeast|r, |cRXP_ENEMY_Savage Owlbeast|r, |cRXP_ENEMY_Vicious Owlbeast|r
+    .complete 82084,1
+    .mob Primitive Owlbeast
+    .mob Savage Owlbeast
+    .mob Vicious Owlbeast
 step
     .goto 1425,49.0,68.7
     >>|cRXP_WARN_The Altar of Zul:|r Check the top of the Altar of Zul, then return to Gryphon Master Talonaxe.
@@ -3274,26 +3203,6 @@ step
     .turnin 2989 >>Turn in The Altar of Zul (+4,400 XP)
     .accept 2990 >>Accept Thadius Grimshade
     .target Gryphon Master Talonaxe
-step << Mage
-    .goto 1453,48.9,86.5
-    >>|cRXP_WARN_Travel to Stormwind City|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Garion Wendell|r
-    .xp 42 >>|cRXP_WARN_Needs level 42:|r A Lesson in Literacy cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 82084 >>Accept A Lesson in Literacy
-    .target Garion Wendell
-step << Mage
-    .goto 1425,60.2,52.1
-    .goto 1425,53.4,52.1,0
-    .goto 1425,60.9,44.9,0
-    .goto 1425,53.7,44.7,0
-    .goto 1425,51.8,59.3,0
-    >>|cRXP_WARN_Travel to The Hinterlands|r
-    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
-    >>Get {icon:221359}[|cRXP_LOOT_Pristine Owlbeast Quill|r] from |cRXP_ENEMY_Primitive Owlbeast|r, |cRXP_ENEMY_Savage Owlbeast|r, |cRXP_ENEMY_Vicious Owlbeast|r
-    .complete 82084,1
-    .mob Primitive Owlbeast
-    .mob Savage Owlbeast
-    .mob Vicious Owlbeast
 step
     .goto 1419,66.9,19.5
     >>|cRXP_WARN_Travel to Blasted Lands|r
@@ -3313,17 +3222,6 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tabetha|r
     .accept 2846 >>Accept Tiara of the Deep
     .target Tabetha
-step << Mage
-    .goto 1444,75.3,62.3
-    .goto 1444,76.0,65.0,0
-    .goto 1444,71.9,63.5,0
-    >>|cRXP_WARN_Travel to Feralas|r
-    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
-    >>Get {icon:221361}[|cRXP_LOOT_Zukk'ash Resin|r] from |cRXP_ENEMY_Zukk'ash Stinger|r, |cRXP_ENEMY_Zukk'ash Tunneler|r, |cRXP_ENEMY_Zukk'ash Wasp|r and 1 more
-    .complete 82084,2
-    .mob Zukk'ash Stinger
-    .mob Zukk'ash Tunneler
-    .mob Zukk'ash Wasp
 step
     .goto 1444,44.4,37.1
     .goto 1444,46.7,50.9,0
@@ -3335,6 +3233,16 @@ step
     >>|cRXP_WARN_Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.|r
     >>Speak with |cRXP_FRIENDLY_Screecher Spirit|r
     .complete 3520,1
+step << Mage
+    .goto 1444,75.3,62.3
+    .goto 1444,76.0,65.0,0
+    .goto 1444,71.9,63.5,0
+    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
+    >>Get {icon:221361}[|cRXP_LOOT_Zukk'ash Resin|r] from |cRXP_ENEMY_Zukk'ash Stinger|r, |cRXP_ENEMY_Zukk'ash Tunneler|r, |cRXP_ENEMY_Zukk'ash Wasp|r and 1 more
+    .complete 82084,2
+    .mob Zukk'ash Stinger
+    .mob Zukk'ash Tunneler
+    .mob Zukk'ash Wasp
 step
     .goto 1441,78.1,77.1
     >>|cRXP_WARN_Travel to Thousand Needles|r
@@ -3492,14 +3400,9 @@ step << Mage
     .goto 1453,48.9,86.5
     >>|cRXP_WARN_Travel to Stormwind City|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Garion Wendell|r
+    >>|cRXP_WARN_Only if A Lesson in Literacy is in your quest log and complete (it needs level 42); otherwise tick this to skip it.|r
     .turnin 82084 >>Turn in A Lesson in Literacy (+3,900 XP)
     .target Garion Wendell
-step << Rogue
-    .goto 1416,84.5,80.3
-    >>|cRXP_WARN_Travel to Alterac Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fahrad|r
-    .turnin 80411 >>Turn in The Talisman of Kazdor (+4,700 XP)
-    .target Fahrad
 step
     .goto 1425,9.8,44.5
     >>|cRXP_WARN_Travel to The Hinterlands|r
@@ -3518,6 +3421,13 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Gryphon Master Talonaxe|r
     .turnin 2994 >>Turn in Saving Sharpbeak (+7,350 XP)
     .target Gryphon Master Talonaxe
+step << Rogue
+    .goto 1416,84.5,80.3
+    >>|cRXP_WARN_Travel to Alterac Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fahrad|r
+    >>|cRXP_WARN_Only if The Talisman of Kazdor is in your quest log and complete (it needs level 45); otherwise tick this to skip it.|r
+    .turnin 80411 >>Turn in The Talisman of Kazdor (+4,700 XP)
+    .target Fahrad
 step
     .goto 1416,15.3,73.9
     >>|cRXP_WARN_Travel to Alterac Mountains|r
@@ -3536,7 +3446,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 30-49
 
 step
-    >>|cRXP_WARN_Maraudon quests (Alliance). Dungeon level 46-55.|r 9 quests for the dungeon, 7 quests that have to be done first. Known quest XP: 53,230 (1 quest has no XP on record).
+    >>|cRXP_WARN_Maraudon quests (Alliance). Dungeon level 46-55.|r 9 quests for the dungeon, 8 quests that have to be done first, 2 follow-ups after the dungeon. Known quest XP: 57,520 (2 quests have no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
     +Tick this to start
 step
@@ -3736,25 +3646,10 @@ step
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside Maraudon
 step
-    .goto 1443,63.8,10.7
-    >>|cRXP_WARN_Travel to Desolace|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Keeper Marandis|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 7065 >>Turn in Corruption of Earth and Seed (+6,100 XP)
-    .target Keeper Marandis
-step
-    .goto 1443,68.5,8.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Talendria|r
-    .turnin 7041 >>Turn in Vyletongue Corruption (+5,250 XP)
-    .target Talendria
-step
-    .goto 1443,62.2,39.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Willow|r
-    .turnin 7028 >>Turn in Twisted Evils (+5,250 XP)
-    .target Willow
-step
     .goto 1443,50.4,86.7
+    >>|cRXP_WARN_Travel to Desolace|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Centaur Pariah|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 7067 >>Turn in The Pariah's Instructions (+5,450 XP)
     .target Centaur Pariah
 step
@@ -3762,13 +3657,80 @@ step
     >>|cRXP_WARN_Travel to Shen'dralas|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Woodwyrd|r
     .turnin 93404 >>Turn in Rot and Regret
+    >>|cRXP_WARN_Passing the Blame is handed in to Kog'thug the Brave, who talks to you only under a condition, written on that NPC's step.|r
+    .accept 93601 >>Accept Passing the Blame
     .target Woodwyrd
 step
+    #completewith dq2100_s1
+    .goto 2652,72.7,31.2
+    >>|cRXP_WARN_Kog'thug the Brave is an elite quilboar chief; the quilboar around are not friendly. Go there only with Passing the Blame in your log (from Woodwyrd, after the Maraudon quest Rot and Regret) or with the dropped Corpsefeeder's Carapace. Kog'thug takes both from either faction.|r
+    >>|cRXP_WARN_If it does not work, go on: this step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kog'thug the Brave|r
+    .turnin 93601 >>Turn in Passing the Blame (+390 XP)
+    .accept 93604 >>Accept Agamaggan's Blood
+    .target Kog'thug the Brave
+step
+    #completewith dq2100_s1
+    .goto 1413,48.8,93.5
+    >>|cRXP_WARN_Travel to The Barrens|r
+    >>|cRXP_WARN_Agamaggan's Blood:|r Venture to Razorfen Downs and acquire Virulent Blood of Agamaggan, then return it to Kog'thug the Brave at Bristleback Retreat in the Desolace. Kog'thug felt it worth reminding that the Blood of Agamaggan inside Razorfen Kraul would not be sufficient.
+    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Agamaggan's Blood (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
+    >>Get {icon:260237}[|cRXP_LOOT_Virulent Blood of Agamaggan|r] from |cRXP_ENEMY_Virulent Blood of Agamaggan|r
+    >>|cRXP_WARN_Virulent Blood of Agamaggan is elite: bring your group|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    .complete 93604,1
+    .mob Virulent Blood of Agamaggan
+step
+    #label dq2100_s1
     .goto 1445,66.4,49.3
     >>|cRXP_WARN_Travel to Dustwallow Marsh|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Tervosh|r
     .turnin 7070 >>Turn in Shadowshard Fragments (+3,450 XP)
     .target Archmage Tervosh
+step
+    #completewith dq2100_s2
+    .goto 2652,72.7,31.2
+    >>|cRXP_WARN_Travel to Shen'dralas|r
+    >>|cRXP_WARN_Kog'thug the Brave is an elite quilboar chief; the quilboar around are not friendly. Go there only with Passing the Blame in your log (from Woodwyrd, after the Maraudon quest Rot and Regret) or with the dropped Corpsefeeder's Carapace. Kog'thug takes both from either faction.|r
+    >>|cRXP_WARN_If it does not work, go on: this step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kog'thug the Brave|r
+    .turnin 93604 >>Turn in Agamaggan's Blood
+    .accept 93606 >>Accept Not on Squealing Terms
+    .target Kog'thug the Brave
+step
+    #completewith dq2100_s2
+    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
+    >>|cRXP_WARN_Not on Squealing Terms:|r Quell the quilboar's quarrel by bringing Quolga a Benevolent Bouquet and the Virulent Blood of Agamaggan. The flowers to make the bouquet can be acquired at the Forlorn Gardens, near Shen'dralas in the Desolace.
+    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Not on Squealing Terms (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
+    >>Get {icon:260244}[|cRXP_LOOT_Benevolent Bouquet|r]: |cRXP_WARN_pick the flowers at the Forlorn Gardens (Shen'dralas, Desolace) and make the bouquet from them (quest text)|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    .complete 93606,1
+step
+    #completewith dq2100_s2
+    .goto 2652,58.1,14.8
+    >>|cRXP_WARN_Not confirmed yet, probably friendly while you carry Not on Squealing Terms (from Kog'thug the Brave, after the Razorfen Downs quest Agamaggan's Blood). She is an elite quilboar: look at her name first. Red, do not approach; carry on.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Quolga the Wise|r
+    >>|cRXP_WARN_Only if Kog'thug the Brave gave you Not on Squealing Terms (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
+    .turnin 93606 >>Turn in Not on Squealing Terms (+3,900 XP)
+    .target Quolga the Wise
+step
+    #label dq2100_s2
+    .goto 1443,62.2,39.6
+    >>|cRXP_WARN_Travel to Desolace|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Willow|r
+    .turnin 7028 >>Turn in Twisted Evils (+5,250 XP)
+    .target Willow
+step
+    .goto 1443,63.8,10.7
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Keeper Marandis|r
+    .turnin 7065 >>Turn in Corruption of Earth and Seed (+6,100 XP)
+    .target Keeper Marandis
+step
+    .goto 1443,68.5,8.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Talendria|r
+    .turnin 7041 >>Turn in Vyletongue Corruption (+5,250 XP)
+    .target Talendria
 step
     .goto 1450,36.2,41.8
     >>|cRXP_WARN_Travel to Moonglade|r
@@ -3937,14 +3899,14 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_The Temple of Atal'Hakkar quests (Alliance). Dungeon level 50-56.|r 8 quests for the dungeon, 13 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 91,140 (1 quest has no XP on record).
+    >>|cRXP_WARN_The Temple of Atal'Hakkar quests (Alliance). Dungeon level 50-56.|r 7 quests for the dungeon, 13 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 91,140.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Hunter: The Hunter's Charm (+510 XP), Courser Antlers (+5,100 XP), Wavethrashing (+5,100 XP), The Green Drake (+6,350 XP); Rogue: Sealed Azure Bag (+5,100 XP), Encoded Fragments (+5,100 XP), The Azure Key (+6,350 XP); Mage: Magic Dust (+5,100 XP), The Siren's Coral (+5,100 XP), Destroy Morphaz (+6,350 XP); Priest: Cenarion Aid (+510 XP), Of Coursers We Know (+5,100 XP), The Ichor of Undeath (+5,100 XP), Blood of Morphaz (+6,350 XP); Paladin: Dispelling Evil (+5,100 XP), Inert Scourgestones (+2,550 XP), Forging the Mightstone (+6,350 XP); Warlock: An Imp's Request (+3,800 XP), The Wrong Stuff (+5,100 XP), Trolls of a Feather (+6,350 XP); Warrior: Warrior Kinship (+5,100 XP), War on the Shadowsworn (+5,100 XP), Voodoo Feathers (+6,350 XP); Druid: Bloodpetal Poison (+5,100 XP), Toxic Test (+5,100 XP), A Better Ingredient (+6,350 XP)
     >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 1x {icon:14256}[|cRXP_LOOT_Felcloth|r] (An Imp's Request)
-    >>|cRXP_WARN_Not in this guide:|r Eranikus, Tyrant of the Dream (needs reputation)
+    >>|cRXP_WARN_Not in this guide:|r Eranikus, Tyrant of the Dream (needs reputation); In Demand - Titan Relics (needs level 60, pays no XP at the level cap)
     +Tick this to start
 step
-    .xp 50 >>Reach level 50: the dungeon's level. Its quests can be taken from 48; In Demand - Titan Relics needs a higher level and says so on its step
+    .xp 48 >>Reach level 48: the lowest level at which every quest here can be taken (the dungeon itself is meant for 50 and up)
 step
     .goto 1446,67.0,22.4
     >>|cRXP_WARN_Travel to Tanaris|r
@@ -3998,6 +3960,7 @@ step << Druid
     .goto 1449,71.6,76.0
     >>|cRXP_WARN_Travel to Un'Goro Crater|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Torwa Pathfinder|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Bloodpetal Poison cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 9052 >>Accept Bloodpetal Poison
     .target Torwa Pathfinder
 step << Druid
@@ -4022,7 +3985,9 @@ step << Druid
 step << Druid
     .goto 1449,71.6,76.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Torwa Pathfinder|r
+    >>|cRXP_WARN_Only if Bloodpetal Poison is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 9052 >>Turn in Bloodpetal Poison (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Toxic Test cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 9051 >>Accept Toxic Test
     .target Torwa Pathfinder
 step << Druid
@@ -4032,17 +3997,23 @@ step << Druid
     .goto 1449,57.3,61.8,0
     .goto 1449,74.2,33.0,0
     >>|cRXP_WARN_Toxic Test:|r Stab a Devilsaur with the Devilsaur Barb. Return to Torwa Pathfinder in Un'Goro Crater when you have completed this task.
-    >>Speak with |cRXP_FRIENDLY_Devilsaur, Ironhide Devilsaur, Tyrant Devilsaur|r
+    >>Stab a |cRXP_ENEMY_Devilsaur|r (elite) with the Devilsaur Barb
+    >>|cRXP_WARN_Devilsaur, Ironhide Devilsaur, Tyrant Devilsaur is elite: bring help|r
     .complete 9051,1
+    .mob Devilsaur
+    .mob Ironhide Devilsaur
+    .mob Tyrant Devilsaur
 step << Druid
     .goto 1449,71.6,76.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Torwa Pathfinder|r
+    >>|cRXP_WARN_Only if Toxic Test is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 9051 >>Turn in Toxic Test (+5,100 XP)
     .target Torwa Pathfinder
 step << Mage
     .goto 1447,29.2,40.2
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Magic Dust cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8251 >>Accept Magic Dust
     .target Archmage Xylem
 step << Mage
@@ -4058,7 +4029,9 @@ step << Mage
 step << Mage
     .goto 1447,29.2,40.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    >>|cRXP_WARN_Only if Magic Dust is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8251 >>Turn in Magic Dust (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Siren's Coral cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8252 >>Accept The Siren's Coral
     .target Archmage Xylem
 step << Mage
@@ -4074,12 +4047,15 @@ step << Mage
 step << Mage
     .goto 1447,29.2,40.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    >>|cRXP_WARN_Only if The Siren's Coral is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8252 >>Turn in The Siren's Coral (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Destroy Morphaz cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8253 >>Accept Destroy Morphaz
     .target Archmage Xylem
 step << Druid
     .goto 1449,71.6,76.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Torwa Pathfinder|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r A Better Ingredient cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 9053 >>Accept A Better Ingredient
     .target Torwa Pathfinder
 step
@@ -4088,17 +4064,35 @@ step
     >>|cRXP_WARN_The Stone Circle:|r Retrieve the Stone Circle from Marvon Rivetseeker's workshop in Ratchet.
     >>Get {icon:10556}[|cRXP_LOOT_Stone Circle|r] from |cRXP_PICK_Marvon's Chest|r
     .complete 3444,1
+step << Warlock
+    .goto 1453,39.2,85.0
+    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Demisette Cloyce|r
+    >>|cRXP_WARN_Have in your bags for An Imp's Request:|r 1x {icon:14256}[|cRXP_LOOT_Felcloth|r]
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r An Imp's Request cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 8419 >>Accept An Imp's Request
+    .target Demisette Cloyce
+step << Priest
+    .goto 1453,49.5,45.2
+    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Brother Joshua|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Cenarion Aid cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 8254 >>Accept Cenarion Aid
+    .target Brother Joshua
 step << Hunter
     .goto 1457,42.2,7.3
     >>|cRXP_WARN_Travel to Darnassus|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Dorion|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Hunter's Charm cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8151 >>Accept The Hunter's Charm
     .target Dorion
 step << Hunter
     .goto 1447,42.4,42.6
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if The Hunter's Charm is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8151 >>Turn in The Hunter's Charm (+510 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Courser Antlers cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8153 >>Accept Courser Antlers
     .target Ogtinc
 step << Hunter
@@ -4114,7 +4108,9 @@ step << Hunter
 step << Hunter
     .goto 1447,42.4,42.6
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if Courser Antlers is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8153 >>Turn in Courser Antlers (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Wavethrashing cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8231 >>Accept Wavethrashing
     .target Ogtinc
 step << Hunter
@@ -4132,25 +4128,16 @@ step << Hunter
 step << Hunter
     .goto 1447,42.4,42.6
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if Wavethrashing is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8231 >>Turn in Wavethrashing (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Green Drake cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 8232 >>Accept The Green Drake
     .target Ogtinc
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Titan Relics cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96088 >>Accept In Demand - Titan Relics
-    .target Pix Xizzix
-step << Rogue
-    .goto 1416,86.0,78.9
-    >>|cRXP_WARN_Travel to Alterac Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lord Jorach Ravenholdt|r
-    .accept 8234 >>Accept Sealed Azure Bag
-    .target Lord Jorach Ravenholdt
 step << Paladin
     .goto 1422,42.7,84.0
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
+    >>|cRXP_WARN_Travel to Western Plaguelands (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Dispelling Evil cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8414 >>Accept Dispelling Evil
     .target Commander Ashlam Valorfist
 step << Paladin
@@ -4170,36 +4157,30 @@ step << Paladin
     .goto 1422,52.0,83.3
     >>|cRXP_WARN_Travel to Western Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Priest Thel'danis|r
+    >>|cRXP_WARN_Only if Dispelling Evil is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8414 >>Turn in Dispelling Evil (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Inert Scourgestones cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8416 >>Accept Inert Scourgestones
     .target High Priest Thel'danis
 step << Paladin
     .goto 1422,42.7,84.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
+    >>|cRXP_WARN_Only if Inert Scourgestones is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8416 >>Turn in Inert Scourgestones (+2,550 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Forging the Mightstone cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8418 >>Accept Forging the Mightstone
     .target Commander Ashlam Valorfist
 step
     .goto 1453,69.5,40.4
-    >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Brohann Caskbelly|r
     .accept 1448 >>Accept In Search of The Temple
     .target Brohann Caskbelly
-step << Priest
-    .goto 1453,49.5,45.2
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Brother Joshua|r
-    .accept 8254 >>Accept Cenarion Aid
-    .target Brother Joshua
-step << Warlock
-    .goto 1453,39.2,85.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Demisette Cloyce|r
-    >>|cRXP_WARN_Have in your bags for An Imp's Request:|r 1x {icon:14256}[|cRXP_LOOT_Felcloth|r]
-    .accept 8419 >>Accept An Imp's Request
-    .target Demisette Cloyce
 step << Warrior
     .goto 1435,34.3,66.1
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Hero of the Horde|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Warrior Kinship cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8423 >>Accept Warrior Kinship
     .target Fallen Hero of the Horde
 step << Warrior
@@ -4217,7 +4198,9 @@ step << Warrior
     .goto 1435,34.3,66.1
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Hero of the Horde|r
+    >>|cRXP_WARN_Only if Warrior Kinship is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8423 >>Turn in Warrior Kinship (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r War on the Shadowsworn cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8424 >>Accept War on the Shadowsworn
     .target Fallen Hero of the Horde
 step
@@ -4251,7 +4234,9 @@ step << Warrior
     .goto 1435,34.3,66.1
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Hero of the Horde|r
+    >>|cRXP_WARN_Only if War on the Shadowsworn is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8424 >>Turn in War on the Shadowsworn (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Voodoo Feathers cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8425 >>Accept Voodoo Feathers
     .target Fallen Hero of the Horde
 step
@@ -4261,6 +4246,13 @@ step
     .turnin 1448 >>Turn in In Search of The Temple (+3,600 XP)
     .accept 1449 >>Accept To The Hinterlands
     .target Brohann Caskbelly
+step << Rogue
+    .goto 1416,86.0,78.9
+    >>|cRXP_WARN_Travel to Alterac Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lord Jorach Ravenholdt|r
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Sealed Azure Bag cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 8234 >>Accept Sealed Azure Bag
+    .target Lord Jorach Ravenholdt
 step
     .goto 1425,11.8,46.8
     >>|cRXP_WARN_Travel to The Hinterlands|r
@@ -4285,15 +4277,8 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Atal'ai Exile|r
     .accept 1446 >>Accept Jammal'an the Prophet
     .target Atal'ai Exile
-step << Hunter
-    .goto 1447,42.4,42.6
-    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
-    .accept 8232 >>Accept The Green Drake
-    .target Ogtinc
 step
     .goto 1425,57.6,86.8
-    >>|cRXP_WARN_Travel to The Hinterlands|r
     >>|cRXP_WARN_The Ancient Egg:|r Bring the Ancient Egg to Yeh'kinya in Tanaris.
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
     >>Get {icon:12402}[|cRXP_LOOT_Ancient Egg|r] from |cRXP_PICK_Ancient Egg|r
@@ -4383,9 +4368,11 @@ step << Warlock
     .goto 1448,41.4,45.0
     >>|cRXP_WARN_Travel to Felwood|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Impsy|r
+    >>|cRXP_WARN_Only if An Imp's Request is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     >>|cRXP_WARN_Have in your bags for An Imp's Request:|r 1x {icon:14256}[|cRXP_LOOT_Felcloth|r]
     .complete 8419,1
     .turnin 8419 >>Turn in An Imp's Request (+3,800 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Wrong Stuff cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8421 >>Accept The Wrong Stuff
     .target Impsy
 step << Warlock
@@ -4402,7 +4389,9 @@ step << Priest
     .goto 1447,42.4,42.6
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if Cenarion Aid is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8254 >>Turn in Cenarion Aid (+510 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Of Coursers We Know cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8255 >>Accept Of Coursers We Know
     .target Ogtinc
 step << Priest
@@ -4418,7 +4407,9 @@ step << Priest
 step << Priest
     .goto 1447,42.4,42.6
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if Of Coursers We Know is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8255 >>Turn in Of Coursers We Know (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Ichor of Undeath cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8256 >>Accept The Ichor of Undeath
     .target Ogtinc
 step << Warlock
@@ -4435,7 +4426,9 @@ step << Warlock
 step << Warlock
     .goto 1448,41.4,45.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Impsy|r
+    >>|cRXP_WARN_Only if The Wrong Stuff is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8421 >>Turn in The Wrong Stuff (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Trolls of a Feather cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8422 >>Accept Trolls of a Feather
     .target Impsy
 step << Rogue
@@ -4453,7 +4446,9 @@ step << Rogue
 step << Rogue
     .goto 1447,29.2,40.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    >>|cRXP_WARN_Only if Sealed Azure Bag is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8234 >>Turn in Sealed Azure Bag (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Encoded Fragments cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8235 >>Accept Encoded Fragments
     .target Archmage Xylem
 step << Rogue
@@ -4469,7 +4464,9 @@ step << Rogue
 step << Rogue
     .goto 1447,29.2,40.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    >>|cRXP_WARN_Only if Encoded Fragments is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8235 >>Turn in Encoded Fragments (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r The Azure Key cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8236 >>Accept The Azure Key
     .target Archmage Xylem
 step << Priest
@@ -4487,7 +4484,9 @@ step << Priest
     .goto 1447,42.4,42.6
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if The Ichor of Undeath is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8256 >>Turn in The Ichor of Undeath (+5,100 XP)
+    .xp 50 >>|cRXP_WARN_Needs level 50:|r Blood of Morphaz cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 8257 >>Accept Blood of Morphaz
     .target Ogtinc
 step
@@ -4615,12 +4614,6 @@ step << Druid
     .mob Atal'alarion
 step
     #completewith dq1477_run1
-    >>|cRXP_WARN_In Demand - Titan Relics:|r Acquire Ysera's Tear from the Shade of Eranikus in the Sunken Temple, a Mark of Xavius from Varrox Bleakhoof in Blackmaw Hold, and Freya's Sigil from Nanaya in the Shaper's Terrace, and bring them to Pix Xizzix in Booty Bay.
-    >>Get {icon:272026}[|cRXP_LOOT_Ysera's Tear|r] from |cRXP_ENEMY_Shade of Eranikus|r
-    .complete 96088,1
-    .mob Shade of Eranikus
-step
-    #completewith dq1477_run1
     >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Altar of Hakkar|r
     .turnin 3446 >>Turn in Into the Depths (+4,900 XP)
 step
@@ -4636,16 +4629,9 @@ step << Warrior
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Hero of the Horde|r
     >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Voodoo Feathers is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8425 >>Turn in Voodoo Feathers (+6,350 XP)
     .target Fallen Hero of the Horde
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from Blackmaw Hold:|r Get {icon:272027}[|cRXP_LOOT_Mark of Xavius|r] from |cRXP_ENEMY_Varrox Bleakhoof|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from The Shaper's Terrace:|r Get {icon:272028}[|cRXP_LOOT_Freya's Sigil|r] from |cRXP_ENEMY_Nanaya|r
-    .turnin 96088 >>Turn in In Demand - Titan Relics
-    .target Pix Xizzix
 step
     .goto 1453,69.5,40.4
     >>|cRXP_WARN_Travel to Stormwind City|r
@@ -4658,16 +4644,25 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Atal'ai Exile|r
     .turnin 1446 >>Turn in Jammal'an the Prophet (+6,550 XP)
     .target Atal'ai Exile
+step << Hunter
+    .goto 1447,42.4,42.6
+    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_Only if The Green Drake is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
+    .turnin 8232 >>Turn in The Green Drake (+6,350 XP)
+    .target Ogtinc
 step << Rogue
     .goto 1416,86.0,78.9
     >>|cRXP_WARN_Travel to Alterac Mountains|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lord Jorach Ravenholdt|r
+    >>|cRXP_WARN_Only if The Azure Key is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8236 >>Turn in The Azure Key (+6,350 XP)
     .target Lord Jorach Ravenholdt
 step << Paladin
     .goto 1422,42.7,84.0
     >>|cRXP_WARN_Travel to Western Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
+    >>|cRXP_WARN_Only if Forging the Mightstone is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8418 >>Turn in Forging the Mightstone (+6,350 XP)
     .target Commander Ashlam Valorfist
 step
@@ -4681,6 +4676,7 @@ step << Druid
     .goto 1449,71.6,76.0
     >>|cRXP_WARN_Travel to Un'Goro Crater|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Torwa Pathfinder|r
+    >>|cRXP_WARN_Only if A Better Ingredient is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 9053 >>Turn in A Better Ingredient (+6,350 XP)
     .target Torwa Pathfinder
 step
@@ -4711,24 +4707,21 @@ step << Priest
     .goto 1448,51.2,82.1
     >>|cRXP_WARN_Travel to Felwood|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Greta Mosshoof|r
+    >>|cRXP_WARN_Only if Blood of Morphaz is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8257 >>Turn in Blood of Morphaz (+6,350 XP)
     .target Greta Mosshoof
 step << Mage
     .goto 1447,29.2,40.2
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Xylem|r
+    >>|cRXP_WARN_Only if Destroy Morphaz is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8253 >>Turn in Destroy Morphaz (+6,350 XP)
     .target Archmage Xylem
-step << Hunter
-    .goto 1447,42.4,42.6
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
-    .turnin 8232 >>Turn in The Green Drake (+6,350 XP)
-    .target Ogtinc
 step << Warlock
     .goto 1448,41.4,45.0
     >>|cRXP_WARN_Travel to Felwood|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Impsy|r
+    >>|cRXP_WARN_Only if Trolls of a Feather is in your quest log and complete (it needs level 50); otherwise tick this to skip it.|r
     .turnin 8422 >>Turn in Trolls of a Feather (+6,350 XP)
     .target Impsy
 step
@@ -4743,57 +4736,34 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Blackrock Depths quests (Alliance). Dungeon level 52-60.|r 21 quests for the dungeon, 20 quests that have to be done first. Known quest XP: 177,470 (1 quest has no XP on record). Needs 2 runs to finish everything.
+    >>|cRXP_WARN_Blackrock Depths quests (Alliance). Dungeon level 52-60.|r 20 quests for the dungeon, 20 quests that have to be done first. Known quest XP: 177,470. Needs 2 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
     >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r] (The Love Potion)
-    >>|cRXP_WARN_Not in this guide:|r The Spectral Chalice (needs a profession); Favor Amongst the Brotherhood, Dark Iron Ore (needs reputation); Favor Amongst the Brotherhood, Fiery Core (needs reputation); Favor Amongst the Brotherhood, Lava Core (needs reputation); Favor Amongst the Brotherhood, Core Leather (needs reputation); Favor Amongst the Brotherhood, Blood of the Mountain (needs reputation); Three Kings of Flame (Dungeon Set 2 chain (needs your class's dungeon set)); The Challenge (Dungeon Set 2 chain (needs your class's dungeon set))
+    >>|cRXP_WARN_Not in this guide:|r The Spectral Chalice (needs a profession); Favor Amongst the Brotherhood, Dark Iron Ore (needs reputation); Favor Amongst the Brotherhood, Fiery Core (needs reputation); Favor Amongst the Brotherhood, Lava Core (needs reputation); Favor Amongst the Brotherhood, Core Leather (needs reputation); Favor Amongst the Brotherhood, Blood of the Mountain (needs reputation); A Binding Contract (needs level 60, pays no XP at the level cap); Three Kings of Flame (Dungeon Set 2 chain (needs your class's dungeon set)) and 2 more
     >>|cRXP_WARN_Left out as out of the way:|r Yuka Screwspigot (+2,650 XP); Ragnar Thunderbrew (+560 XP)
     +Tick this to start
 step
-    .xp 52 >>Reach level 52: the dungeon's level. Its quests can be taken from 52; Attunement to the Core, In Demand - Blackrock Legal Records need a higher level and say so on their step
+    .xp 52 >>Reach level 52: the dungeon's level. Its quests can be taken from 52; Attunement to the Core needs a higher level and says so on its step
 step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Blackrock Legal Records cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96075 >>Accept In Demand - Blackrock Legal Records
-    .target Pix Xizzix
+    .goto 1455,38.4,55.3
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .accept 3702 >>Accept The Smoldering Ruins of Thaurissan
+    .target Royal Historian Archesonus
 step
-    .goto 1428,85.4,70.1
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
-    .accept 4262 >>Accept Overmaster Pyron
-    .target Jalinda Sprig
+    .goto 1455,38.4,55.3
+    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Listen to Royal Historian Archesonus recant the history of Thaurissan.
+    >>Speak with |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .complete 3702,1
 step
-    .goto 1428,85.8,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
-    .accept 4182 >>Accept Dragonkin Menace
-    .target Helendis Riverhorn
-step
-    .goto 1428,29.0,28.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Franclorn Forgewright|r
-    >>|cRXP_WARN_Franclorn Forgewright is a ghost: he can only be seen and spoken to while you are dead. Die nearby and walk to him as a spirit (Classic behaviour, not checked on Forever).|r
-    .accept 3801 >>Accept Dark Iron Legacy
-    .turnin 3801 >>Turn in Dark Iron Legacy (+510 XP)
-    .accept 3802 >>Accept Dark Iron Legacy
-    .target Franclorn Forgewright
-step
-    .goto 1415,46.8,67.7
-    >>|cRXP_WARN_Travel to Blackrock Mountain|r
-    >>|cRXP_WARN_Overmaster Pyron:|r Slay Overmaster Pyron and return to Jalinda Sprig. You recall Jalinda talking about Pyron guarding the quarry. Perhaps you should search there?
-    >>Kill |cRXP_ENEMY_Overmaster Pyron|r
-    >>|cRXP_WARN_Overmaster Pyron is elite: bring help|r
-    .complete 4262,1
-    .mob Overmaster Pyron
-step
-    .goto 1427,32.1,94.7
-    >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
-    .xp 55 >>|cRXP_WARN_Needs level 55:|r Attunement to the Core cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 7848 >>Accept Attunement to the Core
-    .target Lothos Riftwaker
+    .goto 1455,38.4,55.3
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .turnin 3702 >>Turn in The Smoldering Ruins of Thaurissan (+540 XP)
+    .accept 3701 >>Accept The Smoldering Ruins of Thaurissan
+    .target Royal Historian Archesonus
 step
     .goto 1427,39.1,39.0
+    >>|cRXP_WARN_Travel to Searing Gorge|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kalaran Windblade|r
     .accept 3441 >>Accept Divine Retribution
     .target Kalaran Windblade
@@ -4919,29 +4889,40 @@ step
     .accept 3481 >>Accept Trinkets...
     .turnin 3481 >>Turn in Trinkets... (+470 XP)
 step
-    .goto 1455,38.4,55.3
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .accept 3702 >>Accept The Smoldering Ruins of Thaurissan
-    .target Royal Historian Archesonus
+    .goto 1427,32.1,94.7
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
+    .xp 55 >>|cRXP_WARN_Needs level 55:|r Attunement to the Core cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 7848 >>Accept Attunement to the Core
+    .target Lothos Riftwaker
 step
-    .goto 1455,38.4,55.3
-    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Listen to Royal Historian Archesonus recant the history of Thaurissan.
-    >>Speak with |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .complete 3702,1
+    .goto 1428,29.0,28.9
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Franclorn Forgewright|r
+    >>|cRXP_WARN_Franclorn Forgewright is a ghost: he can only be seen and spoken to while you are dead. Die nearby and walk to him as a spirit (Classic behaviour, not checked on Forever).|r
+    .accept 3801 >>Accept Dark Iron Legacy
+    .turnin 3801 >>Turn in Dark Iron Legacy (+510 XP)
+    .accept 3802 >>Accept Dark Iron Legacy
+    .target Franclorn Forgewright
 step
-    .goto 1455,38.4,55.3
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .turnin 3702 >>Turn in The Smoldering Ruins of Thaurissan (+540 XP)
-    .accept 3701 >>Accept The Smoldering Ruins of Thaurissan
-    .target Royal Historian Archesonus
+    .goto 1428,60.5,37.2
+    .goto 1428,66.3,42.6,0
+    .goto 1428,54.4,37.8,0
+    .goto 1428,67.2,36.9,0
+    .goto 1428,59.3,42.1,0
+    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Venture to the Ruins of Thaurissan in the Burning Steppes and recover information from the Thaurissan Relics. Return to Royal Historian Archesonus when you have recovered the information.
+    >>Use |cRXP_PICK_Information Recovered|r
+    .complete 3701,1
+step
+    .goto 1428,85.8,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
+    .accept 4182 >>Accept Dragonkin Menace
+    .target Helendis Riverhorn
 step
     .goto 1428,83.5,29.3
     .goto 1428,85.0,27.4,0
     .goto 1428,89.9,43.9,0
     .goto 1428,88.7,37.6,0
     .goto 1428,91.7,35.8,0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
     >>|cRXP_WARN_Dragonkin Menace:|r Slay 15 Black Broodlings, 10 Black Dragonspawn, 4 Black Wyrmkin and 1 Black Drake. Return to Helendis Riverhorn when the task is complete.
     >>Kill |cRXP_ENEMY_Black Broodling|r
     >>Kill |cRXP_ENEMY_Black Dragonspawn|r
@@ -4959,6 +4940,27 @@ step
     .mob Black Drake
     .mob Black Wyrmkin
 step
+    .goto 1428,95.1,31.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
+    .accept 4022 >>Accept A Taste of Flame
+    .target Cyrus Therepentous
+step
+    .goto 1428,95.1,31.6
+    .goto 1428,94.4,31.8,0
+    >>|cRXP_WARN_A Taste of Flame:|r Show Cyrus Therepentous the Black Dragonflight Molt you received from Kalaran Windblade.
+    >>Speak with |cRXP_FRIENDLY_Cyrus Therepentous|r
+    >>Get {icon:10575}[|cRXP_LOOT_Black Dragonflight Molt|r] from |cRXP_ENEMY_Frenzied Black Drake|r
+    >>|cRXP_WARN_Frenzied Black Drake is elite: bring your group|r
+    .complete 4022,1
+    .complete 4022,2
+    .mob Frenzied Black Drake
+step
+    .goto 1428,95.1,31.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
+    .turnin 4022 >>Turn in A Taste of Flame (+5,450 XP)
+    .accept 4024 >>Accept A Taste of Flame
+    .target Cyrus Therepentous
+step
     .goto 1428,85.8,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
     .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
@@ -4967,8 +4969,7 @@ step
 step
     .goto 1428,85.4,70.1
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
-    .turnin 4262 >>Turn in Overmaster Pyron (+5,100 XP)
-    .accept 4263 >>Accept Incendius!
+    .accept 4262 >>Accept Overmaster Pyron
     .target Jalinda Sprig
 step
     .goto 1433,24.9,44.5
@@ -4977,6 +4978,14 @@ step
     .turnin 4183 >>Turn in The True Masters (+4,100 XP)
     .accept 4184 >>Accept The True Masters
     .target Magistrate Solomon
+step
+    .goto 1415,46.8,67.7
+    >>|cRXP_WARN_Travel to Blackrock Mountain|r
+    >>|cRXP_WARN_Overmaster Pyron:|r Slay Overmaster Pyron and return to Jalinda Sprig. You recall Jalinda talking about Pyron guarding the quarry. Perhaps you should search there?
+    >>Kill |cRXP_ENEMY_Overmaster Pyron|r
+    >>|cRXP_WARN_Overmaster Pyron is elite: bring help|r
+    .complete 4262,1
+    .mob Overmaster Pyron
 step
     .goto 1453,80.2,38.4
     >>|cRXP_WARN_Travel to Stormwind City|r
@@ -5003,8 +5012,14 @@ step
     .accept 4223 >>Accept The True Masters
     .target Magistrate Solomon
 step
-    .goto 1428,84.7,69.0
+    .goto 1428,85.4,70.1
     >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
+    .turnin 4262 >>Turn in Overmaster Pyron (+5,100 XP)
+    .accept 4263 >>Accept Incendius!
+    .target Jalinda Sprig
+step
+    .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     .turnin 4223 >>Turn in The True Masters (+540 XP)
     .accept 4224 >>Accept The True Masters
@@ -5014,11 +5029,6 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Oralius|r
     .accept 4286 >>Accept The Good Stuff
     .target Oralius
-step
-    .goto 1428,66.1,21.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
-    .accept 4136 >>Accept Ribbly Screwspigot
-    .target Yuka Screwspigot
 step
     .goto 1428,65.2,23.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Maxwort Uberglint|r
@@ -5030,41 +5040,16 @@ step
     >>Speak with |cRXP_FRIENDLY_Ragged John|r
     .complete 4224,1
 step
-    .goto 1428,60.5,37.2
-    .goto 1428,66.3,42.6,0
-    .goto 1428,54.4,37.8,0
-    .goto 1428,67.2,36.9,0
-    .goto 1428,59.3,42.1,0
-    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Venture to the Ruins of Thaurissan in the Burning Steppes and recover information from the Thaurissan Relics. Return to Royal Historian Archesonus when you have recovered the information.
-    >>Use |cRXP_PICK_Information Recovered|r
-    .complete 3701,1
-step
     .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     .turnin 4224 >>Turn in The True Masters (+540 XP)
     .accept 4241 >>Accept Marshal Windsor
     .target Marshal Maxwell
 step
-    .goto 1428,95.1,31.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    .accept 4022 >>Accept A Taste of Flame
-    .target Cyrus Therepentous
-step
-    .goto 1428,95.1,31.6
-    .goto 1428,94.4,31.8,0
-    >>|cRXP_WARN_A Taste of Flame:|r Show Cyrus Therepentous the Black Dragonflight Molt you received from Kalaran Windblade.
-    >>Speak with |cRXP_FRIENDLY_Cyrus Therepentous|r
-    >>Get {icon:10575}[|cRXP_LOOT_Black Dragonflight Molt|r] from |cRXP_ENEMY_Frenzied Black Drake|r
-    >>|cRXP_WARN_Frenzied Black Drake is elite: bring your group|r
-    .complete 4022,1
-    .complete 4022,2
-    .mob Frenzied Black Drake
-step
-    .goto 1428,95.1,31.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    .turnin 4022 >>Turn in A Taste of Flame (+5,450 XP)
-    .accept 4024 >>Accept A Taste of Flame
-    .target Cyrus Therepentous
+    .goto 1428,66.1,21.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
+    .accept 4136 >>Accept Ribbly Screwspigot
+    .target Yuka Screwspigot
 step
     .goto 1455,38.4,55.3
     >>|cRXP_WARN_Travel to Ironforge|r
@@ -5145,12 +5130,6 @@ step
     >>|cRXP_WARN_Attunement to the Core:|r Venture to the Molten Core entry portal in Blackrock Depths and recover a Core Fragment. Return to Lothos Riftwaker in Blackrock Mountain when you have recovered the Core Fragment.
     >>Get {icon:18412}[|cRXP_LOOT_Core Fragment|r] from |cRXP_PICK_Core Fragment|r
     .complete 7848,1
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_In Demand - Blackrock Legal Records:|r Acquire Nefarian's Remit from General Drakkisath in Blackrock Spire, Overseer's License from Overlord Wyrmthalak in Blackrock Spire, and Bronzebeard Wedding Contract from Emperor Thaurissan in Blackrock Depths, and bring them to Pix Xizzix in Booty Bay.
-    >>Get {icon:272019}[|cRXP_LOOT_Bronzebeard Wedding Contract|r] from |cRXP_ENEMY_Emperor Dagran Thaurissan|r
-    .complete 96075,3
-    .mob Emperor Dagran Thaurissan
 step
     #completewith dq1584_run1
     >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
@@ -5316,8 +5295,16 @@ step
     >>|cRXP_WARN_Travel to Searing Gorge|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
     >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Attunement to the Core is in your quest log and complete (it needs level 55); otherwise tick this to skip it.|r
     .turnin 7848 >>Turn in Attunement to the Core (+6,600 XP)
     .target Lothos Riftwaker
+step
+    .goto 1428,84.7,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Jail Break! inside Blackrock Depths; otherwise tick this.|r
+    .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
+    .target Marshal Maxwell
 step
     .goto 1426,46.8,52.4
     >>|cRXP_WARN_Travel to Dun Morogh|r
@@ -5336,19 +5323,8 @@ step
     .target King Magni Bronzebeard
 step
     #label dq1584_s1
-    .goto 1428,84.7,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up Jail Break! inside Blackrock Depths; otherwise tick this.|r
-    .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
-    .target Marshal Maxwell
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    >>|cRXP_WARN_In Demand - Blackrock Legal Records also needs, from Blackrock Spire:|r Get {icon:272017}[|cRXP_LOOT_Nefarion's Remit|r] from |cRXP_ENEMY_General Drakkisath|r (boss); Get {icon:272018}[|cRXP_LOOT_Overseer's License|r] from |cRXP_ENEMY_Overlord Wyrmthalak|r
-    .turnin 96075 >>Turn in In Demand - Blackrock Legal Records
-    .target Pix Xizzix
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
 step
     >>|cRXP_WARN_Blackrock Depths is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
@@ -5361,19 +5337,13 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Blackmaw Hold quests (Alliance). Dungeon level 55-60.|r 10 quests for the dungeon, 4 quests that have to be done first. Known quest XP: 8,700 (10 quests have no XP on record). Needs 2 runs to finish everything.
+    >>|cRXP_WARN_Blackmaw Hold quests (Alliance). Dungeon level 55-60.|r 8 quests for the dungeon, 4 quests that have to be done first. Known quest XP: 8,700 (8 quests have no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Not in this guide:|r In Demand - Titan Relics (needs level 60, pays no XP at the level cap); Blackmaw Pouches (needs a second run for no XP on record)
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold:|r Gatekeeper Rageroar, Lorekeeper Nok, Gorn One Eye and Unele talk to you only from Neutral with Timbermaw Hold; a new character starts below it. Quests given or taken there: Report to Rageroar; Timbermaw Reinforcements; The Twin Bears; Blackmaw Counter-Offensive; Blackmaw Reclamation; A Lost Memento. The leveling guides leave a character about 2,600 points (roughly 520 more furbolg kills) short of Neutral. Their steps are side steps: below Neutral, go on without them. Sources disagree on these dungeon quests: two guides say Neutral, unverified player reports say Friendly.
     +Tick this to start
 step
-    .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; In Demand - Titan Relics needs a higher level and says so on its step
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Titan Relics cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96088 >>Accept In Demand - Titan Relics
-    .target Pix Xizzix
+    .xp 55 >>Reach level 55: the lowest level at which every quest here can be taken
 step
     .goto 1416,15.4,74.1
     >>|cRXP_WARN_Travel to Alterac Mountains|r
@@ -5450,7 +5420,7 @@ step
     >>|cRXP_WARN_Only if Gorn One Eye gave you Blackmaw Counter-Offensive (Gorn One Eye needs Neutral with Timbermaw Hold); otherwise tick this.|r
     >>Kill |cRXP_ENEMY_Prince Halanox|r
     >>|cRXP_WARN_Prince Halanox is elite: bring help|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>|cRXP_WARN_This step closes by itself when you tick the run as finished.|r
     .complete 86814,1
     .mob Prince Halanox
 step
@@ -5458,7 +5428,7 @@ step
     .goto 1447,42.3,20.1
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.|r
     >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Gatekeeper Rageroar does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>|cRXP_WARN_This step closes by itself when you tick the run as finished.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Gatekeeper Rageroar|r
     >>|cRXP_WARN_Only if Gorn One Eye gave you Blackmaw Counter-Offensive (Gorn One Eye needs Neutral with Timbermaw Hold); otherwise tick this.|r
     .turnin 86814 >>Turn in Blackmaw Counter-Offensive (+7,050 XP)
@@ -5467,7 +5437,7 @@ step
 step
     #completewith dq16554_run1
     .goto 1447,38.6,33.2
-    >>|cRXP_WARN_Run 1 of 2: Blackmaw Hold.|r Entrance: Azshara (39, 33). Everything listed below this stays on screen until it is done or you tick the run as finished
+    >>|cRXP_WARN_The run: Blackmaw Hold.|r Entrance: Azshara (39, 33). Everything listed below this stays on screen until it is done or you tick the run as finished
     +Go to the entrance of Blackmaw Hold with your group
 step
     #completewith dq16554_run1
@@ -5518,12 +5488,6 @@ step
     .complete 92344,1
 step
     #completewith dq16554_run1
-    >>|cRXP_WARN_In Demand - Titan Relics:|r Acquire Ysera's Tear from the Shade of Eranikus in the Sunken Temple, a Mark of Xavius from Varrox Bleakhoof in Blackmaw Hold, and Freya's Sigil from Nanaya in the Shaper's Terrace, and bring them to Pix Xizzix in Booty Bay.
-    >>Get {icon:272027}[|cRXP_LOOT_Mark of Xavius|r] from |cRXP_ENEMY_Varrox Bleakhoof|r
-    .complete 96088,2
-    .mob Varrox Bleakhoof
-step
-    #completewith dq16554_run1
     >>|cRXP_WARN_Blackmaw Magic:|r Recover a Blackmaw Ritual Totem from Blackmaw Hold.
     >>Get {icon:276893}[|cRXP_LOOT_Blackmaw Ritual Totem|r] from |cRXP_ENEMY_Elder Shaman Bloodmane|r
     .complete 97173,1
@@ -5531,7 +5495,7 @@ step
 step
     #completewith dq16554_run1
     >>|cRXP_WARN_Blackmaw Pouches:|r Enter Blackmaw Hold and recover 5 Blackmaw Pouches for Ekkal at the Ruins of Eldarath in Azshara.
-    >>Get {icon:273050}[|cRXP_LOOT_Blackmaw Pouch|r] |cRXP_WARN_(the other quest of this name needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Blackmaw Behemoth|r, |cRXP_ENEMY_Blackmaw Berserker|r, |cRXP_ENEMY_Blackmaw Champion|r and 29 more
+    >>Get {icon:273050}[|cRXP_LOOT_Blackmaw Pouch|r] from |cRXP_ENEMY_Blackmaw Behemoth|r, |cRXP_ENEMY_Blackmaw Berserker|r, |cRXP_ENEMY_Blackmaw Champion|r and 29 more
     .complete 97327,1
     .mob Blackmaw Behemoth
     .mob Blackmaw Berserker
@@ -5539,19 +5503,38 @@ step
 step
     #label dq16554_run1
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackmaw Hold (run 1)
+    +Tick this when you are finished inside Blackmaw Hold
+step
+    .goto 1447,42.4,42.6
+    >>|cRXP_WARN_Travel to Azshara|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 92069 >>Turn in Claws That Rend, Tusks that Gore
+    .target Ogtinc
+step
+    .goto 1447,42.0,38.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ekkal|r
+    .turnin 97327 >>Turn in Blackmaw Pouches
+    .target Ekkal
 step
     #completewith dq16554_s3
     .goto 1447,41.3,20.1
-    >>|cRXP_WARN_Travel to Azshara|r
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.|r
     >>|cRXP_WARN_Look at your Timbermaw Hold standing now: the dungeon's own quests and kills pay some. At Neutral the steps of these NPCs work.|r
     >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Lorekeeper Nok does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Lorekeeper Nok|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 92066 >>Turn in The Twin Bears
     .target Lorekeeper Nok
+step
+    #completewith dq16554_s3
+    .goto 1447,42.3,20.1
+    >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.|r
+    >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Gatekeeper Rageroar does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Gatekeeper Rageroar|r
+    .turnin 92065 >>Turn in Blackmaw Reclamation
+    .target Gatekeeper Rageroar
 step
     #completewith dq16554_s3
     .goto 1447,43.2,18.1
@@ -5563,67 +5546,15 @@ step
     .turnin 92070 >>Turn in A Lost Memento
     .target Unele
 step
-    #completewith dq16554_s3
-    .goto 1447,42.3,20.1
-    >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.|r
-    >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Gatekeeper Rageroar does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Gatekeeper Rageroar|r
-    .turnin 92065 >>Turn in Blackmaw Reclamation
-    .target Gatekeeper Rageroar
-step
     #label dq16554_s3
-    .goto 1447,42.0,38.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ekkal|r
-    .turnin 97327 >>Turn in Blackmaw Pouches
-    .accept 96246 >>Accept Blackmaw Pouches
-    .target Ekkal
-step
-    .goto 1447,42.4,42.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ogtinc|r
-    .turnin 92069 >>Turn in Claws That Rend, Tusks that Gore
-    .target Ogtinc
-step
-    #completewith dq16554_run2
-    .goto 1447,38.6,33.2
-    >>|cRXP_WARN_Run 2 of 2: Blackmaw Hold.|r Entrance: Azshara (39, 33). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Blackmaw Hold with your group
-step
-    #completewith dq16554_run2
-    >>|cRXP_WARN_Blackmaw Pouches:|r (no quest text on record)
-    >>Get {icon:273050}[|cRXP_LOOT_Blackmaw Pouch|r] |cRXP_WARN_(the other quest of this name needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Blackmaw Behemoth|r, |cRXP_ENEMY_Blackmaw Berserker|r, |cRXP_ENEMY_Blackmaw Champion|r and 29 more
-    .complete 96246,1
-    .mob Blackmaw Behemoth
-    .mob Blackmaw Berserker
-    .mob Blackmaw Champion
-step
-    #label dq16554_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackmaw Hold (run 2)
-step
-    .goto 1447,42.0,38.9
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ekkal|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 96246 >>Turn in Blackmaw Pouches
-    .target Ekkal
-step
     .goto 1457,35.4,8.4
     >>|cRXP_WARN_Travel to Darnassus|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mathrengyl Bearwalker|r
     .turnin 92344 >>Turn in Get to the Roots of It
     .target Mathrengyl Bearwalker
 step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from The Temple of Atal'Hakkar:|r Get {icon:272026}[|cRXP_LOOT_Ysera's Tear|r] from |cRXP_ENEMY_Shade of Eranikus|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from The Shaper's Terrace:|r Get {icon:272028}[|cRXP_LOOT_Freya's Sigil|r] from |cRXP_ENEMY_Nanaya|r
-    .turnin 96088 >>Turn in In Demand - Titan Relics
-    .target Pix Xizzix
-step
     .goto 1416,15.4,74.1
-    >>|cRXP_WARN_Travel to Alterac Mountains|r
+    >>|cRXP_WARN_Travel to Alterac Mountains (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Archmage Timear|r
     .turnin 97173 >>Turn in Blackmaw Magic
     .target Archmage Timear
@@ -5639,13 +5570,13 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Blackrock Spire quests (Alliance). Dungeon level 55-60.|r 25 quests for the dungeon, 29 quests that have to be done first. Known quest XP: 319,300 (1 quest has no XP on record). Needs 2 runs to finish everything.
+    >>|cRXP_WARN_Blackrock Spire quests (Alliance). Dungeon level 55-60.|r 22 quests for the dungeon, 26 quests that have to be done first, 3 follow-ups after the dungeon. Known quest XP: 299,400. Needs 2 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
-    >>|cRXP_WARN_Not in this guide:|r Hot Fiery Death (needs a profession); Fiery Plate Gauntlets (needs a profession); The Demon Forge (needs a profession); Snakestone of the Shadow Huntress (needs a profession); An Earnest Proposition (Hunter); An Earnest Proposition (Mage); An Earnest Proposition (Warlock); An Earnest Proposition (Warrior) and 30 more
+    >>|cRXP_WARN_Not in this guide:|r Hot Fiery Death (needs a profession); Fiery Plate Gauntlets (needs a profession); The Demon Forge (needs a profession); Breastplate of the Chromatic Flight (needs Upper Blackrock Spire raid materials); Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Snakestone of the Shadow Huntress (needs a profession); An Earnest Proposition (Hunter); An Earnest Proposition (Mage) and 33 more
     >>|cRXP_WARN_Left out as out of the way:|r Tinkee Steamboil (+660 XP); Mayara Brightwing (+660 XP)
     +Tick this to start
 step
-    .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; Egg Freezing, Egg Collection, Seal of Ascension and 11 more need a higher level and say so on their step
+    .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; Egg Freezing, Egg Collection, Seal of Ascension and 8 more need a higher level and say so on their step
 step
     .goto 1447,79.3,73.7
     >>|cRXP_WARN_Travel to Azshara|r
@@ -5668,25 +5599,18 @@ step
     .mob Dust Stormer
     .mob Desert Rumbler
 step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Blackrock Legal Records cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96075 >>Accept In Demand - Blackrock Legal Records
-    .target Pix Xizzix
-step
-    .goto 1428,84.8,69.1
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4764 >>Accept Doomrigger's Clasp
-    .target Mayara Brightwing
-step
     .goto 1428,85.8,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
     .accept 4182 >>Accept Dragonkin Menace
     .accept 4701 >>Accept Put Her Down
     .target Helendis Riverhorn
+step
+    .goto 1428,84.8,69.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4764 >>Accept Doomrigger's Clasp
+    .target Mayara Brightwing
 step
     .goto 1428,65.2,24.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
@@ -5839,6 +5763,7 @@ step
     .mob Bloodaxe Raider
     .mob Smolderthorn Berserker
     >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
+    >>|cRXP_WARN_Only if Seal of Ascension is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4742 >>Turn in Seal of Ascension (+8,300 XP)
 step
     #completewith dq1583_run1
@@ -5915,15 +5840,6 @@ step
     >>|cRXP_WARN_[UBRS]|r Get {icon:17322}[|cRXP_LOOT_Eye of the Emberseer|r] from |cRXP_ENEMY_Pyroguard Emberseer|r (boss)
     .complete 6821,1
     .mob Pyroguard Emberseer
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_In Demand - Blackrock Legal Records:|r Acquire Nefarian's Remit from General Drakkisath in Blackrock Spire, Overseer's License from Overlord Wyrmthalak in Blackrock Spire, and Bronzebeard Wedding Contract from Emperor Thaurissan in Blackrock Depths, and bring them to Pix Xizzix in Booty Bay.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:272017}[|cRXP_LOOT_Nefarion's Remit|r] from |cRXP_ENEMY_General Drakkisath|r (boss)
-    >>|cRXP_WARN_[LBRS]|r Get {icon:272018}[|cRXP_LOOT_Overseer's License|r] from |cRXP_ENEMY_Overlord Wyrmthalak|r
-    .complete 96075,1
-    .complete 96075,2
-    .mob General Drakkisath
-    .mob Overlord Wyrmthalak
 step
     #completewith dq1583_run1
     >>|cRXP_WARN_Inside:|r |cRXP_WARN_[UBRS]|r Click |cRXP_PICK_Drakkisath's Brand|r
@@ -6049,6 +5965,7 @@ step
 step
     .goto 1428,84.8,69.1
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    >>|cRXP_WARN_Only if Doomrigger's Clasp is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4764 >>Turn in Doomrigger's Clasp (+1,650 XP)
     .xp 57 >>|cRXP_WARN_Needs level 57:|r Delivery to Ridgewell cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 4765 >>Accept Delivery to Ridgewell
@@ -6089,6 +6006,7 @@ step
     #label dq1583_s3
     .goto 1428,65.2,24.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    >>|cRXP_WARN_Only if Egg Freezing is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
     .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Collection cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 4735 >>Accept Egg Collection
@@ -6142,6 +6060,7 @@ step
 step
     .goto 1453,76.9,47.8
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Count Remington Ridgewell|r
+    >>|cRXP_WARN_Only if Delivery to Ridgewell is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4765 >>Turn in Delivery to Ridgewell (+6,600 XP)
     .target Count Remington Ridgewell
 step
@@ -6162,14 +6081,14 @@ step
     >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yeh'kinya|r
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the The Temple of Atal'Hakkar part of this chain (the The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
     .turnin 3528 >>Turn in The God Hakkar (+7,900 XP)
     .target Yeh'kinya
 step
     .goto 1446,66.9,24.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the The Temple of Atal'Hakkar part of this chain (the The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
     .accept 5065 >>Accept The Lost Tablets of Mosh'aru
     .target Prospector Ironboot
 step
@@ -6190,12 +6109,13 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
     >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if The Matron Protectorate is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 5160 >>Turn in The Matron Protectorate (+6,600 XP)
     .turnin 6501 >>Turn in The Dragon's Eye (+6,600 XP)
     .xp 57 >>|cRXP_WARN_Needs level 57:|r Wrath of the Blue Flight cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 5161 >>Accept Wrath of the Blue Flight
+    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 5161 >>Turn in Wrath of the Blue Flight (+660 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Wrath of the Blue Flight cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 5162 >>Accept Wrath of the Blue Flight
     .accept 6502 >>Accept Drakefire Amulet
     .target Haleh
@@ -6206,10 +6126,22 @@ step
     .turnin 5047 >>Turn in Pip Quickwit, At Your Service! (+6,600 XP)
     .target Malyfous Darkhammer
 step
+    .goto 1423,63.4,7.8
+    .goto 1423,63.8,10.2,0
+    >>|cRXP_WARN_Travel to Eastern Plaguelands (Eastern Kingdoms)|r
+    >>|cRXP_WARN_The Lost Tablets of Mosh'aru:|r Bring the Third and Fourth Mosh'aru Tablets to Prospector Ironboot in Tanaris.
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    >>Get {icon:12411}[|cRXP_LOOT_Third Mosh'aru Tablet|r] from |cRXP_PICK_Third Mosh'aru Tablet|r
+    >>Get {icon:12412}[|cRXP_LOOT_Fourth Mosh'aru Tablet|r] from |cRXP_PICK_Fourth Mosh'aru Tablet|r
+    .complete 5065,1
+    .complete 5065,2
+step
     .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands (Eastern Kingdoms)|r
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
     >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
     .xp 57 >>|cRXP_WARN_Needs level 57:|r Catalogue of the Wayward cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 5164 >>Accept Catalogue of the Wayward
@@ -6218,48 +6150,14 @@ step
     .goto 1422,39.4,66.6
     >>Click |cRXP_PICK_Catalogue of the Wayward|r
     >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Catalogue of the Wayward is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Breastplate of the Chromatic Flight cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5166 >>Accept Breastplate of the Chromatic Flight
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Legplates of the Chromatic Defier cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5167 >>Accept Legplates of the Chromatic Defier
-step
-    .goto 1423,50.7,67.0
-    .goto 1423,60.7,68.0,0
-    .goto 1423,65.3,68.5,0
-    .goto 1423,20.1,60.2,0
-    .goto 1423,60.2,59.8,0
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight:|r To forge the Breastplate of the Chromatic Flight, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 10 Frayed Abomination Stitchings.
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>Get {icon:12938}[|cRXP_LOOT_Blood of Heroes|r] |cRXP_WARN_(Legplates of the Chromatic Defier needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_PICK_Blood of Heroes|r
-    .complete 5166,3
-step
-    .goto 1423,50.7,67.0
-    .goto 1423,60.7,68.0,0
-    .goto 1423,65.3,68.5,0
-    .goto 1423,20.1,60.2,0
-    .goto 1423,60.2,59.8,0
-    >>|cRXP_WARN_Legplates of the Chromatic Defier:|r To forge the Legplates of the Chromatic Defier, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 5 Skin of Shadow.
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>Get {icon:12938}[|cRXP_LOOT_Blood of Heroes|r] |cRXP_WARN_(Breastplate of the Chromatic Flight needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_PICK_Blood of Heroes|r
-    .complete 5167,3
-step
-    .goto 1423,63.4,7.8
-    .goto 1423,63.8,10.2,0
-    >>|cRXP_WARN_The Lost Tablets of Mosh'aru:|r Bring the Third and Fourth Mosh'aru Tablets to Prospector Ironboot in Tanaris.
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the The Temple of Atal'Hakkar part of this chain (the The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    >>Get {icon:12411}[|cRXP_LOOT_Third Mosh'aru Tablet|r] from |cRXP_PICK_Third Mosh'aru Tablet|r
-    >>Get {icon:12412}[|cRXP_LOOT_Fourth Mosh'aru Tablet|r] from |cRXP_PICK_Fourth Mosh'aru Tablet|r
-    .complete 5065,1
-    .complete 5065,2
 step
     .goto 1446,66.9,24.0
     >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the The Temple of Atal'Hakkar part of this chain (the The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
     .turnin 5065 >>Turn in The Lost Tablets of Mosh'aru (+7,750 XP)
     .accept 4788 >>Accept The Final Tablets
     .target Prospector Ironboot
@@ -6302,26 +6200,6 @@ step
     .mob General Drakkisath
 step
     #completewith dq1583_run2
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight:|r To forge the Breastplate of the Chromatic Flight, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 10 Frayed Abomination Stitchings.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:12871}[|cRXP_LOOT_Chromatic Carapace|r] |cRXP_WARN_(Legplates of the Chromatic Defier needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gyth|r
-    >>|cRXP_WARN_[UBRS]|r Get {icon:12607}[|cRXP_LOOT_Brilliant Chromatic Scale|r] |cRXP_WARN_(Legplates of the Chromatic Defier needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Chromatic Elite Guard|r, |cRXP_ENEMY_Chromatic Dragonspawn|r
-    .complete 5166,1
-    .complete 5166,2
-    .mob Gyth
-    .mob Chromatic Elite Guard
-    .mob Chromatic Dragonspawn
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_Legplates of the Chromatic Defier:|r To forge the Legplates of the Chromatic Defier, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 5 Skin of Shadow.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:12871}[|cRXP_LOOT_Chromatic Carapace|r] |cRXP_WARN_(Breastplate of the Chromatic Flight needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gyth|r
-    >>|cRXP_WARN_[UBRS]|r Get {icon:12607}[|cRXP_LOOT_Brilliant Chromatic Scale|r] |cRXP_WARN_(Breastplate of the Chromatic Flight needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Chromatic Elite Guard|r, |cRXP_ENEMY_Chromatic Dragonspawn|r
-    .complete 5167,1
-    .complete 5167,2
-    .mob Gyth
-    .mob Chromatic Elite Guard
-    .mob Chromatic Dragonspawn
-step
-    #completewith dq1583_run2
     >>|cRXP_WARN_Drakefire Amulet:|r You must retrieve the Blood of the Black Dragon Champion from General Drakkisath. Drakkisath can be found in his throne room behind the Halls of Ascension in Blackrock Spire.
     >>|cRXP_WARN_[UBRS]|r Get {icon:16663}[|cRXP_LOOT_Blood of the Black Dragon Champion|r] from |cRXP_ENEMY_General Drakkisath|r (boss)
     .complete 6502,1
@@ -6331,54 +6209,40 @@ step
     >>|cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
     >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
     .target Scarshield Infiltrator
+    >>|cRXP_WARN_Only if Seal of Ascension is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP)
 step
     #label dq1583_run2
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside Blackrock Spire (run 2)
 step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    >>|cRXP_WARN_In Demand - Blackrock Legal Records also needs, from Blackrock Depths:|r Get {icon:272019}[|cRXP_LOOT_Bronzebeard Wedding Contract|r] from |cRXP_ENEMY_Emperor Dagran Thaurissan|r
-    .turnin 96075 >>Turn in In Demand - Blackrock Legal Records
-    .target Pix Xizzix
-step
-    .goto 1428,84.7,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
-    .turnin 5102 >>Turn in General Drakkisath's Demise (+9,950 XP)
-    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
-    .target Marshal Maxwell
-step
     .goto 1428,65.2,24.0
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Egg Collection is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4735 >>Turn in Egg Collection (+9,950 XP)
     .target Tinkee Steamboil
 step
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight also needs, from Stratholme:|r Get {icon:12735}[|cRXP_LOOT_Frayed Abomination Stitching|r] from |cRXP_ENEMY_Ramstein the Gorger|r, |cRXP_ENEMY_Patchwork Horror|r, |cRXP_ENEMY_Venom Belcher|r and 1 more
-    .turnin 5166 >>Turn in Breastplate of the Chromatic Flight (+9,950 XP)
-    >>|cRXP_WARN_Legplates of the Chromatic Defier also needs, from Scholomance:|r Get {icon:12753}[|cRXP_LOOT_Skin of Shadow|r] from |cRXP_ENEMY_Risen Bonewarder|r, |cRXP_ENEMY_Risen Construct|r, |cRXP_ENEMY_Lady Illucia Barov|r and 4 more
-    .turnin 5167 >>Turn in Legplates of the Chromatic Defier (+9,950 XP)
-    .target Jeziba
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
+    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
+    .turnin 5102 >>Turn in General Drakkisath's Demise (+9,950 XP)
+    .target Marshal Maxwell
 step
     .goto 1446,66.9,24.0
     >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did the The Temple of Atal'Hakkar part of this chain (the The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
     .turnin 4788 >>Turn in The Final Tablets (+7,750 XP)
     .target Prospector Ironboot
 step
     .goto 1447,79.3,73.7
     >>|cRXP_WARN_Travel to Azshara|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    >>|cRXP_WARN_Only if Eye of the Emberseer is in your quest log and complete (it needs level 56); otherwise tick this to skip it.|r
     .turnin 6821 >>Turn in Eye of the Emberseer (+8,300 XP)
     .target Duke Hydraxis
 step
@@ -6400,25 +6264,18 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Dire Maul quests (Alliance). Dungeon level 56-60.|r 10 quests for the dungeon, 1 quest that has to be done first. Known quest XP: 70,610 (1 quest has no XP on record).
+    >>|cRXP_WARN_Dire Maul quests (Alliance). Dungeon level 56-60.|r 9 quests for the dungeon, 1 quest that has to be done first. Known quest XP: 70,610.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Rogue: Garona: A Study on Stealth and Treachery (+6,600 XP); Warrior: Codex of Defense (+6,600 XP); Mage: The Arcanist's Cookbook (+6,600 XP); Paladin: The Light and How To Swing It (+6,600 XP); Warlock: Harnessing Shadows (+6,600 XP); Hunter: The Greatest Race of Hunters (+6,600 XP); Priest: Holy Bologna: What the Light Won't Tell You (+6,600 XP); Shaman: Frost Shock and You (+6,600 XP); Druid: The Emerald Dream... (+6,600 XP)
     >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r] (The Gordok Ogre Suit); 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r] (The Gordok Ogre Suit); 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r] (The Gordok Ogre Suit)
-    >>|cRXP_WARN_Not in this guide:|r Arcane Refreshment (Mage); Nostro's Compendium (Warrior/Paladin); The Forging of Quel'Serrar (Warrior/Paladin); The Forging of Quel'Serrar (Warrior/Paladin); The Prison's Bindings (Warlock); Dreadsteed of Xoroth (Warlock); Ancient Equine Spirit (Paladin); Judgment and Redemption (Paladin) and 12 more
+    >>|cRXP_WARN_Not in this guide:|r Arcane Refreshment (needs level 60, pays no XP at the level cap); Nostro's Compendium (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Prison's Bindings (needs level 60, pays no XP at the level cap); Dreadsteed of Xoroth (needs level 60, pays no XP at the level cap); Ancient Equine Spirit (needs level 60, pays no XP at the level cap); Blessed Arcanite Barding (needs level 60, pays no XP at the level cap) and 14 more
     >>|cRXP_WARN_Left out as out of the way:|r Feathermoon Stronghold (+1,500 XP)
     +Tick this to start
 step
-    .xp 56 >>Reach level 56: the dungeon's level. Its quests can be taken from 56; Free Knot!, In Demand - Ancient Elven Curiosities need a higher level and say so on their step
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Ancient Elven Curiosities cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96076 >>Accept In Demand - Ancient Elven Curiosities
-    .target Pix Xizzix
+    .xp 56 >>Reach level 56: the dungeon's level. Its quests can be taken from 56; Free Knot! needs a higher level and says so on its step
 step
     .goto 1450,51.7,45.1
-    >>|cRXP_WARN_Travel to Moonglade (Kalimdor)|r
+    >>|cRXP_WARN_Travel to Moonglade|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Rabine Saturna|r
     .accept 5527 >>Accept A Reliquary of Purity
     .target Rabine Saturna
@@ -6485,6 +6342,7 @@ step
     .mob Guard Mol'dar
     .mob Guard Fengus
     >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Knot Thimblejack|r
+    >>|cRXP_WARN_Only if Free Knot! is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 5525 >>Turn in Free Knot! (+6,600 XP)
 step
     #completewith dq2557_run1
@@ -6493,10 +6351,11 @@ step
     .target Shen'dralar Ancient
     >>|cRXP_WARN_The Madness Within:|r You must destroy the guardians surrounding the 5 Pylons that power the Prison of Immol'thar. Once the Pylons have powered down, the force field surrounding Immol'thar will have dissipated. Enter the Prison of Immol'thar and eradicate the foul demon that stands at its heart. Finally, confront Prince...
     >>|cRXP_WARN_[West]|r Kill |cRXP_ENEMY_Immol'thar|r
-    >>|cRXP_WARN_[West]|r Speak with |cRXP_FRIENDLY_Prince Tortheldrin|r
+    >>|cRXP_WARN_[West]|r Kill |cRXP_ENEMY_Prince Tortheldrin|r
     .complete 7461,1
     .complete 7461,2
     .mob Immol'thar
+    .mob Prince Tortheldrin
     >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Shen'dralar Ancient|r
     .turnin 7461 >>Turn in The Madness Within (+9,950 XP)
 step << Rogue
@@ -6594,7 +6453,7 @@ step
 step
     #completewith dq2557_run1
     >>|cRXP_WARN_Shards of the Felvine:|r Find the Felvine in Dire Maul and acquire a shard from it. Chances are you'll only be able to procure one with the demise of Alzzin the Wildshaper. Use the Reliquary of Purity to securely seal the shard inside, and return it to Rabine Saturna in Nighthaven, Moonglade.
-    >>Get {icon:18540}[|cRXP_LOOT_Sealed Reliquary of Purity|r] |cRXP_WARN_(the database does not say where it comes from)|r
+    >>Get {icon:18540}[|cRXP_LOOT_Sealed Reliquary of Purity|r]: |cRXP_WARN_loot a Felvine Shard after Alzzin the Wildshaper dies (Dire Maul East) and use the Reliquary of Purity on it (quest text)|r
     .complete 5526,1
 step
     #completewith dq2557_run1
@@ -6613,18 +6472,6 @@ step
     >>|cRXP_WARN_[East]|r Get {icon:18426}[|cRXP_LOOT_Lethtendris's Web|r] from |cRXP_ENEMY_Lethtendris|r
     .complete 7488,1
     .mob Lethtendris
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_In Demand - Ancient Elven Curiosities:|r Travel to Dire Maul to acquire a Felvine Seed from Alzzin the Wildshaper, an Ancient Memento from Prince Tortheldrin, and an Earthstone Diamond Pinky Ring from King Gordok, and bring them to Pix Xizzix in Booty Bay.
-    >>|cRXP_WARN_[East]|r Get {icon:272020}[|cRXP_LOOT_Felvine Seed|r] from |cRXP_ENEMY_Alzzin the Wildshaper|r
-    >>|cRXP_WARN_[North]|r Get {icon:272022}[|cRXP_LOOT_Earthstone Diamond Pinky Ring|r] from |cRXP_ENEMY_King Gordok|r
-    >>|cRXP_WARN_[West]|r Get {icon:272021}[|cRXP_LOOT_Ancient Memento|r] from |cRXP_ENEMY_Prince Tortheldrin|r
-    .complete 96076,1
-    .complete 96076,2
-    .complete 96076,3
-    .mob Alzzin the Wildshaper
-    .mob King Gordok
-    .mob Prince Tortheldrin
 step
     #completewith dq2557_run1
     >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Shen'dralar Ancient|r
@@ -6660,12 +6507,6 @@ step
     .turnin 5526 >>Turn in Shards of the Felvine (+8,300 XP)
     .target Rabine Saturna
 step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .turnin 96076 >>Turn in In Demand - Ancient Elven Curiosities
-    .target Pix Xizzix
-step
     >>|cRXP_WARN_Dire Maul is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
 ]]))
@@ -6677,21 +6518,14 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Scholomance quests (Alliance). Dungeon level 58-60.|r 9 quests for the dungeon, 20 quests that have to be done first, 5 follow-ups after the dungeon. Known quest XP: 195,130. Needs 2 runs to finish everything.
+    >>|cRXP_WARN_Scholomance quests (Alliance). Dungeon level 58-60.|r 8 quests for the dungeon, 16 quests that have to be done first, 5 follow-ups after the dungeon. Known quest XP: 170,660. Needs 2 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Shaman: The Darkreaver Menace
-    >>|cRXP_WARN_Not in this guide:|r Imp Delivery (Warlock); Judgment and Redemption (Paladin); An Earnest Proposition (Druid); An Earnest Proposition (Paladin); Just Compensation (Druid); Just Compensation (Mage); Just Compensation (Warlock); The Instigator's Enchantment (Dungeon Set 2 chain (needs your class's dungeon set)) and 17 more
+    >>|cRXP_WARN_Not in this guide:|r Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Imp Delivery (needs level 60, pays no XP at the level cap); Judgment and Redemption (needs level 60, pays no XP at the level cap); An Earnest Proposition (Druid); An Earnest Proposition (Paladin); Just Compensation (Druid); Just Compensation (Mage); Just Compensation (Warlock) and 18 more
     >>|cRXP_WARN_Left out as out of the way:|r A Call to Arms: The Plaguelands! (+470 XP); A Call to Arms: The Plaguelands! (+470 XP); A Call to Arms: The Plaguelands! (+470 XP)
     +Tick this to start
 step
     .xp 57 >>Reach level 57: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
-step << Shaman
-    .goto 1455,47.1,13.8
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eldrun Stormbreaker|r
-    .xp 58 >>|cRXP_WARN_Needs level 58:|r The Darkreaver Menace cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 97169 >>Accept The Darkreaver Menace
-    .target Eldrun Stormbreaker
 step
     .goto 1423,71.7,49.9
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
@@ -6740,10 +6574,10 @@ step
     .goto 1422,44.3,63.2,0
     .goto 1422,46.6,71.0,0
     >>|cRXP_WARN_All Along the Watchtowers:|r Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it. Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in Chillwind Camp, Western Plaguelands.
-    >>Speak with |cRXP_FRIENDLY_Andorhal Tower One|r
-    >>Speak with |cRXP_FRIENDLY_Andorhal Tower Two|r
-    >>Speak with |cRXP_FRIENDLY_Andorhal Tower Three|r
-    >>Speak with |cRXP_FRIENDLY_Andorhal Tower Four|r
+    >>Mark |cRXP_PICK_Andorhal Tower One|r: stand in its doorway with the Beacon Torch
+    >>Mark |cRXP_PICK_Andorhal Tower Two|r: stand in its doorway with the Beacon Torch
+    >>Mark |cRXP_PICK_Andorhal Tower Three|r: stand in its doorway with the Beacon Torch
+    >>Mark |cRXP_PICK_Andorhal Tower Four|r: stand in its doorway with the Beacon Torch
     .complete 5097,1
     .complete 5097,2
     .complete 5097,3
@@ -6776,13 +6610,22 @@ step
     .goto 1422,42.7,83.8
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Alchemist Arbington|r
     .turnin 5537 >>Turn in Skeletal Fragments (+4,500 XP)
+    >>|cRXP_WARN_Krinkle Goodsteel charges 15 gold for the mold (quest text).|r
     .accept 5538 >>Accept Mold Rhymes With...
     .target Alchemist Arbington
+step << Shaman
+    .goto 1455,47.1,13.8
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eldrun Stormbreaker|r
+    .xp 58 >>|cRXP_WARN_Needs level 58:|r The Darkreaver Menace cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 97169 >>Accept The Darkreaver Menace
+    .target Eldrun Stormbreaker
 step
     .goto 1446,51.5,28.8
     >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Krinkle Goodsteel|r
     .turnin 5538 >>Turn in Mold Rhymes With... (+600 XP)
+    >>|cRXP_WARN_Bring 2 Thorium Bars (quest text).|r
     .accept 5801 >>Accept Fire Plume Forged
     .target Krinkle Goodsteel
 step
@@ -6801,6 +6644,7 @@ step
 step
     .goto 1422,45.3,69.2
     >>|cRXP_WARN_Araj's Scarab:|r Destroy Araj the Summoner and bring Araj's Scarab to Alchemist Arbington at Chillwind Point, Western Plaguelands.
+    >>|cRXP_WARN_Araj the Summoner (Andorhal) is elite: bring help.|r
     >>Get {icon:14610}[|cRXP_LOOT_Araj's Scarab|r] from |cRXP_PICK_Araj's Phylactery|r
     .complete 5803,1
 step
@@ -6988,7 +6832,6 @@ step
     .target Tinkee Steamboil
 step
     >>|cRXP_WARN_Not here: this part is done inside Blackrock Spire.|r Use the guide for Blackrock Spire, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    .accept 5160 >>Accept The Matron Protectorate (inside Blackrock Spire, from Awbee)
     >>Inside Blackrock Spire: Use |cRXP_PICK_Rookery Egg|r
     .complete 4734,1
 step
@@ -7012,19 +6855,9 @@ step
     .accept 5522 >>Accept Leonid Barthalomew
     .target Tinkee Steamboil
 step
-    .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5160 >>Turn in The Matron Protectorate (+6,600 XP)
-    .accept 5161 >>Accept Wrath of the Blue Flight
-    .turnin 5161 >>Turn in Wrath of the Blue Flight (+660 XP)
-    .accept 5162 >>Accept Wrath of the Blue Flight
-    .target Haleh
-step
     #completewith dq2057_s2
     .goto 1420,83.1,71.6
-    >>|cRXP_WARN_Travel to Tirisfal Glades (Eastern Kingdoms)|r
+    >>|cRXP_WARN_Travel to Tirisfal Glades|r
     >>|cRXP_WARN_The Last Barov:|r Travel to the Bulwark - Horde territory - and assassinate Alexi Barov. Take his head and return to Weldon Barov. Be warned, Alexi will probably be well protected by Horde filth.
     >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway.|r
     >>Get {icon:13470}[|cRXP_LOOT_Head of Alexi Barov|r] from |cRXP_ENEMY_Alexi Barov|r
@@ -7033,29 +6866,15 @@ step
     .complete 5344,1
     .mob Alexi Barov
 step
-    #label dq2057_s2
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
-    .accept 5164 >>Accept Catalogue of the Wayward
-    .target Jeziba
-step
-    .goto 1422,39.4,66.6
-    >>Click |cRXP_PICK_Catalogue of the Wayward|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
-    .accept 5167 >>Accept Legplates of the Chromatic Defier
-step
-    #completewith dq2057_s3
+    #completewith dq2057_s2
     .goto 1422,43.5,83.7
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
     >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway. This step closes by itself when you do the next one.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Weldon Barov|r
     .turnin 5344 >>Turn in The Last Barov (+8,300 XP)
     .target Weldon Barov
 step
-    #label dq2057_s3
+    #label dq2057_s2
     .goto 1423,71.9,48.3
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
@@ -7073,16 +6892,6 @@ step
     .turnin 5531 >>Turn in Betina Bigglezink (+1,650 XP)
     .accept 4771 >>Accept Dawn's Gambit
     .target Betina Bigglezink
-step
-    .goto 1423,50.7,67.0
-    .goto 1423,60.7,68.0,0
-    .goto 1423,65.3,68.5,0
-    .goto 1423,20.1,60.2,0
-    .goto 1423,60.2,59.8,0
-    >>|cRXP_WARN_Legplates of the Chromatic Defier:|r To forge the Legplates of the Chromatic Defier, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 5 Skin of Shadow.
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    >>Get {icon:12938}[|cRXP_LOOT_Blood of Heroes|r] from |cRXP_PICK_Blood of Heroes|r
-    .complete 5167,3
 step
     .goto 1422,70.6,74.1
     >>|cRXP_WARN_Travel to Western Plaguelands|r
@@ -7116,37 +6925,22 @@ step
     .complete 4771,2
     .mob Vectus
 step
-    #completewith dq2057_run2
-    >>|cRXP_WARN_Legplates of the Chromatic Defier:|r To forge the Legplates of the Chromatic Defier, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 5 Skin of Shadow.
-    >>Get {icon:12753}[|cRXP_LOOT_Skin of Shadow|r] from |cRXP_ENEMY_Risen Bonewarder|r, |cRXP_ENEMY_Risen Construct|r, |cRXP_ENEMY_Lady Illucia Barov|r and 4 more
-    .complete 5167,4
-    .mob Risen Bonewarder
-    .mob Risen Construct
-    .mob Lady Illucia Barov
-step
     #label dq2057_run2
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside Scholomance (run 2)
-step
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    >>|cRXP_WARN_Legplates of the Chromatic Defier also needs, from Blackrock Spire:|r Get {icon:12871}[|cRXP_LOOT_Chromatic Carapace|r] from |cRXP_ENEMY_Gyth|r; Get {icon:12607}[|cRXP_LOOT_Brilliant Chromatic Scale|r] from |cRXP_ENEMY_Chromatic Elite Guard|r, |cRXP_ENEMY_Chromatic Dragonspawn|r
-    .turnin 5167 >>Turn in Legplates of the Chromatic Defier (+9,950 XP)
-    .target Jeziba
 step
     .goto 1423,71.7,49.9
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
     >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4771 >>Turn in Dawn's Gambit (+9,950 XP)
     .target Betina Bigglezink
 step << Shaman
     .goto 1455,47.1,13.8
     >>|cRXP_WARN_Travel to Ironforge|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eldrun Stormbreaker|r
+    >>|cRXP_WARN_Only if The Darkreaver Menace is in your quest log and complete (it needs level 58); otherwise tick this to skip it.|r
     .turnin 97169 >>Turn in The Darkreaver Menace
     .target Eldrun Stormbreaker
 step
@@ -7161,9 +6955,9 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_Stratholme quests (Alliance). Dungeon level 58-60.|r 13 quests for the dungeon, 18 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 198,200 (1 quest has no XP on record). Needs 3 runs to finish everything.
+    >>|cRXP_WARN_Stratholme quests (Alliance). Dungeon level 58-60.|r 12 quests for the dungeon, 14 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 173,730 (1 quest has no XP on record). Needs 3 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
-    >>|cRXP_WARN_Not in this guide:|r Sweet Serenity (needs a profession); Corruption (needs a profession); Collection of Goods (Paladin); An Earnest Proposition (Druid); An Earnest Proposition (Hunter); An Earnest Proposition (Paladin); An Earnest Proposition (Priest); Just Compensation (Druid) and 22 more
+    >>|cRXP_WARN_Not in this guide:|r Breastplate of the Chromatic Flight (needs Upper Blackrock Spire raid materials); Sweet Serenity (needs a profession); Corruption (needs a profession); Collection of Goods (needs level 60, pays no XP at the level cap); An Earnest Proposition (Druid); An Earnest Proposition (Hunter); An Earnest Proposition (Paladin); An Earnest Proposition (Priest) and 23 more
     +Tick this to start
 step
     .xp 57 >>Reach level 57: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
@@ -7431,9 +7225,6 @@ step
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside Stratholme (run 2)
 step
-    >>|cRXP_WARN_Not here: this part is done inside Blackrock Spire.|r Use the guide for Blackrock Spire, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    .accept 5160 >>Accept The Matron Protectorate (inside Blackrock Spire, from Awbee)
-step
     >>|cRXP_WARN_Not here: this part is done inside Scholomance.|r Use the guide for Scholomance, then come back. Tick the lines to go on without it; what depends on them cannot be done
     >>Inside Scholomance: Kill |cRXP_ENEMY_Doctor Theolen Krastinov|r
     >>Inside Scholomance: Use |cRXP_PICK_Remains of Eva Sarkhoff Burned|r
@@ -7489,49 +7280,16 @@ step
     >>Get {icon:13585}[|cRXP_LOOT_Keepsake of Remembrance|r] from |cRXP_PICK_Keepsake of Remembrance|r
     .complete 5461,1
 step
-    .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5160 >>Turn in The Matron Protectorate (+6,600 XP)
-    .accept 5161 >>Accept Wrath of the Blue Flight
-    .turnin 5161 >>Turn in Wrath of the Blue Flight (+660 XP)
-    .accept 5162 >>Accept Wrath of the Blue Flight
-    .target Haleh
-step
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
-    .accept 5164 >>Accept Catalogue of the Wayward
-    .target Jeziba
-step
-    .goto 1422,39.4,66.6
-    >>Click |cRXP_PICK_Catalogue of the Wayward|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
-    .accept 5166 >>Accept Breastplate of the Chromatic Flight
-step
     .goto 1422,70.6,74.1
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Marduke|r
     >>|cRXP_WARN_Only if you did the Scholomance part of this chain (the Scholomance guide); otherwise tick this.|r
     .turnin 5461 >>Turn in The Human, Ras Frostwhisper (+6,600 XP)
     .accept 5462 >>Accept The Dying, Ras Frostwhisper
     .target Magistrate Marduke
 step
-    .goto 1423,50.7,67.0
-    .goto 1423,60.7,68.0,0
-    .goto 1423,65.3,68.5,0
-    .goto 1423,20.1,60.2,0
-    .goto 1423,60.2,59.8,0
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight:|r To forge the Breastplate of the Chromatic Flight, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 10 Frayed Abomination Stitchings.
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    >>Get {icon:12938}[|cRXP_LOOT_Blood of Heroes|r] from |cRXP_PICK_Blood of Heroes|r
-    .complete 5166,3
-step
     .goto 1423,71.6,50.1
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Nicholas Zverenhoff|r
     >>|cRXP_WARN_Only if you picked up The Truth Comes Crashing Down inside Stratholme; otherwise tick this.|r
     .turnin 5262 >>Turn in The Truth Comes Crashing Down (+8,300 XP)
@@ -7555,14 +7313,6 @@ step
     .goto 1423,41.5,17.7,0
     >>|cRXP_WARN_Run 3 of 3: Stratholme.|r Entrance: Eastern Plaguelands (27, 10) and Eastern Plaguelands (41, 18). Everything listed below this stays on screen until it is done or you tick the run as finished
     +Go to the entrance of Stratholme with your group
-step
-    #completewith dq2017_run3
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight:|r To forge the Breastplate of the Chromatic Flight, you will be required to bring the following items to Jeziba the 'Sculptor': 1 Chromatic Carapace. 10 Brilliant Chromatic Scales. 10 Blood of Heroes. 10 Frayed Abomination Stitchings.
-    >>Get {icon:12735}[|cRXP_LOOT_Frayed Abomination Stitching|r] from |cRXP_ENEMY_Ramstein the Gorger|r, |cRXP_ENEMY_Patchwork Horror|r, |cRXP_ENEMY_Venom Belcher|r and 1 more
-    .complete 5166,4
-    .mob Ramstein the Gorger
-    .mob Patchwork Horror
-    .mob Venom Belcher
 step
     #completewith dq2017_run3
     >>|cRXP_WARN_Above and Beyond:|r Venture to Stratholme and destroy Baron Rivendare. Take his head and return to Duke Nicholas Zverenhoff.
@@ -7604,14 +7354,6 @@ step
     .turnin 5464 >>Turn in Menethil's Gift (+8,300 XP)
     .target Leonid Barthalomew the Revered
 step
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
-    >>|cRXP_WARN_Breastplate of the Chromatic Flight also needs, from Blackrock Spire:|r Get {icon:12871}[|cRXP_LOOT_Chromatic Carapace|r] from |cRXP_ENEMY_Gyth|r; Get {icon:12607}[|cRXP_LOOT_Brilliant Chromatic Scale|r] from |cRXP_ENEMY_Chromatic Elite Guard|r, |cRXP_ENEMY_Chromatic Dragonspawn|r
-    .turnin 5166 >>Turn in Breastplate of the Chromatic Flight (+9,950 XP)
-    .target Jeziba
-step
     >>|cRXP_WARN_Stratholme is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
 ]]))
@@ -7623,11 +7365,12 @@ RXPGuides.RegisterGuide(WithIcons([[
 #subgroup Dungeons 50-60
 
 step
-    >>|cRXP_WARN_The Shaper's Terrace quests (Alliance). Dungeon level 58-60.|r 4 quests for the dungeon. No XP on record for these quests.
+    >>|cRXP_WARN_The Shaper's Terrace quests (Alliance). Dungeon level 58-60.|r 3 quests for the dungeon. No XP on record for these quests.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Not in this guide:|r In Demand - Titan Relics (needs level 60, pays no XP at the level cap)
     +Tick this to start
 step
-    .xp 58 >>Reach level 58: the dungeon's level. Its quests can be taken from 55; In Demand - Titan Relics needs a higher level and says so on its step
+    .xp 55 >>Reach level 55: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
 step
     .goto 1455,71.5,15.7
     >>|cRXP_WARN_Travel to Ironforge|r
@@ -7635,13 +7378,6 @@ step
     .accept 95924 >>Accept Panic at the Digsite
     .accept 95925 >>Accept Mapping the Way Forward
     .target Curator Thorius
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    .xp 60 >>|cRXP_WARN_Needs level 60:|r In Demand - Titan Relics cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 96088 >>Accept In Demand - Titan Relics
-    .target Pix Xizzix
 step
     #completewith dq16667_run1
     .goto 1449,48.0,6.0
@@ -7675,12 +7411,6 @@ step
     >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
     .complete 95925,1
 step
-    #completewith dq16667_run1
-    >>|cRXP_WARN_In Demand - Titan Relics:|r Acquire Ysera's Tear from the Shade of Eranikus in the Sunken Temple, a Mark of Xavius from Varrox Bleakhoof in Blackmaw Hold, and Freya's Sigil from Nanaya in the Shaper's Terrace, and bring them to Pix Xizzix in Booty Bay.
-    >>Get {icon:272028}[|cRXP_LOOT_Freya's Sigil|r] from |cRXP_ENEMY_Nanaya|r
-    .complete 96088,3
-    .mob Nanaya
-step
     #label dq16667_run1
     >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
     +Tick this when you are finished inside The Shaper's Terrace
@@ -7694,14 +7424,6 @@ step
     .turnin 95924 >>Turn in Panic at the Digsite
     .turnin 95925 >>Turn in Mapping the Way Forward
     .target Curator Thorius
-step
-    .goto 1434,28.5,75.9
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pix Xizzix|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from The Temple of Atal'Hakkar:|r Get {icon:272026}[|cRXP_LOOT_Ysera's Tear|r] from |cRXP_ENEMY_Shade of Eranikus|r
-    >>|cRXP_WARN_In Demand - Titan Relics also needs, from Blackmaw Hold:|r Get {icon:272027}[|cRXP_LOOT_Mark of Xavius|r] from |cRXP_ENEMY_Varrox Bleakhoof|r
-    .turnin 96088 >>Turn in In Demand - Titan Relics
-    .target Pix Xizzix
 step
     >>|cRXP_WARN_The Shaper's Terrace is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
