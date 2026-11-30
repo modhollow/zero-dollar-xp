@@ -1,5 +1,5 @@
 Zero Dollar XP: free leveling and dungeon guides for WoW Forever (Alliance)
-===================================================
+===========================================================================
 
 What this is
 ------------
@@ -37,7 +37,8 @@ Install (1 minute)
 4. Start the game. The guides are under "Zero Dollar XP Zone Guides (A)" (Eastern Kingdoms and Kalimdor) and
    "Zero Dollar XP Dungeon Quests (A)" in the guide list. Start with your starting zone; each guide loads the next.
 
-To remove everything again: double-click Uninstall.bat (puts your original files back).
+To remove everything again: double-click Uninstall.bat (it takes the guides out of RXPGuides again).
+To see what Install.bat would change without changing anything, run it from a command prompt as:  Install.bat -WhatIf
 
 Install by hand (Mac, or if Install.bat does not work)
 ------------------------------------------------------
@@ -88,4 +89,6 @@ Free and open source. Source code and issue tracker: https://github.com/modhollo
   CustomZoneGuides.lua, CustomDungeonGuides.lua and the installer: GPLv3.
   AdaptiveQuests.lua: CC BY-NC-SA 4.0 (it is a module for RXPGuides, which uses that licence).
 Quest data from QuestieDB by the Questie team (GPLv3). RXPGuides is made by RestedXP.
+Licence texts: LICENSE.txt (GPLv3) and LICENSE-AdaptiveQuests.txt (CC BY-NC-SA 4.0,
+https://creativecommons.org/licenses/by-nc-sa/4.0/).
 Independent project, not made or endorsed by RestedXP or the Questie team.
