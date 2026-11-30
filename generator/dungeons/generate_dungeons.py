@@ -1639,8 +1639,17 @@ def main():
     header = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dungeon_header.lua"), encoding="utf-8").read()
     names = "{" + ", ".join('["%s"] = "%d-%d %s"' % (i["name"], i["band"][0], i["band"][1], i["name"]) for i, h, w in guides) + "}"
     header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP).replace("@NAMES@", names)
+    # what the game checks before it offers each quest, for AdaptiveQuests.lua (the zone guides write the same table,
+    # with the zone generator's plan_pre.py; without that file the dungeon file is written without the table)
+    pre_lua = ""
+    zones_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "zones")
+    if os.path.exists(os.path.join(zones_dir, "plan_pre.py")):
+        sys.path.insert(0, zones_dir)
+        import plan_pre
+        pre_lua, _ = plan_pre.block(body, D.Q, D.N, D.O, lambda a: D.AREA_NAME.get(a) or "")
+        pre_lua += "\n"
     with open(os.path.join(OUT, "CustomDungeonGuides.lua"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(header + "\n" + text)
+        f.write(header + "\n" + pre_lua + text)
     json.dump([dict(id=i["id"], name=i["name"], band=i["band"], level0=i["level0"], core=i["core"], quests=i["quests"],
                     crumbs={str(k): v for k, v in i["crumbs"].items()}, runs=i["runs"], steps=w.steps,
                     blocked=i["blocked"], rejected=i["rejected"], skipped=i["skipped"],
