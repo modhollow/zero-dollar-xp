@@ -4121,7 +4121,7 @@ def emit_part(z, P, k, suggestions):
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}:|r {ARRIVE[z['name'] + ' part ' + str(k)]}")
         elif k == 1 and gi == _first_any and ARRIVE.get(z["name"]):
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}:|r {ARRIVE[z['name']]}")
-        elif k == 1 and gi == _first_any and ARRIVE:
+        elif k == 1 and gi == _first_any and ARRIVE and P["arrive"] > 1:
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}: the guide has no travel note for this zone. The first stop is the point marked on this step.|r")
         blind = s["kind"] == "O" and s["o"]["kind"] == "blind"
         pins = pins_for(grp, prev_p) if s["kind"] == "O" and not blind else None
