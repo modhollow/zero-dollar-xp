@@ -3431,7 +3431,7 @@ def step_notes(v, t, kind, noted):
                 nos_ = [x.get("item") or x.get("label") for x in v["objs"] if x.get("unknown_src") and (x.get("item") or x.get("label"))]
                 out.append(f"    >>|cRXP_WARN_{v['name']}: the data " + ("has no source for " + join_and(nos_) if nos_ else
                                                                         "does not list what this quest asks for" if o.get("noobj") else "does not say where its objective is found") +
-                           f". Quest text:|r {clip(o.get('text', ''), 300)}")
+                           (f". Quest text:|r {clip(o.get('text', ''), 300)}" if o.get("text") else ".|r"))
         elif v.get("escort") and v["objs"]:
             out.append(f"    >>|cRXP_WARN_{v['name']} is an escort and starts the moment you accept: finish everything else here first.|r " + ESCORT_FAIL)
         txt_ = clean(" ".join(x for x in (v["q"].get("8") or []) if x))
@@ -3992,7 +3992,7 @@ def emit_part(z, P, k, suggestions):
             # never hold the guide up for good: with a place it is a step the player ticks off himself; without one it
             # is a side step that stays up until the hand-in.
             v0, o = quests[s["q"]], s["o"]
-            if o.get("noobj"): pending_text[s["q"]] = o["text"]
+            if o.get("noobj") and o["text"]: pending_text[s["q"]] = o["text"]
             gate_ = [f"    .isOnQuest {s['q']}"]
             if o.get("located"):
                 pins = pins_for(grp, prev_p)
@@ -4027,8 +4027,8 @@ def emit_part(z, P, k, suggestions):
                          "the data does not say where or how this is done" if o.get("noobj") else
                          "the data does not place " + join_and([x.get("item") or x.get("label") or "one objective" for x in mine_]) + f" anywhere in {z['name']}")
                 L += ["step"] + gate_ + ["    #completewith " + labels[gT],
-                      f"    >>|cRXP_WARN_{v0['name']}: {what_}, so there is no pin. Quest text:|r",
-                      "    >>" + clip(o["text"], 400),
+                      f"    >>|cRXP_WARN_{v0['name']}: {what_}, so there is no pin." + (" Quest text:|r" if o["text"] else "|r")] + \
+                     (["    >>" + clip(o["text"], 400)] if o["text"] else []) + [
                       f"    >>|cRXP_WARN_The hand-in ({v0['ends'][0].name if v0['ends'] else 'not in this zone'}) is shown on later stops there, but only "
                       "once the game marks the quest complete. A quest with nothing to count is never marked: then hand it in yourself.|r"]
                 L += step_notes(v0, s, "O", noted) + [f"    .complete {s['q']},{x['idx']}" for x in mine_]
@@ -4083,11 +4083,12 @@ def emit_part(z, P, k, suggestions):
             # The planned hand-in of work the guide cannot see is the last stop at its NPC: do not let it slip by unseen.
             # One step asks (and says how many quests hang on it); it is skipped when the quest is already complete.
             deps_ = [w for w in sorted(quests) if s["q"] in (quests[w]["q"].get("13") or []) + [abs(g_) for g_ in (quests[w]["q"].get("12") or [])]]
-            txt_ = next((o_["text"] for o_ in v0["objs"] if o_.get("text")), "")
+            # the objective's text, else the quest's own (an item that drops by chance has no objective text)
+            txt_ = next((o_["text"] for o_ in v0["objs"] if o_.get("text")), "") or clean(" ".join(x for x in (v0["q"].get("8") or []) if x))
             more_ = (f", and {len(deps_)} quest{'s' if len(deps_) != 1 else ''} of this guide open{'' if len(deps_) != 1 else 's'} only after it" if deps_ else "")
             L += ["step", f"    .isOnQuest {s['q']}", f"    .isQuestNotComplete {s['q']}", f"    .goto {AREA2MAP[s['p'][2]]},{s['p'][0]:.1f},{s['p'][1]:.1f}",
                   f"    >>|cRXP_WARN_{v0['name']} is not marked complete{more_}. The guide hands it in at this stop and cannot follow "
-                  f"the quest's progress. Quest text:|r {clip(txt_, 300)}",
+                  "the quest's progress." + (f" Quest text:|r {clip(txt_, 300)}" if txt_ else "|r"),
                   "    +|cRXP_WARN_Tick this box when your quest log shows it complete, or to go on without it.|r"]
         L.append("step" + (f" << {v0['who']}" if v0 and v0.get("who") else ""))      # race and class filter
         if v0 and v0.get("elite_opt"):
