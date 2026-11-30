@@ -23,6 +23,7 @@ export PYTHONHASHSEED=0 RXP_DIR="$RXP"
 unset BATCH OPTIMIZE SERVICES DROP_FRAC DROP_LOW HUB_YD CZG_EXCLUDE CZG_ONLY CZG_PLAN CZG_CONFIG CZG_TRAVEL_SAME CZG_TRAVEL_SEA CZG_GRIND_EFF CZG_BEAM CZG_TABLE CZG_INDEX CZG_OTHER_INDEX CZG_DEBUG CZG_ONE_VISIT CZG_TIE CZG_PLAN_ONLY CZG_MIN_GAIN CZG_MAX_GAP CZG_QUEST_ABOVE CZG_GRIND_WEIGHT CZG_LOCAL
 export CZG_CACHE="${CZG_CACHE-}"
 LOCK="$HERE/inputs.lock"
+unset CZG_ROUTE_TRIES          # the final builds' route searches (generate.py) are part of the output as well
 if [ -f "$LOCK" ]; then
     python3 "$HERE/inputs_lock.py" check "$LOCK" "$DB" "$QDB" "$QST" "$RXP" || echo "warning: the inputs differ from the release's (above)"
 fi

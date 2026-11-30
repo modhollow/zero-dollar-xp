@@ -25,6 +25,18 @@ SERVICES = _os.environ.get("SERVICES", "1") == "1"
 # less XP than spending that time killing mobs of your level, and no kept quest depends on it.
 DROP_FRAC = float(_os.environ.get("DROP_FRAC", "1.0"))
 DROP_LOW = _os.environ.get("DROP_LOW", "1") == "1"    # efficiency first: a quest slower than grinding is dropped
+# The final build of each guide searches its route ROUTE_TRIES more times, each from a different start (the nearest-first
+# choice reads every distance with up to SEED_SPREAD of random noise), and keeps the fastest route that ends every part at
+# the same level and adds no problem to the guide. The searches are seeded: the guides are the same on every run.
+ROUTE_TRIES = int(_os.environ.get("CZG_ROUTE_TRIES", "6"))
+SEED_SPREAD = 0.5
+# The planner's weight on pure grinding (CZG_GRIND_WEIGHT, default 1): a quest is kept while it is up to this many times
+# slower than grinding, since the XP it gives would otherwise be ground with no quest at all.
+DROP_GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
+# The final build tries each unit the efficiency test puts under DROP_TEST times grinding (divided by the weight): it is
+# built again without it and the drop is kept when the run gains at least DROP_MIN_SEC (the estimate alone is often wrong:
+# taking a quest out changes the route, and a quest that looks slow can save walking elsewhere, or the other way round).
+DROP_TEST, DROP_MIN_SEC = 1.4, 60
 
 # Eastern Kingdoms outdoor zones and cities: areaId -> name
 ZONES = {
@@ -100,6 +112,7 @@ ACCEPT_NOTES = {int(k): str(v) for k, v in _CFG.get("accept_notes", {}).items()}
 HANDIN_USE = {int(k): (int(v[0]), str(v[1])) for k, v in _CFG.get("handin_use", {}).items()}   # quest id -> [item, what it does]: item button on its hand-in step
 QUEST_USE = {int(k): int(v) for k, v in _CFG.get("quest_use", {}).items()}         # quest id -> item to use during its work (item button on its objective steps)
 ARRIVE = {str(k): str(v) for k, v in _CFG.get("arrive", {}).items()}               # zone name -> how to get there (first step)
+FP_WAY_IN = {str(k): dict(v) for k, v in _CFG.get("fp_on_way_in", {}).items()}     # zone name -> {fp, npc, from}: a flight point the way in passes
 OBJECTIVE_AREAS = {n: frozenset(int(x) for x in v) for n, v in _CFG.get("objective_areas", {}).items()}
 # items that drop beyond what one quest needs, so two quests wanting them are collected in one sweep
 # (config "stack_items"; the step asks for the summed count with .collect). Every other shared quest item keeps the
@@ -410,6 +423,7 @@ ESCORT_RE = re.compile(r"\b(?:escort|protect|defend|rescue|break out|go with|fol
                        r"lead \w+(?: \w+)? (?:back |safely )?to|show \w+(?: \w+)? the way|walk \w+(?: \w+)? (?:back |safely )?to|"
                        r"help \w+(?: \w+)? (?:escape|break out|get (?:back|home|out)))\b", re.I)
 LEAVE_YD = 200.0           # how far the route must have gone from an NPC before a return counts as a new stop there
+ESCORT_SLACK_YD = 600.0    # an escort is taken on the first stop at its giver when that walks at most this much more
 NEW_QUEST_ID = 10000       # quests from this id up are not in the Classic data set: a missing objective list means "not recorded"
 GUIDE_RACE = {str(k): str(v) for k, v in _CFG.get("guide_race", {}).items()}     # zone name -> race the whole guide is planned for
 TAIL = {str(k): list(v) for k, v in _CFG.get("tail", {}).items()}                # zone name -> raw closing step lines
@@ -1634,6 +1648,7 @@ for _i, _q in Q.items():
 # whether a quest it hands in was ever offered by an earlier one. Until a zone has been noted (first pass, or a build
 # with no table) the old rules apply.
 GUIDE_LEVEL, GUIDE_HANDS, GUIDE_TAKES = {}, collections.defaultdict(set), collections.defaultdict(set)
+GUIDE_TAKES_SURE = collections.defaultdict(set)    # the same, counted pickups only: what a character following that guide always has
 GUIDE_LAST = {}           # guide -> chain position of its last part (set by the planner for zones visited twice)
 GUIDE_PARTS = {}          # guide -> {part number (1-based): chain position}, set with GUIDE_LAST
 GUIDE_AREAS, EXTERNAL = {}, set()        # guide -> area ids of its zone; guides known only from another build's table
@@ -1651,6 +1666,7 @@ def _merge_index(d):
         GUIDE_LEVEL[name] = e["level"]; GUIDE_AREAS[name] = frozenset(e.get("areas", []))
         for i in e.get("hands", []): GUIDE_HANDS[int(i)].add(name)
         for i in e.get("takes", []): GUIDE_TAKES[int(i)].add(name)
+        for i in e.get("takes_sure", []): GUIDE_TAKES_SURE[int(i)].add(name)
 if _os.environ.get("CZG_OTHER_INDEX") and _os.path.exists(_os.environ["CZG_OTHER_INDEX"]):
     _other = json.load(open(_os.environ["CZG_OTHER_INDEX"], encoding="utf-8"))
     _merge_index(_other); EXTERNAL |= set(_other)
@@ -1660,12 +1676,16 @@ def note_guide(zname, z):
     if not z: return
     e = dict(level=z["parts"][0]["arrive"], areas=sorted(z["zone"]),
              hands=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"}),
-             takes=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"}))
+             takes=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"}),
+             takes_sure=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]}))
     # the tables used while building stay those of the first pass; a guide the planner has already entered (the planner
     # fills the table from its first pass and then writes the chain position into GUIDE_LEVEL) is not entered again
     if zname not in _OWN_INDEX and zname not in GUIDE_LEVEL: _merge_index({zname: e})
     _OWN_INDEX[zname] = e                                        # the file carries the final guides (emit_part calls this again)
     json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w", encoding="utf-8", newline="\n"), indent=0, sort_keys=True)
+def _starters():
+    """The starting zones, once the planner has named them (main block)."""
+    return globals().get("STARTERS", ())
 def guide_order(name):
     """Where a guide stands in the chain: by the level it is entered at, then by name (the planner may replace this)."""
     return (GUIDE_LEVEL.get(name, 99), name)
@@ -1685,7 +1705,7 @@ def _elsewhere_end(q, zone):
     if not named_: return False
     ids_ = pos(q.get("3"), 0) or []
     return bool(ids_) and all(any(zone_of(int(a)) in named_ for a in area_map((NPC.get(n) or {}).get("7"))) for n in ids_)
-def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
+def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     stats = collections.Counter()
     quests = {}
     CLASS_AWAY = []         # class quests that start here and leave the zone: (filter, id, name, where it is handed in)
@@ -1871,6 +1891,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
                            who=char_tag(char_combos(qid)), charq=not (char_combos(qid) >= start_combos(zname)),
                            races=[RACE_NAMES[b] for b in RACE_NAMES if any(r_ == b for r_, _ in char_combos(qid))] if char_tag(char_combos(qid)) else [],
                            timed=timed_, tmin=tmin_, escort=escort_, uncertain=uncertain_, unplaced=unplaced_, hand_text=hand_text_,
+                           # work the data does not list but the guide can place (an escort or event at the giver, places the
+                           # quest text names, a spot checked by hand) and no chance or sourceless item: counted like any quest
+                           unc_plain=uncertain_ and all(o.get("located") for o in objs if o["kind"] == "blind")
+                                     and not any(o.get("chance_any") or o.get("unknown_src") for o in objs),
                            rare_item=(starts[0].id, starts[0].droppers) if starts and starts[0].rare else carried_item(qid, q) if starts else None,
                            city=next((CITIES[c] for c in CITIES if givers(q, "2", {c})[0]), None) if not starts else None)
     home = {i: v for i, v in quests.items() if not v["inbound"]}
@@ -1960,32 +1984,43 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
         if r_ is None or r_[0] is not q:
             r_ = _PRE[id(q)] = (q, ((q.get("13") or []), [abs(g) for g in (q.get("12") or [])], q.get("25")))
         return r_[1]
-    cond = {i: bool(v["inbound"] or v["charq"] or v["ah_items"] or v["uncounted"] or v["uncertain"] or v["rare_item"]) for i, v in quests.items()}
+    def carried_sure(i):
+        """A quest picked up elsewhere that the planned character always has: a guide earlier in the chain picks it up as a
+        counted step (not a starting zone: a character plays only one of them). Its steps stay gated on having it."""
+        return any(b not in _starters() and guide_order(b) < me for b in sorted(GUIDE_TAKES_SURE.get(i, ())) if b != zname)
+    for i, v in quests.items(): v["carried_sure"] = bool(v["inbound"] and carried_sure(i))
+    cond = {i: bool((v["inbound"] and not v["carried_sure"]) or v["charq"] or v["ah_items"] or v["uncounted"] or (v["uncertain"] and not v["unc_plain"])
+                    or v["rare_item"]) for i, v in quests.items()}
     for i, v in quests.items():                 # an optional elite quest is not counted either (see the elite rule)
         if any(o.get("elite_opt") or any(x.get("elite_opt") for x in o.get("subs", ())) for o in v["objs"]): v["elite_opt"] = cond[i] = True
     changed = True
     while changed:
         changed = False
         for i, v in quests.items():
-            if cond[i]: continue
+            if cond[i] or v["carried_sure"]: continue          # (its lead-ins were done where it was picked up)
             single, group, parent = pre_lists(v["q"])
-            if (single and not any(p in quests and not cond[p] for p in single)) or \
-               any(p not in quests or cond[p] for p in group) or (parent and (parent not in quests or cond[parent])) or \
-               (v["q"].get("34") in quests and cond[v["q"]["34"]]):          # field 34: optional with its quest
+            # a lead-in whose work the data does not list is handed in only once the game marks it complete (that step
+            # never waits), so what follows it stays optional even when the lead-in itself is counted
+            wk = lambda p: cond[p] or quests[p]["uncertain"]
+            if (single and not any(p in quests and not wk(p) for p in single)) or \
+               any(p not in quests or wk(p) for p in group) or (parent and (parent not in quests or wk(parent))) or \
+               (v["q"].get("34") in quests and wk(v["q"]["34"])):          # field 34: optional with its quest
                 cond[i] = True; changed = True
     for i, v in quests.items(): v["cond"] = cond[i]
     # the same without the race and class reason: a quest that is conditional only because of who can take it is
     # "extra" for the characters who can (their XP is exported per race and class), not optional for everyone
-    cond_o = {i: bool(v["inbound"] or v["ah_items"] or v["uncounted"] or v["uncertain"] or v["rare_item"] or v.get("elite_opt")) for i, v in quests.items()}
+    cond_o = {i: bool((v["inbound"] and not v["carried_sure"]) or v["ah_items"] or v["uncounted"] or (v["uncertain"] and not v["unc_plain"])
+                      or v["rare_item"] or v.get("elite_opt")) for i, v in quests.items()}
     changed = True
     while changed:
         changed = False
         for i, v in quests.items():
-            if cond_o[i]: continue
+            if cond_o[i] or v["carried_sure"]: continue
             single, group, parent = pre_lists(v["q"])
-            if (single and not any(p in quests and not cond_o[p] for p in single)) or \
-               any(p not in quests or cond_o[p] for p in group) or (parent and (parent not in quests or cond_o[parent])) or \
-               (v["q"].get("34") in quests and cond_o[v["q"]["34"]]):
+            wk = lambda p: cond_o[p] or quests[p]["uncertain"]
+            if (single and not any(p in quests and not wk(p) for p in single)) or \
+               any(p not in quests or wk(p) for p in group) or (parent and (parent not in quests or wk(parent))) or \
+               (v["q"].get("34") in quests and wk(v["q"]["34"])):
                 cond_o[i] = True; changed = True
     for i, v in quests.items(): v["extra"] = v["charq"] and not cond_o[i]
     stats["conditional_quests"] = sum(1 for i, v in quests.items() if cond[i] and not v["inbound"])
@@ -2015,6 +2050,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
 
     accepted, turned, steps = set(), set(), []
     done_objs = set()
+    # seed > 0: another route search for the final build (see full()). The nearest-first choice of the next step reads
+    # each distance with up to SEED_SPREAD of random noise, so the route starts out differently; seed 0 is the plain search.
+    import random as _random
+    _seed_rng = _random.Random(seed * 1000003 + len(quests)) if seed else None
     # Quests whose work has no objective list and no place: never handed in before the route has been somewhere else.
     unl = {i for i, v in quests.items() if v["unplaced"]}
     away = {i for i in unl if quests[i]["inbound"]}
@@ -2191,7 +2230,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
             part += 1; parts.append(dict(arrive=level))
             continue
         first = False
-        d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0], 1), c[1], c[3]))
+        if _seed_rng is None: d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0], 1), c[1], c[3]))
+        else: d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0] * (1 + SEED_SPREAD * _seed_rng.random()), 1), c[1], c[3]))
         v = quests[i]
         gain, kills, at = 0, 0, level
         if kind == "A": accepted.add(i); v["accept_level"] = level; acc_seq[i] = len(steps)
@@ -2618,6 +2658,12 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
         if opts:
             # work the data cannot place starts at the giver: take it on the first stop there; otherwise the shortest walk
             best = min(opts, key=(lambda x: x[1]) if objs_[0]["o"].get("noobj") else (lambda x: x[:2]))[2]
+            if v["escort"] and not objs_[0]["o"].get("noobj"):
+                # standing beside the giver, leaving and coming back for the escort reads as a mistake: the first stop at
+                # the giver where the escort can start wins when its walk is at most ESCORT_SLACK_YD longer
+                vis_ = {k_ + 1 for k_ in visits(rest, acc_[0]["p"], i)}
+                first_ = min((o for o in opts if o[1] in vis_), key=lambda x: x[1], default=None)
+                if first_ is not None and first_[0] <= min(o[0] for o in opts) + ESCORT_SLACK_YD: best = first_[2]
             if v["escort"]:                   # anything else to do at the giver comes before the pickup
                 for _n in range(12):
                     b0 = where(best, acc_[0]); nx = b0 + len(block)
@@ -3076,13 +3122,36 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
                 lvl = max([t["level"] for t in steps if t["q"] in u] or [1])
                 ratio = (xp / secs) / (mob_xp(lvl, lvl) / (KILL_SEC + GRIND_WALK))
                 if _os.environ.get("CZG_DEBUG"): print("     ratio", round(ratio, 2), file=sys.stderr)
-                if ratio < DROP_FRAC * EFF_KEEP and (worst is None or ratio < worst[0]): worst = (ratio, u, rest)
+                if ratio < DROP_FRAC * EFF_KEEP / DROP_GRIND_WEIGHT and (worst is None or ratio < worst[0]): worst = (ratio, u, rest)
             if worst is None: break
             gone |= worst[1]; full = worst[2]
             plan = [t for t in plan if t["q"] not in worst[1]]
             if _os.environ.get("CZG_DEBUG"): print("UNIT drop", sorted(worst[1]), round(worst[0], 2), file=sys.stderr)
         return sorted(gone)
     low = _Later(find_low)          # worked out only when the drop rounds ask for it (the arrival-level sweep never does)
+    def unit_list():
+        """Every unit find_low judges, with its ratio to grinding by the same estimate (its first round): the final build
+        tries them one at a time, slowest first. [(ratio, frozenset of quest ids)]"""
+        plan = [t for t in steps]; full = plan_cost(plan); out, seen = [], set()
+        if full is None: return out
+        for i in sorted(turned):
+            if quests[i]["cond"] or quests[i]["lvl"] < 6 or any(o.get("noobj") and blind_secs(quests[j], o) >= BLIND_SEC
+                                                                 for j in unit(i) for o in quests[j]["objs"]): continue
+            u = frozenset(unit(i))
+            if u in seen: continue
+            seen.add(u)
+            rest = plan_cost([t for t in plan if t["q"] not in u])
+            if rest is None:
+                mine = [t for t in plan if t["q"] in u and not t.get("cond")]
+                walk = lambda seq: sum(yards(a["p"], b["p"]) for a, b in zip(seq, seq[1:]) if "S" not in (a["kind"], b["kind"]) and b["kind"] != "B")
+                base_ = [t for t in plan if not t.get("cond")]
+                secs = sum(t["act_s"] for t in mine) + max(0.0, walk(base_) - walk([t for t in base_ if t["q"] not in u])) / speed(max([t["level"] for t in mine] or [1]))
+                xp = sum(t["xp"] + t["kxp"] for t in mine)
+            else: secs, xp = full[0] - rest[0], full[1] - rest[1]
+            if secs < 90: continue
+            lvl = max([t["level"] for t in steps if t["q"] in u] or [1])
+            out.append((round((xp / secs) / (mob_xp(lvl, lvl) / (KILL_SEC + GRIND_WALK)), 4), u))
+        return sorted(out, key=lambda x: (x[0], sorted(x[1])))
     # Auction-house option: what buying a tradeable objective item really saves. The plan is counted again without
     # that objective's kills; kills that another objective needs anyway are still there and are not "saved".
     _k0 = sum(t["kills"] for t in steps if t["kind"] == "O" and not t.get("cond"))
@@ -3140,11 +3209,12 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
         elif v["id"] >= 10000 and not v["q"].get("4"): v["soft"] = "lvl"
         elif v["id"] >= 10000 and v["lvl"] > s["level"]: v["soft"] = "new"
         v["soft_pick"] = bool(v["soft"])
-    gated = {i: bool(v["cond"] or v["soft_pick"]) for i, v in quests.items()}
+    gated = {i: bool(v["cond"] or v["soft_pick"] or v["inbound"]) for i, v in quests.items()}
     def lead_open(i, p):      # is prerequisite p something the character may not have done when quest i is offered?
         # or p is carried over a part break: its hand-in in the later part is shown only to a character who has it
         # (Scaring Shaky picked up in Stranglethorn part 1 now that quests 5 levels above you open, Return to MacKinley in part 2)
-        return p not in quests or gated[p] or quests[p]["soft_end"] or tur_part.get(p, 99) < acc_part.get(i, 0) or \
+        # (a counted lead-in whose work the data does not list is handed in only once the game marks it complete)
+        return p not in quests or gated[p] or quests[p]["soft_end"] or quests[p]["uncertain"] or tur_part.get(p, 99) < acc_part.get(i, 0) or \
             acc_part.get(p, 0) < tur_part.get(p, 0)
     changed = True
     while changed:
@@ -3226,7 +3296,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
         flat_ = [t for P in parts for t in P["steps"]]
     travel = sum(dist(a["p"], b["p"]) for a, b in zip(steps, steps[1:]))
     return dict(zone=zone, name=zname, lo=lo, hi=hi, parts=parts, quests=quests, carried=carried, unreachable=skipped,
-                travel=travel, greedy_travel=greedy_travel, low=low, class_away=sorted(CLASS_AWAY)), stats
+                travel=travel, greedy_travel=greedy_travel, low=low, units=_Later(unit_list), class_away=sorted(CLASS_AWAY)), stats
 
 TALK_ICON = "|Tinterface/worldmap/chatbubble_64grey.blp:20|t"
 
@@ -3966,6 +4036,19 @@ def emit_part(z, P, k, suggestions):
         if c_ is None: return f"czgend{k}"
         tg = gidx[id(c_[1])]
         return f"czgb{k}x{tg}" if c_[0] == "b" else labels.setdefault(tg, f"czgc{k}x{tg}")
+    def ABOVE_AT(g):
+        """The step written right above the one being written is a side step at the same NPC or object, so the two show
+        together. A tick, bridge, level or on-the-way step can stand between two side steps at one NPC: then the second
+        step repeats the full note instead of pointing at a step that is not the one above it."""
+        cur_, prev_ = None, None
+        for j_ in range(len(L) - 1, -1, -1):
+            if L[j_] == "step" or L[j_].startswith("step "):
+                if cur_ is None: cur_ = j_
+                else: prev_ = j_; break
+        if prev_ is None: return False
+        blk_ = L[prev_:cur_]
+        tags_ = (f"|cRXP_WARN_{g.name}|r", f"|cRXP_FRIENDLY_{g.name}|r", f"|cRXP_PICK_{g.name}|r")
+        return any(x_.startswith("    #completewith") for x_ in blk_) and any(t_ in x_ for x_ in blk_ for t_ in tags_)
     def TRY_TEXT(gi, grp):
         """Plain words for a side step: what is not known, and what to do."""
         t = grp[0]; v, g = quests[t["q"]], t["g"]
@@ -3977,7 +4060,8 @@ def emit_part(z, P, k, suggestions):
         prev_ = groups[gi - 1][0] if gi > 0 and (gi - 1) in side else None
         # not when the 'not marked complete' step of an uncertain hand-in stands between them (Barkskin Beginnings)
         ask_ = t["kind"] == "T" and v.get("uncertain") and not any(o_.get("located") for o_ in v["objs"])
-        if prev_ is not None and prev_.get("g") is not None and (prev_["g"].kind, prev_["g"].id) == (g.kind, g.id) and (g.trust != "ok" or side[gi]["follows"]) and not ask_:
+        if prev_ is not None and prev_.get("g") is not None and (prev_["g"].kind, prev_["g"].id) == (g.kind, g.id) and (g.trust != "ok" or side[gi]["follows"]) and not ask_ \
+                and ABOVE_AT(g):
             return [f"Optional as well: same as the step above ({who})."]
         if g.kind == "npc" and g.trust == "note": m = [NPC_NOTES[g.id] + f" If that does not work, {go}."]
         elif g.kind == "npc" and g.trust == "ally":
@@ -4019,6 +4103,18 @@ def emit_part(z, P, k, suggestions):
         L += [f"    .accept {i} >>Accept {quests[i]['name']} in {quests[i]['city']}" for i in lead_ids]
     if ah_emitted and _first_real is not None: labels[_first_real] = "czgah" + str(k)
     elif ah_emitted: L[:] = [x.replace("#completewith czgah" + str(k), "#completewith next") for x in L]
+    # A flight point the way in passes (config "fp_on_way_in"): a side step before the first stop. It closes with the next
+    # step, so a character who comes another way is never held up.
+    wi_ = FP_WAY_IN.get(z["name"]) if k == 1 else None
+    wn_ = NPC.get(int(wi_["npc"])) if wi_ else None
+    wp_ = next(((p_[0], p_[1], zone_of(int(a_))) for a_, ps_ in area_map(wn_.get("7")).items() for p_ in ps_ if len(p_) >= 2), None) if wn_ else None
+    if wp_ and AREA2MAP.get(wp_[2]):
+        who_ = clean(wn_.get("1"))
+        L += ["step", "    #completewith next", f"    .goto {AREA2MAP[wp_[2]]},{wp_[0]:.1f},{wp_[1]:.1f}",
+              f"    >>|cRXP_WARN_On the way from {wi_['from']}: the road passes {wi_['fp']}. Learn its flight path there, later guides fly to it. "
+              "If you come another way, carry on: this step closes with the next one.|r",
+              f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{who_}|r", f"    .fp {wi_['fp']} >>Get the {wi_['fp']} flight path"] + \
+             ([f"    .target {who_}"] if OKTARGET(who_) else [])
     # the travel note goes on the first step every player sees, whatever its kind
     # ("every player sees": not gated, no condition lines)
     _first_any = next((j for j, g_ in enumerate(groups) if not GATED(g_[0]) and not WHO(g_[0]) and not info[id(g_)]["lines"] and g_[0]["kind"] not in "SB"
@@ -4811,7 +4907,7 @@ def lvl_text(x):
 # A log of every unit and build call goes to <out>/cache.log, a summary to <out>/cache.txt (not part of the guides).
 import pickle as _pk, hashlib as _hl, types as _ty, dis as _dis, time as _time, io as _io
 _CACHE_DIR = _os.environ.get("CZG_CACHE", "")
-_CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
+_CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_TAKES_SURE", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
 _CACHE_RECORDED = ("UNIQUE_NAMES", "BUY_FROM")
 _CACHE_PURE = ("_YC", "_TMEMO", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
 _CACHE = dict(on=bool(_CACHE_DIR) and not any(_os.environ.get(v_) for v_ in ("CZG_DEBUG", "CZG_DEBUG_MV", "CZG_ROUTE")),
@@ -5028,13 +5124,13 @@ def cached_unit(unit, args, fn, final=False):
     return res
 def _cache_wrap_build():
     """Log a key of every build_zone call (arguments and keyed tables), to count builds repeated inside one run."""
-    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0):
+    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         if _CACHE["on"]:
             try:
-                k_ = _cenc_hash([sorted(zone), zname, sorted(exclude), entry, entry2] + [(n_, globals()[n_]) for n_ in _CACHE_KEYED])
-                _cache_log(f"call {k_[:16]} {zname} {entry} {entry2} {len(exclude)}")
+                k_ = _cenc_hash([sorted(zone), zname, sorted(exclude), entry, entry2] + ([seed] if seed else []) + [(n_, globals()[n_]) for n_ in _CACHE_KEYED])
+                _cache_log(f"call {k_[:16]} {zname} {entry} {entry2} {len(exclude)}" + (f" seed {seed}" if seed else ""))
             except TypeError: pass
-        return _build_zone_inner(zone, zname, exclude, entry, entry2)
+        return _build_zone_inner(zone, zname, exclude, entry, entry2, seed)
     return build_zone_logged
 def _cache_summary():
     """<out>/cache.txt: units by result, and how many build_zone calls repeated an earlier one exactly."""
@@ -5082,6 +5178,7 @@ def summary(z, stats, excl=(), dropped=(), accepts=False):
     s = dict(lo=z["lo"], hi=z["hi"], excluded=sorted(excl), dropped=[list(d) for d in dropped], stats=dict(stats),
              parts=[dict(arrive=P["arrive"], end=P["end"], pct=P.get("pct", 0), xp=P["xp"] + P["kill_xp"] + P["grind_xp"],
                          secs=P["secs"], n=len(P["home"]), first=part_ends(P)[0], last=part_ends(P)[1]) for P in z["parts"]])
+    s["sure"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]})
     if accepts:
         s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
         s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
@@ -5090,10 +5187,49 @@ def task_first(zname):
     EXCLUSIVE_TAKEN.clear()
     return cached_unit("first", (zname, AREAS[zname]), lambda: summary(*build_zone(AREAS[zname], zname), accepts=True))
 def totals(z): return (sum(P["secs"] for P in z["parts"]), sum(P["xp"] + P["kill_xp"] + P["grind_xp"] for P in z["parts"]))
+def passed_givers(z, near=60, far=150):
+    """Pickups the route passes by before it makes them: a step within `near` yards of the giver (the quest's lead-ins
+    handed in, its level reached), then one more than `far` yards away, then the pickup. The guide reads as a mistake there
+    (the escort giver stood beside, left, come back to): a route search with more of them than the plain build is not taken."""
+    out = set()
+    for P in z["parts"]:
+        S = [st for st in P["steps"] if st.get("p") and st["kind"] not in "BS"]
+        for k, st in enumerate(S):
+            if st["kind"] != "A" or st.get("g") is None or not st["g"].pts: continue
+            v = z["quests"][st["q"]]
+            pre = set(v["q"].get("13") or []) | {abs(g_) for g_ in (v["q"].get("12") or [])}
+            ready = max([j for j in range(k) if S[j]["kind"] == "T" and S[j]["q"] in pre] or [0])      # (from the lead-in's hand-in on)
+            def gap(pt): return min(yards0(pt, g_) if pt[2] == g_[2] else 1e9 for g_ in st["g"].pts)
+            for j in range(ready, k):
+                if S[j]["level"] >= v["req"] and gap(S[j]["p"]) <= near and any(gap(S[m]["p"]) > far for m in range(j + 1, k)):
+                    out.add(st["q"]); break
+    return out
+def drop_loses_carried(za, zb, ex):
+    """The rebuild zb (quests ex left out) no longer picks up a quest that za picks up for a later guide to hand in (a
+    follow-up that needs a quest left out): that XP is not in the drop's charge, so such a drop is not made."""
+    if not za or not zb: return False
+    acc_a = {st["q"] for P in za["parts"] for st in P["steps"] if st["kind"] == "A"}
+    tur_a = {st["q"] for P in za["parts"] for st in P["steps"] if st["kind"] == "T"}
+    acc_b = {st["q"] for P in zb["parts"] for st in P["steps"] if st["kind"] == "A"}
+    return bool(acc_a - tur_a - acc_b - set(ex))
+def run_change(za, zb, w=1.0):
+    """Seconds the whole run gains (negative) or loses with build zb of a zone instead of za: the guide's time, plus the XP
+    zb gives up (or adds), ground at the level the part ends in which it is lost, times w (the grind weight). Builds with
+    other parts are compared as wholes, at the level the last part ends. None when zb has more parts."""
+    if not za or not zb or len(zb["parts"]) > len(za["parts"]): return None
+    def one(A, B):
+        xa, xb = A["xp"] + A["kill_xp"] + A["grind_xp"], B["xp"] + B["kill_xp"] + B["grind_xp"]
+        ea, eb = xp_pos(A["end"], A.get("pct", 0)), xp_pos(B["end"], B.get("pct", 0))
+        return B["secs"] - A["secs"] + w * (grind_secs(eb, eb + xa - xb) if xa > xb else -grind_secs(ea, ea + xb - xa))
+    if [P["arrive"] for P in za["parts"]] == [P["arrive"] for P in zb["parts"]]:
+        return sum(one(A, B) for A, B in zip(za["parts"], zb["parts"]))
+    (sa, xa), (sb, xb) = totals(za), totals(zb)
+    return one(dict(za["parts"][-1], secs=sa, xp=xa, kill_xp=0, grind_xp=0), dict(zb["parts"][-1], secs=sb, xp=xb, kill_xp=0, grind_xp=0))
 def plan_zone(zname, e1=0, e2=0):
     """Build a zone for arrival at e1 (second visit not before e2), then the drop rounds: rebuild without the quests
     the efficiency test marks as slower than grinding (z["low"]), and keep the shorter guide only if the whole run
-    gets faster: the XP it gives up has to be ground instead, at the level the guide ends, and that time is charged."""
+    gets faster: the XP it gives up has to be ground instead, at the level the part ends in which it is lost, and that
+    time (times the grind weight) is charged."""
     zone = AREAS[zname]; claims_view(zname)
     excl, dropped = frozenset(EXTRA_EXCL.get(zname, ())), []
     z, stats = build_zone(zone, zname, excl, entry=e1, entry2=e2)
@@ -5101,11 +5237,9 @@ def plan_zone(zname, e1=0, e2=0):
         if not (z and DROP_LOW and z["low"]): break
         cand = frozenset(excl | set(z["low"]))
         z2, stats2 = build_zone(zone, zname, cand, entry=e1, entry2=e2)
-        if not z2 or len(z2["parts"]) > len(z["parts"]): break
-        (sa, xa), (sb, xb) = totals(z), totals(z2)
-        end_b = xp_pos(z2["parts"][-1]["end"], z2["parts"][-1].get("pct", 0))
-        charge = grind_secs(end_b, end_b + (xa - xb)) if xa > xb else 0.0
-        if sb + charge < sa:
+        d = run_change(z, z2, DROP_GRIND_WEIGHT)
+        if d is None or drop_loses_carried(z, z2, cand): break
+        if d < 0:
             dropped += [(i, z["quests"][i]["name"]) for i in sorted(z["low"])]
             z, stats, excl = z2, stats2, cand
         else: break
@@ -5113,6 +5247,21 @@ def plan_zone(zname, e1=0, e2=0):
 def task_plan(key):
     claims_view(key[0])                   # (what plan_zone does first: the cache key sees the table the builds read)
     return cached_unit("plan", (tuple(key), AREAS[key[0]], frozenset(EXTRA_EXCL.get(key[0], ()))), lambda: summary(*plan_zone(*key)))
+def final_build(n, ex, req, seed, units):
+    """One final build of guide n: the quests ex left out, route search `seed` (0: the plain one). units: keep the drop
+    round's unit list in it (as plain data, so that the build cache can store it)."""
+    claims_view(n)
+    def build():
+        z_, st_ = build_zone(AREAS[n], n, ex, entry=req[0], entry2=req[1], seed=seed)
+        if z_: z_["units"] = list(z_["units"]) if units else []
+        return z_, st_
+    return cached_unit("final", (AREAS[n], n, ex, tuple(req)) + ((seed,) if seed else ()), build, final=True)
+def task_final(key):
+    """A final build on a worker process, for the build cache (the main process then reads it from there); returns the
+    unit list of a build that keeps one."""
+    n, ex, req, seed, units = key
+    z_, _ = final_build(n, frozenset(ex), tuple(req), seed, units)
+    return [(r, sorted(u)) for r, u in z_["units"]] if units and z_ else None
 
 # ---- Worker processes without fork (Windows) ----
 # A spawned worker imports this file afresh, so it has every table the module builds at import, but not what the main
@@ -5308,7 +5457,7 @@ if __name__ == "__main__":
         if "_merge_index" in globals():
             for n in names:
                 globals()["_merge_index"]({n: dict(level=first[n]["parts"][0]["arrive"], areas=sorted(AREAS[n]), hands=first[n]["hands"],
-                                               takes=sorted(set(first[n]["accepts"])))})
+                                               takes=sorted(set(first[n]["accepts"])), takes_sure=first[n]["sure"])})
         # ---- what every zone gives at every arrival level it could have (with its drop rounds done) ----
         keys = [(n, 0, 0) for n in names if n in STARTERS] + \
                [(n, e, 0) for n in names if n not in STARTERS for e in range(nat[n], min(60, nat[n] + ENTRY_SPAN) + 1)]
@@ -5673,13 +5822,76 @@ if __name__ == "__main__":
         for n in sorted(STARTERS & set(names)): REQ[n] = (0, 0)
 
     # ---- final builds ----
-    def full(n):
-        s = summ(n, *REQ[n])
-        claims_view(n)
-        z, stats = cached_unit("final", (AREAS[n], n, frozenset(s["excluded"]), tuple(REQ[n])),
-                               lambda: build_zone(AREAS[n], n, frozenset(s["excluded"]), entry=REQ[n][0], entry2=REQ[n][1]), final=True)
-        z["excluded"], z["dropped"], z["entry"] = frozenset(s["excluded"]), [tuple(d) for d in s["dropped"]], REQ[n][0]
-        return z, stats
+    def problems_of(z_):
+        """The problems validate() finds in a built guide, from a trial write of a copy of it (nothing is kept)."""
+        import copy as _copy
+        z_, st_, out_ = _copy.deepcopy(z_), dict(acc=set(), tur=set()), []
+        for k_, P_ in enumerate(z_["parts"]):
+            out_ += validate(z_, P_, emit_part(z_, P_, k_ + 1, lambda *a: []), st_)
+        return out_
+    # ---- final builds: drop round by measured rebuilds, then the route searches (the choice of each guide's build) ----
+    # Every candidate build starts from the same tables (UNIQUE_NAMES, BUY_FROM as the planning left them), as a worker
+    # process would, so the choice is the same for any CZG_JOBS; the chosen build is then made (or read from the cache)
+    # guide after guide, each from the tables the one before left, as before.
+    FINAL_LOG = []
+    def one(n, ex, seed, units=False, state=None):
+        names_, buy_ = state if state is not None else FINAL_PRE
+        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(names_); BUY_FROM.clear(); BUY_FROM.update(buy_)
+        z_, st_ = final_build(n, ex, REQ[n], seed, units)
+        return dict(ex=ex, seed=seed, z=z_, stats=st_)
+    def drop_round(n, base):
+        """Each unit the estimate puts under DROP_TEST times grinding (divided by the grind weight) is left out in a
+        rebuild of its own; those that gain at least DROP_MIN_SEC are then left out together, best first, each kept
+        while the run still gains. Returns the build without them and [(quest id, name)]."""
+        w = DROP_GRIND_WEIGHT
+        if not (DROP_LOW and base["z"] and base["z"]["parts"]): return base, []
+        gain = []
+        for ratio, u in base["z"]["units"]:
+            if ratio >= DROP_TEST / w: break
+            if not u.isdisjoint(base["ex"]): continue
+            t = one(n, base["ex"] | u, 0)
+            d = run_change(base["z"], t["z"], w)
+            if d is not None and d <= -DROP_MIN_SEC and not drop_loses_carried(base["z"], t["z"], t["ex"]): gain.append((d, ratio, sorted(u), t))
+        cur, out = base, []
+        for d, ratio, u, t in sorted(gain, key=lambda x: (round(x[0], 1), x[2])):
+            if cur is not base:
+                t = one(n, cur["ex"] | set(u), 0); d = run_change(cur["z"], t["z"], w)
+            if d is None or d > -DROP_MIN_SEC or drop_loses_carried(cur["z"], t["z"], t["ex"]): continue
+            nm_ = [cur["z"]["quests"][i]["name"] for i in u if i in cur["z"]["quests"]]
+            out += [(i, cur["z"]["quests"][i]["name"]) for i in u if i in cur["z"]["quests"]]
+            say(f"  drop round, {n}: {', '.join(nm_)} left out (estimate {ratio:.2f} of grinding): the run gains {-d / 60:.1f} min")
+            cur = t
+        return cur, out
+    def pick(n, sets):
+        """The fastest build among the plain builds of the quest sets and their route searches: same arrival levels, each
+        route search ending every part where the plain build of its set does, and no problem the plain build of the
+        plan's set does not have. Time is compared to the same XP: the guide's time plus grinding (times the grind
+        weight) from where each part ends to where the best one ends."""
+        w, base = DROP_GRIND_WEIGHT, sets[0]
+        tried = [t for t0 in sets for t in [t0] + ([one(n, t0["ex"], sd) for sd in range(1, ROUTE_TRIES + 1)] if t0["z"] and t0["z"]["parts"] else [])]
+        if len(tried) == 1 or not (base["z"] and base["z"]["parts"]): return base
+        def ends(z_): return [(P["arrive"], P["end"]) for P in z_["parts"]]
+        arr0 = [P["arrive"] for P in base["z"]["parts"]]
+        ok = [t for t in tried if t["z"] and [P["arrive"] for P in t["z"]["parts"]] == arr0
+              and ends(t["z"]) == ends(next(t0 for t0 in sets if t0["ex"] == t["ex"])["z"])]
+        top = [max(xp_pos(t["z"]["parts"][k]["end"], t["z"]["parts"][k].get("pct", 0)) for t in ok) for k in range(len(arr0))]
+        def cost(t): return sum(P["secs"] + w * grind_secs(xp_pos(P["end"], P.get("pct", 0)), top[k]) for k, P in enumerate(t["z"]["parts"]))
+        keep, probs0, refused = base, None, 0
+        for t in sorted(ok, key=lambda t: (round(cost(t), 1), t["ex"] != base["ex"], t["seed"])):
+            if t is base: break
+            try:
+                if probs0 is None: probs0 = (set(problems_of(base["z"])), passed_givers(base["z"]))
+                if set(problems_of(t["z"])) <= probs0[0] and len(passed_givers(t["z"])) <= len(probs0[1]): keep = t; break
+            except Exception as e:
+                say(f"  final build, {n}: the trial write failed ({type(e).__name__}: {e}); the plain build stays"); break
+            refused += 1
+        saved = (cost(base) - cost(keep)) / 60
+        FINAL_LOG.append((n, keep["seed"], saved, len(ok), refused, keep["ex"] != base["ex"]))
+        if keep is not base:
+            say(f"  final build, {n}: " + (f"route search {keep['seed']} of {ROUTE_TRIES}" if keep["seed"] else "the plain route") +
+                (" without the quests the drop round left out" if keep["ex"] != base["ex"] else "") +
+                f" is {saved:.1f} min faster than the plain build ({len(ok)} of {len(tried)} builds keep the parts; {refused} refused for a new problem)")
+        return keep
     if PLAN_IN and _only:
         for n in names: SUM[(n,) + REQ[n]] = dict(excluded=PLAN_IN["zones"][n]["excluded"], dropped=PLAN_IN["zones"][n]["dropped"])
     # guide_order() ranks guides by GUIDE_LEVEL: once the chain is known, that is the chain position.
@@ -5691,6 +5903,61 @@ if __name__ == "__main__":
             globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
             if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]      # a zone visited twice: where its last part stands
             GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}        # and each part (city errands)
+        # development aid (CZG_ALLPOS=1): a single-zone build at an earlier plan gives every guide of that plan its chain
+        # position, as the full build does; without it the guides not built rank by arrival level and the cross-guide
+        # rules (hand-ins left to a later guide, inbound quests) differ from the full build
+        if PLAN_IN and _only and os.environ.get("CZG_ALLPOS") == "1":
+            for n in sorted(PLAN_IN["zones"]):
+                if n in names: continue
+                at = [i for i, t in enumerate(order) if t[0] == n]
+                globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
+                if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]
+                GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}
+    # The counted pickups the final builds count carried quests on: each guide's planning build at the levels the plan
+    # gives it (closer to the final guides than the first pass, whose table the planning builds used)
+    if not (PLAN_IN and _only):
+        GUIDE_TAKES_SURE.clear()
+        for n in names:
+            for q in summ(n, *REQ[n]).get("sure", []): GUIDE_TAKES_SURE[q].add(n)
+    FINAL_PRE = (set(UNIQUE_NAMES), dict(BUY_FROM))
+    # With the build cache and worker processes, the candidate builds run on the workers first, in three batches (plain
+    # builds and their route searches; the drop round's single tests; the route searches of the quest sets the drop
+    # round finds); the choice then reads them from the cache.
+    pre_ = _CACHE["on"] and JOBS > 1 and bool(ROUTE_TRIES or DROP_LOW)
+    def prebuild(keys, what):
+        if not (pre_ and keys): return
+        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(FINAL_PRE[0]); BUY_FROM.clear(); BUY_FROM.update(FINAL_PRE[1])
+        say(f"final builds: {len(keys)} {what} on {JOBS} processes")
+        run_tasks(task_final, keys)
+    EX0 = {n: frozenset(summ(n, *REQ[n])["excluded"]) for n in names}
+    prebuild([(n, sorted(EX0[n]), list(REQ[n]), sd, sd == 0) for n in names for sd in range(ROUTE_TRIES + 1)], "plain builds and route searches")
+    BASE = {n: one(n, EX0[n], 0, units=True) for n in names}
+    prebuild([(n, sorted(EX0[n] | set(u)), list(REQ[n]), 0, False) for n in names if DROP_LOW and BASE[n]["z"]
+              for r, u in BASE[n]["z"]["units"] if r < DROP_TEST / DROP_GRIND_WEIGHT and u.isdisjoint(EX0[n])], "drop tests")
+    DROPS = {n: drop_round(n, BASE[n]) for n in names}
+    prebuild([(n, sorted(DROPS[n][0]["ex"]), list(REQ[n]), sd, False) for n in names if DROPS[n][1] for sd in range(1, ROUTE_TRIES + 1)],
+             "route searches without the dropped quests")
+    CHOICE = {n: pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else [])) for n in names}
+    if FINAL_LOG:
+        say(f"final builds: {sum(1 for r in FINAL_LOG if r[1])} of {len(FINAL_LOG)} guides keep a seeded route search, {sum(1 for r in FINAL_LOG if r[5])} "
+            f"leave out what the drop round found, {sum(r[2] for r in FINAL_LOG):.1f} min faster in all "
+            f"({sum(r[4] for r in FINAL_LOG)} faster builds refused for a new problem)")
+    UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(FINAL_PRE[0]); BUY_FROM.clear(); BUY_FROM.update(FINAL_PRE[1])
+    def full(n):
+        ex0 = frozenset(summ(n, *REQ[n])["excluded"])
+        if n not in CHOICE or ex0 != EX0[n]:
+            # planned again (pickups no later guide hands in were taken out), or a carried quest no longer counts: the
+            # choice is made again, from the same tables as the first choice
+            state_ = (set(UNIQUE_NAMES), dict(BUY_FROM))
+            EX0[n] = ex0; BASE[n] = one(n, ex0, 0, units=True); DROPS[n] = drop_round(n, BASE[n])
+            CHOICE[n] = pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else []))
+            UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(state_[0]); BUY_FROM.clear(); BUY_FROM.update(state_[1])
+        c = CHOICE[n]
+        t = one(n, c["ex"], c["seed"], state=(set(UNIQUE_NAMES), dict(BUY_FROM)))
+        z, stats = t["z"], t["stats"]
+        z["excluded"], z["entry"] = c["ex"], REQ[n][0]
+        z["dropped"] = [tuple(d) for d in summ(n, *REQ[n])["dropped"]] + (DROPS[n][1] if c["ex"] != EX0[n] else [])
+        return z, stats
     BUILT = {n: full(n) for n in names}
     if PLAN_IN and _only:          # a single zone built at an earlier plan's levels may have fewer parts than that plan
         order = [t for t in order if t[0] not in BUILT or t[1] < len((BUILT[t[0]][0] or {}).get("parts") or [])]
@@ -5745,6 +6012,27 @@ if __name__ == "__main__":
             for n in changed:
                 for key in [k for k in SUM if k[0] == n]: del SUM[key]
                 BUILT[n] = full(n)
+
+    if not _only:
+        # carried quests counted because an earlier guide picks them up as a counted step (in the planning builds): the
+        # same held against the final builds
+        sure_ = collections.defaultdict(set)
+        for m, (zm, _s) in BUILT.items():
+            for P in (zm or {}).get("parts", []):
+                for st in P["steps"]:
+                    if st["kind"] == "A" and not zm["quests"][st["q"]]["cond"]: sure_[st["q"]].add(m)
+        miss_ = [(n, i, v["name"]) for n, (z, _s) in sorted(BUILT.items()) if z for i, v in sorted(z["quests"].items())
+                 if v.get("carried_sure") and not v["cond"] and not any(b not in STARTERS and guide_order(b) < guide_order(n) for b in sure_[i])]
+        say(f"carried quests counted: {sum(1 for z, _s in BUILT.values() if z for v in z['quests'].values() if v.get('carried_sure') and not v['cond'])}; "
+            f"without a counted pickup earlier in the final guides: {len(miss_)}" + (f" {miss_[:6]}" if miss_ else ""))
+        if miss_:
+            # (a pickup the planning build counted that the final guides do not make, such as one taken out above because
+            # no later guide hands it in): the quest no longer counts, and the guides that counted it are built again
+            for n, i, _nm in miss_: GUIDE_TAKES_SURE.pop(i, None)
+            for n in sorted({n for n, i, _nm in miss_}):
+                CHOICE.pop(n, None); BUILT[n] = full(n)
+            say("carried quests counted again: " + ", ".join(f"{n} {sum(1 for v in BUILT[n][0]['quests'].values() if v.get('carried_sure') and not v['cond'])}"
+                                                            for n in sorted({n for n, i, _nm in miss_})))
 
     # ---- parts, names, and the run of the planned character through the chain ----
     def mob_range(o):

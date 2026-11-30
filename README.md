@@ -139,8 +139,9 @@ ADDONS="/path/to/World of Warcraft/_forever_/Interface/AddOns"
 mkdir -p build/db
 python3 generator/zones/decode.py "$ADDONS/QuestieDB/QuestieDB_Forever.toc" build/db
 
-# 2. Plan and write the guides of both continents (deterministic; about 15 minutes with one worker process
-#    per core, about 40 minutes with CZG_JOBS=1)
+# 2. Plan and write the guides of both continents (deterministic; about 50 minutes with CZG_JOBS=3 and
+#    CZG_CACHE set: each guide's final build is chosen from several route searches, which then run on the
+#    worker processes too; without CZG_CACHE they run in one process and the build takes longer)
 bash generator/zones/build.sh build/db "$ADDONS/QuestieDB" "$ADDONS/Questie" "$ADDONS/RXPGuides" build/zones
 ```
 
@@ -154,6 +155,7 @@ Settings (environment variables):
 | `CZG_CACHE=<dir>` | Keep every planning and zone build on disk, so a rerun with unchanged inputs is fast. Unset or empty: no cache |
 | `CZG_ONLY="Zone A,Zone B"` | Build only these zones (a quick test; the cross-guide rules are off). Run `generate.py` directly for this, as `build.sh` clears it |
 | `CZG_JOBS=<n>` | Worker processes for the planning builds (default: one per core; 1 = none). The guides are the same for any value |
+| `CZG_ROUTE_TRIES=<n>` | Route searches the final build of each guide makes besides the plain one (default 6; 0 = only the plain one, a quicker build; `build.sh` clears it). With `CZG_CACHE` set they run on the worker processes too |
 | `CZG_CONFIG=<files>` | Zone configuration files to use instead of `kalimdor_all.json` |
 | `RXP_DIR=<dir>` | The RXPGuides folder, when running `generate.py` directly (`build.sh` sets it from its fourth argument) |
 
