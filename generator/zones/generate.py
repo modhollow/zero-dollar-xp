@@ -1570,7 +1570,7 @@ def note_guide(zname, z):
     # fills the table from its first pass and then writes the chain position into GUIDE_LEVEL) is not entered again
     if zname not in _OWN_INDEX and zname not in GUIDE_LEVEL: _merge_index({zname: e})
     _OWN_INDEX[zname] = e                                        # the file carries the final guides (emit_part calls this again)
-    json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w"), indent=0, sort_keys=True)
+    json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w", encoding="utf-8", newline="\n"), indent=0, sort_keys=True)
 def guide_order(name):
     """Where a guide stands in the chain: by the level it is entered at, then by name (the planner may replace this)."""
     return (GUIDE_LEVEL.get(name, 99), name)
@@ -6085,11 +6085,11 @@ end
                    zones={n: dict(req=list(REQ[n]), excluded=sorted(BUILT[n][0]["excluded"]), dropped=BUILT[n][0]["dropped"],
                                   extra_excluded=sorted(EXTRA_EXCL.get(n, ())), tail=TAIL.get(n, [])) for n in names} if not (PLAN_IN and _only) else PLAN_IN["zones"],
                    guides=[PI[t] for t in emit_order] if not (PLAN_IN and _only) else PLAN_IN["guides"]),
-              open(f"{OUT}/chain.json", "w"), indent=1)
+              open(f"{OUT}/chain.json", "w", encoding="utf-8", newline="\n"), indent=1)
     json.dump(dict(report=report, inputs=inputs, run=run, model=model, splits=SPLITS,
                    travel={n: round(BUILT[n][0]["travel"]) for n in names},
                    greedy_travel={n: round(BUILT[n][0]["greedy_travel"]) for n in names},
-                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}), open(f"{OUT}/report.json", "w"), indent=1)
+                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
     for r in report:
         if r["status"] == "ok":
             say(f"{r['title']:<52} q{r['qlo']}-{r['qhi']} quests {r['quests']:>3} qXP {r['xp']:>7,} kXP {r['kill_xp']:>7,} grind {r['grind_xp']:>6,} "
