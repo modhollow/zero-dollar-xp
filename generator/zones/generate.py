@@ -720,6 +720,11 @@ def unknown_work(qid, q, text, starts, ends, zone, escort):
     otherwise without a place. Such a quest is never treated as done, and never blocks the guide."""
     same_npc = bool(starts and ends and any(a.kind == b.kind and a.id == b.id for a in starts for b in ends))
     if qid < NEW_QUEST_ID and not ((q.get("24") or 0) & 2): return None     # the Classic data is complete: no objectives means none
+    # "Bring the Rough Quartz to Teo Hammerstorm": the quest hands you the item it asks you to deliver (field 11), so
+    # there is nothing to do before the hand-in (Call of Earth, A Friend of the Family)
+    given_ = clean((ITEM.get(q.get("11")) or {}).get("1")) if q.get("11") else ""
+    if given_ and not q.get("10") and re.match(r"\s*(?:bring|take|deliver|carry|return)\s+(?:the\s+|this\s+|your\s+)?" + re.escape(given_) + r"\s+(?:back\s+)?to\b", text, re.I):
+        return None
     if not escort and not ends and _elsewhere_end(q, zone): return None     # a delivery to the zone its text names
     if not escort:
         # handed in to someone else: reaching that NPC or object is the quest, unless the text asks for countable work;
@@ -3228,7 +3233,7 @@ def objective_lines(grp):
     """Sentences for an objective step. Every sentence names only the mobs that belong to that objective:
     plain kills in one sentence, and one loot sentence per group of mobs with exactly the items they drop.
     What the plan does not know (a drop rate, an amount) is said in plain words."""
-    kill, lines, notes, loot_sets = [], [], [], collections.OrderedDict()
+    kill, lines, notes, loot_sets, nonum_ = [], [], [], collections.OrderedDict(), []
     flat = []
     for t in grp:
         o = t["o"]
@@ -3247,7 +3252,7 @@ def objective_lines(grp):
                 if real: kill += [f"|cRXP_ENEMY_{P_(n)}|r" for n in real]
                 elif o.get("qtext"): lines.append(clip(o["qtext"], 220))
                 if real and o.get("src") and not o.get("count_known", True) and not o.get("named"):
-                    notes.append("The quest text gives no number for " + join_and([P_(n) for n in real]) + ": kill them until the quest tracker is done.")
+                    nonum_ += [P_(n) for n in real]
         elif o["kind"] == "item":
             tag = item_tag(o)
             vendors = [n[7:] for n in o["names"] if n.startswith("vendor ")]
@@ -3290,6 +3295,8 @@ def objective_lines(grp):
         elif o["kind"] == "blind":
             lines.append("|cRXP_WARN_Do this before handing in. The data has no map location for it, so there is no pin:|r")
             lines.append(clip(o["text"], 300))
+    if nonum_:      # one sentence for every objective whose count the quest text does not give
+        notes.append("The quest text gives no number for " + join_and(nonum_) + ": kill them until the quest tracker is done.")
     out = []
     kill = list(dict.fromkeys(kill))
     for o in flat:
@@ -3434,7 +3441,7 @@ def step_notes(v, t, kind, noted):
                 nos_ = [x.get("item") or x.get("label") for x in v["objs"] if x.get("unknown_src") and (x.get("item") or x.get("label"))]
                 out.append(f"    >>|cRXP_WARN_{v['name']}: the data " + ("has no source for " + join_and(nos_) if nos_ else
                                                                         "does not list what this quest asks for" if o.get("noobj") else "does not say where its objective is found") +
-                           f". Quest text:|r {clip(o.get('text', ''), 300)}")
+                           (f". Quest text:|r {clip(o.get('text', ''), 300)}" if o.get("text") else ".|r"))
         elif v.get("escort") and v["objs"]:
             out.append(f"    >>|cRXP_WARN_{v['name']} is an escort and starts the moment you accept: finish everything else here first.|r " + ESCORT_FAIL)
         txt_ = clean(" ".join(x for x in (v["q"].get("8") or []) if x))
@@ -3739,7 +3746,7 @@ def emit_part(z, P, k, suggestions):
             for iid, nm, cnt, i, qn, xp in buy_now:
                 L.append(f"    >>{cnt}x {{icon:{iid}}}[|cRXP_LOOT_{nm}|r] for {qn}" + (f" (+{xp:,} XP)" if xp else ""))
         if buy_skip:
-            L.append("    >>|cRXP_WARN_Or buy these to skip the farming (you lose the kill XP):|r")
+            L.append("    >>|cRXP_WARN_" + ("Or buy" if buy_now else "Buy") + " these to skip the farming (you lose the kill XP):|r")
             for iid, nm, cnt, i, qn, kills in buy_skip:
                 L.append(f"    >>{cnt}x {{icon:{iid}}}[|cRXP_LOOT_{nm}|r] for {qn}, saves about {kills} kills")
         L.append("    *|cRXP_WARN_Skip this step if you do not want to buy any|r")
@@ -3918,7 +3925,7 @@ def emit_part(z, P, k, suggestions):
     if lead_step:
         ah_emitted = True                     # shares the label of the auction step: both close with the first real step
         L += ["step", "    #optional", "    #completewith czgah" + str(k),
-              f"    >>|cRXP_WARN_Before you travel to {z['name']} (optional): quests from a city that are handed in there.|r"] + city_lines
+              f"    >>|cRXP_WARN_Before you travel to {z['name']} (optional): quests you can pick up in a city and hand in here.|r"] + city_lines
         L += [f"    .accept {i} >>Accept {quests[i]['name']} in {quests[i]['city']}" for i in lead_ids]
     if ah_emitted and _first_real is not None: labels[_first_real] = "czgah" + str(k)
     elif ah_emitted: L[:] = [x.replace("#completewith czgah" + str(k), "#completewith next") for x in L]
@@ -3995,7 +4002,7 @@ def emit_part(z, P, k, suggestions):
             # never hold the guide up for good: with a place it is a step the player ticks off himself; without one it
             # is a side step that stays up until the hand-in.
             v0, o = quests[s["q"]], s["o"]
-            if o.get("noobj"): pending_text[s["q"]] = o["text"]
+            if o.get("noobj") and o["text"]: pending_text[s["q"]] = o["text"]
             gate_ = [f"    .isOnQuest {s['q']}"]
             if o.get("located"):
                 pins = pins_for(grp, prev_p)
@@ -4030,8 +4037,8 @@ def emit_part(z, P, k, suggestions):
                          "the data does not say where or how this is done" if o.get("noobj") else
                          "the data does not place " + join_and([x.get("item") or x.get("label") or "one objective" for x in mine_]) + f" anywhere in {z['name']}")
                 L += ["step"] + gate_ + ["    #completewith " + labels[gT],
-                      f"    >>|cRXP_WARN_{v0['name']}: {what_}, so there is no pin. Quest text:|r",
-                      "    >>" + clip(o["text"], 400),
+                      f"    >>|cRXP_WARN_{v0['name']}: {what_}, so there is no pin." + (" Quest text:|r" if o["text"] else "|r")] + \
+                     (["    >>" + clip(o["text"], 400)] if o["text"] else []) + [
                       f"    >>|cRXP_WARN_The hand-in ({v0['ends'][0].name if v0['ends'] else 'not in this zone'}) is shown on later stops there, but only "
                       "once the game marks the quest complete. A quest with nothing to count is never marked: then hand it in yourself.|r"]
                 L += step_notes(v0, s, "O", noted) + [f"    .complete {s['q']},{x['idx']}" for x in mine_]
@@ -4089,11 +4096,12 @@ def emit_part(z, P, k, suggestions):
             # The planned hand-in of work the guide cannot see is the last stop at its NPC: do not let it slip by unseen.
             # One step asks (and says how many quests hang on it); it is skipped when the quest is already complete.
             deps_ = [w for w in sorted(quests) if s["q"] in (quests[w]["q"].get("13") or []) + [abs(g_) for g_ in (quests[w]["q"].get("12") or [])]]
-            txt_ = next((o_["text"] for o_ in v0["objs"] if o_.get("text")), "")
+            # the objective's text, else the quest's own (an item that drops by chance has no objective text)
+            txt_ = next((o_["text"] for o_ in v0["objs"] if o_.get("text")), "") or clean(" ".join(x for x in (v0["q"].get("8") or []) if x))
             more_ = (f", and {len(deps_)} quest{'s' if len(deps_) != 1 else ''} of this guide open{'' if len(deps_) != 1 else 's'} only after it" if deps_ else "")
             L += ["step", f"    .isOnQuest {s['q']}", f"    .isQuestNotComplete {s['q']}", f"    .goto {AREA2MAP[s['p'][2]]},{s['p'][0]:.1f},{s['p'][1]:.1f}",
                   f"    >>|cRXP_WARN_{v0['name']} is not marked complete{more_}. The guide hands it in at this stop and cannot follow "
-                  f"the quest's progress. Quest text:|r {clip(txt_, 300)}",
+                  "the quest's progress." + (f" Quest text:|r {clip(txt_, 300)}" if txt_ else "|r"),
                   "    +|cRXP_WARN_Tick this box when your quest log shows it complete, or to go on without it.|r"]
         L.append("step" + (f" << {v0['who']}" if v0 and v0.get("who") else ""))      # race and class filter
         if v0 and v0.get("elite_opt"):
@@ -4204,7 +4212,14 @@ def emit_part(z, P, k, suggestions):
                     top_ = sorted(hz_n.items(), key=lambda kv: -kv[1][0])[:2]
                     L.append("    >>|cRXP_WARN_Horde NPCs near this path: " + ", ".join(f"{nm_} (level {v_[0]}) around {v_[1]:.0f},{v_[2]:.0f}" for nm_, v_ in top_) +
                              (f" and {len(hz_n) - 2} more" if len(hz_n) > 2 else "") + ". Go round them.|r")
-            if town_ is not None: L.append(horde_town_line(town_))
+            if town_ is not None:
+                line_ = horde_town_line(town_)
+                g_t = s.get("g") if s["kind"] in "ATE" else None
+                if g_t is not None and g_t.kind == "npc" and g_t.trust == "ok" and in_horde_town(s["p"]) is town_:
+                    # the stop itself is a friendly NPC inside the town (Maxwort Uberglint in Flame Crest)
+                    line_ = line_.replace(". Stay out of it and go round it.|r",
+                                          f". {g_t.name} stands in it and is friendly to you: go in for this stop and keep clear of the Horde there.|r")
+                L.append(line_)
             ez = {}
             talk_ok_ = s["kind"] in "ATE" and s.get("g") is not None and s["g"].kind == "npc"
             for x_, y_, nm_, lv_, cnt_, sub_ in E_:
@@ -5456,6 +5471,14 @@ if __name__ == "__main__":
         as done just before the chain guide it links to."""
         if n in STARTERS: return -1.0
         if (n, k) in order: return float(order.index((n, k)))
+        # a side guide: just before the first chain guide whose level range holds the level it ends at (as link() picks
+        # its next guide), so what it carries away can still be handed in along the chain (Westfall: The Defias Brotherhood)
+        z_ = (BUILT.get(n) or [None])[0]
+        if z_ and z_.get("parts"):
+            end_ = z_["parts"][-1]["end"]
+            for i_, (n2, k2) in enumerate(order):
+                p2_ = ((BUILT.get(n2) or [None])[0] or {}).get("parts") or []
+                if k2 < len(p2_) and p2_[k2]["arrive"] <= end_ <= max(p2_[k2]["end"], p2_[k2]["arrive"]): return i_ - 0.5
         return None
     if not (PLAN_IN and _only):
         # A quest picked up here and handed in elsewhere is kept only if a later guide of the chain hands it in.
@@ -5467,6 +5490,9 @@ if __name__ == "__main__":
             for n in names:
                 z = BUILT[n][0]
                 for k, P in enumerate(z["parts"]):
+                    # a side guide's hand-in does not keep another guide's pickup: the chain may never go there
+                    # (Elwynn Forest's Report to Gryan Stoutmantle would stay in the log)
+                    if not (n in STARTERS or (n, k) in order): continue
                     for st in P["steps"]:
                         if st["kind"] == "T" and z["quests"][st["q"]]["inbound"] and position(n, k) is not None:
                             hand_in.setdefault(st["q"], []).append(position(n, k))
@@ -5783,6 +5809,7 @@ if __name__ == "__main__":
                 if GUIDE_RACE.get(n) == "NightElf":
                     L.append(f"    >>Night Elves: the addon's own guides go on to Darkshore at this level. This chain's {near['title']} is planned "
                              f"for level {near['arrive']} and is not built for an earlier start, so this guide sends you to {r2['zone']}, which fits your level.")
+        # the way into the part that comes next (a later part has its own note: where you land)
         arr_ = (ARRIVE.get(f"{r2['zone']} part {r2['part'] + 1}") if r2["part"] else None) or ARRIVE.get(r2["zone"])
         if arr_: L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {arr_}")
         if ask: L.append(f"    .xp {ask} >>Reach level {ask}")
