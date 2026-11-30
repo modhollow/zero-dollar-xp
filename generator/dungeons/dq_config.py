@@ -118,6 +118,8 @@ ITEM_SOURCE = {
     17758: "kill Maraudos and Veng (the Fourth and Fifth Khan, wandering ghost centaurs inside) and combine their gems into it",
     10662: "it fills during the Avatar of Hakkar event at the central shrine (use the Egg of Hakkar there)",
     12263: "use the Worg Carrier on Bloodaxe Worg Pups in Halycon's den (Lower Blackrock Spire)",
+    260244: "pick the flowers at the Forlorn Gardens (Shen'dralas, Desolace) and make the bouquet from them (quest text)",
+    18540: "loot a Felvine Shard after Alzzin the Wildshaper dies (Dire Maul East) and use the Reliquary of Purity on it (quest text)",
 }
 # item id -> NPC ids the database lists as droppers that do not drop it in a normal run. Captain Kromcrush turns
 # friendly only after a tribute run (he must stay alive), so he is not a Gordok Shackle Key source.
