@@ -421,6 +421,7 @@ ESCORT_RE = re.compile(r"\b(?:escort|protect|defend|rescue|break out|go with|fol
                        r"lead \w+(?: \w+)? (?:back |safely )?to|show \w+(?: \w+)? the way|walk \w+(?: \w+)? (?:back |safely )?to|"
                        r"help \w+(?: \w+)? (?:escape|break out|get (?:back|home|out)))\b", re.I)
 LEAVE_YD = 200.0           # how far the route must have gone from an NPC before a return counts as a new stop there
+ESCORT_SLACK_YD = 600.0    # an escort is taken on the first stop at its giver when that walks at most this much more
 NEW_QUEST_ID = 10000       # quests from this id up are not in the Classic data set: a missing objective list means "not recorded"
 GUIDE_RACE = {str(k): str(v) for k, v in _CFG.get("guide_race", {}).items()}     # zone name -> race the whole guide is planned for
 TAIL = {str(k): list(v) for k, v in _CFG.get("tail", {}).items()}                # zone name -> raw closing step lines
@@ -2567,6 +2568,12 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         if opts:
             # work the data cannot place starts at the giver: take it on the first stop there; otherwise the shortest walk
             best = min(opts, key=(lambda x: x[1]) if objs_[0]["o"].get("noobj") else (lambda x: x[:2]))[2]
+            if v["escort"] and not objs_[0]["o"].get("noobj"):
+                # standing beside the giver, leaving and coming back for the escort reads as a mistake: the first stop at
+                # the giver where the escort can start wins when its walk is at most ESCORT_SLACK_YD longer
+                vis_ = {k_ + 1 for k_ in visits(rest, acc_[0]["p"], i)}
+                first_ = min((o for o in opts if o[1] in vis_), key=lambda x: x[1], default=None)
+                if first_ is not None and first_[0] <= min(o[0] for o in opts) + ESCORT_SLACK_YD: best = first_[2]
             if v["escort"]:                   # anything else to do at the giver comes before the pickup
                 for _n in range(12):
                     b0 = where(best, acc_[0]); nx = b0 + len(block)
