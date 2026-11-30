@@ -5369,6 +5369,14 @@ if __name__ == "__main__":
         as done just before the chain guide it links to."""
         if n in STARTERS: return -1.0
         if (n, k) in order: return float(order.index((n, k)))
+        # a side guide: just before the first chain guide whose level range holds the level it ends at (as link() picks
+        # its next guide), so what it carries away can still be handed in along the chain (Westfall: The Defias Brotherhood)
+        z_ = (BUILT.get(n) or [None])[0]
+        if z_ and z_.get("parts"):
+            end_ = z_["parts"][-1]["end"]
+            for i_, (n2, k2) in enumerate(order):
+                p2_ = ((BUILT.get(n2) or [None])[0] or {}).get("parts") or []
+                if k2 < len(p2_) and p2_[k2]["arrive"] <= end_ <= max(p2_[k2]["end"], p2_[k2]["arrive"]): return i_ - 0.5
         return None
     if not (PLAN_IN and _only):
         # A quest picked up here and handed in elsewhere is kept only if a later guide of the chain hands it in.
