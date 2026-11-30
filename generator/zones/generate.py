@@ -5995,7 +5995,15 @@ if __name__ == "__main__":
     # enough; the plan's numbers do not change (the same XP, ground at the same rate).
     def catch_spots(n, P):
         qs_ = BUILT[n][0]["quests"]; out = []
+        # never inside the window of a timed quest (between its pickup and its hand-in: the clock runs)
+        acc_, timed_ = {}, set()
         for i, st in enumerate(P["steps"]):
+            if st.get("q") in qs_ and qs_[st["q"]].get("timed"):
+                if st["kind"] == "A": acc_[st["q"]] = i
+                elif st["kind"] == "T" and st["q"] in acc_: timed_ |= set(range(acc_.pop(st["q"]), i))
+        timed_ |= {j for a_ in acc_.values() for j in range(a_, len(P["steps"]))}
+        for i, st in enumerate(P["steps"]):
+            if i in timed_: continue
             if st["kind"] != "O" or st.get("cond") or not st.get("o") or not st.get("p"): continue
             o = st["o"]; v_ = qs_.get(st["q"]) or {}
             if o.get("elite") or o["kind"] == "blind" or not o.get("mobs") or v_.get("who") or v_.get("gated") or st.get("stop_after"): continue
