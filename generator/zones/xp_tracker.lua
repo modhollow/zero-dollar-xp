@@ -184,21 +184,30 @@ do
     end
 
     -- "Gordunni Brute dies, you gain 250 experience. (+125 exp Rested bonus)": the number includes the bonus.
+    local function Secret(v)
+        return type(addon) == "table" and type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) or false
+    end
+
     local function OnKill(msg)
         local d = DB()
-        if not (d and type(msg) == "string") then return end
+        if not d or Secret(msg) or type(msg) ~= "string" then return end
         local name, total = msg:match("^(.+) dies, you gain (%d+) experience")
         total = tonumber(total)
         if not (name and total) then return end
         local bonus = (tonumber(msg:match("%+(%d+) exp Rested bonus")) or 0) + (tonumber(msg:match("%+(%d+) group bonus")) or 0)
         local base = total - bonus
         local level = UnitLevel("player") or 0
-        -- the mob's level, when the kill is still targeted
+        -- the mob's level, when the kill is still targeted (the target's name or level may be secret: then unknown)
         local mobLevel
-        if UnitExists and UnitExists("target") and UnitName("target") == name and UnitIsDead and UnitIsDead("target") then
-            mobLevel = tonumber(UnitLevel("target"))
-            if mobLevel and mobLevel <= 0 then mobLevel = nil end
-        end
+        pcall(function()
+            if UnitExists("target") and UnitIsDead("target") then
+                local n = UnitName("target")
+                if Secret(n) or n ~= name then return end
+                local l = UnitLevel("target")
+                if not Secret(l) then mobLevel = tonumber(l) end
+            end
+        end)
+        if mobLevel and mobLevel <= 0 then mobLevel = nil end
         local index = OpenGuideIndex()
         if not index then return end
         local g = GuideRecord(d, index, total)

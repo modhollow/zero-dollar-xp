@@ -188,7 +188,8 @@ function A.IsReady() return GetTime() >= readyAt end
 -- reads as nil, and the feature that needed it stays silent.
 ---------------------------------------------------------------------------
 local function Clean(v)
-    if v ~= nil and type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) then return nil end
+    -- ask before anything else is done with the value: a secret value may not even be compared
+    if type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) then return nil end
     return v
 end
 
@@ -1717,8 +1718,9 @@ local function ReadWindow(event)
                 if ok2 and type(act) == "table" then
                     for _, q in pairs(act) do
                         if type(q) == "table" then
-                            if q.questID then w.act[q.questID] = true end
-                            if type(q.title) == "string" then w.act[q.title] = true end
+                            local aid, atitle = Clean(q.questID), Clean(q.title)
+                            if aid then w.act[aid] = true end
+                            if type(atitle) == "string" then w.act[atitle] = true end
                         end
                     end
                 end
@@ -1727,13 +1729,17 @@ local function ReadWindow(event)
             local ok, r = pcall(function() return Pack(_G.GetGossipAvailableQuests()) end)
             if not ok then return nil end
             for i = 1, r.n, 7 do
-                if type(r[i]) ~= "string" then return nil end
-                w.titles[r[i]] = true
+                local title = Clean(r[i])
+                if type(title) ~= "string" then return nil end
+                w.titles[title] = true
             end
             if type(_G.GetGossipActiveQuests) == "function" then
                 local ok2, a = pcall(function() return Pack(_G.GetGossipActiveQuests()) end)
                 if ok2 then
-                    for i = 1, a.n, 6 do if type(a[i]) == "string" then w.act[a[i]] = true end end
+                    for i = 1, a.n, 6 do
+                        local title = Clean(a[i])
+                        if type(title) == "string" then w.act[title] = true end
+                    end
                 end
             end
         else
@@ -2674,6 +2680,7 @@ XP.Setup = function()
 
     -- "Gordunni Brute dies, you gain 104 experience. (+104 exp Rested bonus)": the base XP of the kill.
     local function OnKillXP(msg)
+        msg = Clean(msg)
         if type(msg) ~= "string" then return end
         local name, total = msg:match("^(.+) dies, you gain (%d+) experience")
         if not name then return end
