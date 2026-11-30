@@ -198,7 +198,7 @@ for text in guides:
                 q = e[1]; counts["handins"] += first
                 if q not in log: err(g, n, "hand-in of a quest not in the log: %d" % q); continue
                 nobj = len(M.objectives(q)) + (1 if (D.Q.get(q) or {}).get("9") else 0)
-                if nobj and not worked[q] and not any(o.get("bring") for o in []):
+                if nobj and not worked[q]:
                     err(g, n, "%s handed in with no objective step before it" % clean(D.Q[q].get("1")))
                 log.discard(q); done.add(q)
         if n in placed: continue

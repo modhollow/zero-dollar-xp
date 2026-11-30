@@ -267,12 +267,12 @@ for name in ("Quest", "Npc", "Object", "Item"):
             if isinstance(v, dict) and not v: continue
             rec[str(fi)] = conv(meta["structures"].get(fi), v)
         out[str(id_)] = rec
-    json.dump(out, open("%s/%s.json" % (OUT, name.lower()), "w"), separators=(",", ":"))
+    json.dump(out, open("%s/%s.json" % (OUT, name.lower()), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     print("wrote %-6s %6d rows" % (name, len(out)))
-json.dump({n: {str(i): nm for i, nm in META[n]["names"].items()} for n in META}, open(OUT + "/keys.json", "w"), indent=1)
+json.dump({n: {str(i): nm for i, nm in META[n]["names"].items()} for n in META}, open(OUT + "/keys.json", "w", encoding="utf-8", newline="\n"), indent=1)
 json.dump({"zoneIDs": pick("zoneIDs"), "sortKeys": pick("sortKeys"), "raceKeys": rk, "classKeys": pick("classKeys"),
            "factionIDs": pick("factionIDs"), "professionKeys": pick("professionKeys"), "questFlags": pick("questFlags"),
            "specialFlags": pick("specialFlags"), "npcFlags": pick("npcFlags"), "npcRanks": pick("npcRanks"),
-           "hints": {k: sorted(v) for k, v in HINTS.items()}}, open(OUT + "/enums.json", "w"), indent=1)
+           "hints": {k: sorted(v) for k, v in HINTS.items()}}, open(OUT + "/enums.json", "w", encoding="utf-8", newline="\n"), indent=1)
 print("undefined values dropped from output: %d %s" % (len(UNDEF_OUT), UNDEF_OUT[:5]))
 print("done in %.1fs" % (time.time() - t0))

@@ -371,12 +371,12 @@ class Act:
     def __repr__(self): return "<%s %s %s %s>" % (self.kind, self.q, self.loc.cls, self.tag)
 
 def choose_pre(opts, have, did):
+    """The options of a preQuestSingle list, best first: one already in the guide, then one every character can take,
+    then one that is not itself inside another dungeon, then the lowest id."""
     ok = [o for o in opts if o in D.Q and not M.hard_reject(o, True) and W.tag(o) is not None]
-    for o in ok:
-        if o in have: return o
-    # prefer a prerequisite every character can take, then one that is not itself inside another dungeon, then the lowest id
-    ok.sort(key=lambda o: (W.tag(o) != "", bool(set(M.quest_dungeons(o)) - {did}), o))
-    return ok[0] if ok else None
+    had = [o for o in ok if o in have]
+    rest = sorted((o for o in ok if o not in have), key=lambda o: (W.tag(o) != "", bool(set(M.quest_dungeons(o)) - {did}), o))
+    return had + rest
 
 def build(did, drop=None):
     """drop: {lead-in quest id: reason} for lead-ins the route test rejected."""
@@ -422,10 +422,14 @@ def build(did, drop=None):
         a, g, p = M.prereqs(q)
         reqs = []
         if a:
-            c = choose_pre(a, need | set(core), did)
-            if c is None:
+            opts_ = choose_pre(a, need | set(core), did)
+            if not opts_:
                 blocked[q] = "needs %s, which is not available: %s" % (" or ".join('"%s"' % (clean((D.Q.get(x) or {}).get("1")) or x) for x in a[:3]),
                                                                     M.hard_reject(a[0], True) or "no Alliance character can take it"); return False
+            # the first option whose own chain can be done (any one of them is enough)
+            c = next((o for o in opts_ if visit(o, stack | {q})), None)
+            if c is None:
+                blocked[q] = 'its chain stops at "%s" (%s)' % (qname(opts_[0]), blocked.get(opts_[0], "")); return False
             reqs.append(c); pre_choice[q] = c
         for x in g:
             if x not in D.Q or M.hard_reject(x, True):
@@ -1242,8 +1246,6 @@ class Writer:
                 el = [nm for kind, sid, nm, _r in (o.get("srcs") or [])[:3] if kind == "npc" and ((D.N.get(sid) or {}).get("6") or 0) in (1, 2)]
                 if el: lines.append(">>|cRXP_WARN_%s %s elite: bring your group|r" % (" and ".join(el), "is" if len(el) == 1 else "are"))
         if pins and q in self.i["coreset"] and self.near_dungeon(pins[0]):
-            lines.insert(len(lines) - len([l for l in lines if l.startswith(">>")]) if False else 0, "")
-            lines = [l for l in lines if l != ""]
             lines.append(">>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r")
         if q in self.gated_start or q in self.sideq: lines.append(">>|cRXP_WARN_This step closes by itself when you do the next one.|r")
         lines += self.complete_lines(q, part) + self.mob_lines(part)
@@ -1644,7 +1646,7 @@ def main():
                     stuck=sorted({a.q for a in i["stuck"]}),
                     segs=[dict(kind=s["kind"], dungeon=s.get("dungeon"), acts=[(a.kind, a.q, a.loc.cls, a.loc.note) for a in s["acts"]]) for s in i["segs"]],
                     xp={str(q): xp_of(q) for q in i["quests"]}, names={str(q): qname(q) for q in i["quests"]})
-               for i, h, w in guides], open(os.path.join(OUT, "dungeon_plan.json"), "w"), indent=1)
+               for i, h, w in guides], open(os.path.join(OUT, "dungeon_plan.json"), "w", encoding="utf-8", newline="\n"), indent=1)
     write_report(guides, build_id)
     tot_q = sum(len(i["quests"]) for i, h, w in guides); tot_s = sum(w.steps for i, h, w in guides)
     print("guides %d, quests %d, steps %d, build %s" % (len(guides), tot_q, tot_s, build_id))
