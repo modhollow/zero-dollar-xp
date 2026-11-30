@@ -139,8 +139,9 @@ ADDONS="/path/to/World of Warcraft/_forever_/Interface/AddOns"
 mkdir -p build/db
 python3 generator/zones/decode.py "$ADDONS/QuestieDB/QuestieDB_Forever.toc" build/db
 
-# 2. Plan and write the guides of both continents (deterministic; about 15 minutes with one worker process
-#    per core, about 40 minutes with CZG_JOBS=1)
+# 2. Plan and write the guides of both continents (deterministic; about 50 minutes with CZG_JOBS=3 and
+#    CZG_CACHE set: each guide's final build is chosen from several route searches, which then run on the
+#    worker processes too; without CZG_CACHE they run in one process and the build takes longer)
 bash generator/zones/build.sh build/db "$ADDONS/QuestieDB" "$ADDONS/Questie" "$ADDONS/RXPGuides" build/zones
 ```
 
