@@ -5077,9 +5077,9 @@ def summary(z, stats, excl=(), dropped=(), accepts=False):
     s = dict(lo=z["lo"], hi=z["hi"], excluded=sorted(excl), dropped=[list(d) for d in dropped], stats=dict(stats),
              parts=[dict(arrive=P["arrive"], end=P["end"], pct=P.get("pct", 0), xp=P["xp"] + P["kill_xp"] + P["grind_xp"],
                          secs=P["secs"], n=len(P["home"])) for P in z["parts"]])
+    s["sure"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]})
     if accepts:
         s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
-        s["sure"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]})
         s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
     return s
 def task_first(zname):
@@ -5684,6 +5684,12 @@ if __name__ == "__main__":
                 globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
                 if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]
                 GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}
+    # The counted pickups the final builds count carried quests on: each guide's planning build at the levels the plan
+    # gives it (closer to the final guides than the first pass, whose table the planning builds used)
+    if not (PLAN_IN and _only):
+        GUIDE_TAKES_SURE.clear()
+        for n in names:
+            for q in summ(n, *REQ[n]).get("sure", []): GUIDE_TAKES_SURE[q].add(n)
     FINAL_PRE = (set(UNIQUE_NAMES), dict(BUY_FROM))
     # With the build cache and worker processes, the candidate builds run on the workers first, in three batches (plain
     # builds and their route searches; the drop round's single tests; the route searches of the quest sets the drop
@@ -5724,18 +5730,6 @@ if __name__ == "__main__":
         z["dropped"] = [tuple(d) for d in summ(n, *REQ[n])["dropped"]] + (DROPS[n][1] if c["ex"] != EX0[n] else [])
         return z, stats
     BUILT = {n: full(n) for n in names}
-    if not _only:
-        # carried quests counted because an earlier guide picks them up as a counted step (in the planning builds): the
-        # same held against the final builds
-        sure_ = collections.defaultdict(set)
-        for m, (zm, _s) in BUILT.items():
-            for P in (zm or {}).get("parts", []):
-                for st in P["steps"]:
-                    if st["kind"] == "A" and not zm["quests"][st["q"]]["cond"]: sure_[st["q"]].add(m)
-        miss_ = [(n, i, v["name"]) for n, (z, _s) in sorted(BUILT.items()) if z for i, v in sorted(z["quests"].items())
-                 if v.get("carried_sure") and not v["cond"] and not any(b not in STARTERS and guide_order(b) < guide_order(n) for b in sure_[i])]
-        say(f"carried quests counted: {sum(1 for z, _s in BUILT.values() if z for v in z['quests'].values() if v.get('carried_sure') and not v['cond'])}; "
-            f"without a counted pickup earlier in the final guides: {len(miss_)}" + (f" {miss_[:6]}" if miss_ else ""))
     if PLAN_IN and _only:          # a single zone built at an earlier plan's levels may have fewer parts than that plan
         order = [t for t in order if t[0] not in BUILT or t[1] < len((BUILT[t[0]][0] or {}).get("parts") or [])]
     chain_zones = list(dict.fromkeys(n for n, _ in order))
@@ -5789,6 +5783,27 @@ if __name__ == "__main__":
             for n in changed:
                 for key in [k for k in SUM if k[0] == n]: del SUM[key]
                 BUILT[n] = full(n)
+
+    if not _only:
+        # carried quests counted because an earlier guide picks them up as a counted step (in the planning builds): the
+        # same held against the final builds
+        sure_ = collections.defaultdict(set)
+        for m, (zm, _s) in BUILT.items():
+            for P in (zm or {}).get("parts", []):
+                for st in P["steps"]:
+                    if st["kind"] == "A" and not zm["quests"][st["q"]]["cond"]: sure_[st["q"]].add(m)
+        miss_ = [(n, i, v["name"]) for n, (z, _s) in sorted(BUILT.items()) if z for i, v in sorted(z["quests"].items())
+                 if v.get("carried_sure") and not v["cond"] and not any(b not in STARTERS and guide_order(b) < guide_order(n) for b in sure_[i])]
+        say(f"carried quests counted: {sum(1 for z, _s in BUILT.values() if z for v in z['quests'].values() if v.get('carried_sure') and not v['cond'])}; "
+            f"without a counted pickup earlier in the final guides: {len(miss_)}" + (f" {miss_[:6]}" if miss_ else ""))
+        if miss_:
+            # (a pickup the planning build counted that the final guides do not make, such as one taken out above because
+            # no later guide hands it in): the quest no longer counts, and the guides that counted it are built again
+            for n, i, _nm in miss_: GUIDE_TAKES_SURE.pop(i, None)
+            for n in sorted({n for n, i, _nm in miss_}):
+                CHOICE.pop(n, None); BUILT[n] = full(n)
+            say("carried quests counted again: " + ", ".join(f"{n} {sum(1 for v in BUILT[n][0]['quests'].values() if v.get('carried_sure') and not v['cond'])}"
+                                                            for n in sorted({n for n, i, _nm in miss_})))
 
     # ---- parts, names, and the run of the planned character through the chain ----
     def mob_range(o):
