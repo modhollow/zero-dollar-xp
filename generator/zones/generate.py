@@ -5965,8 +5965,11 @@ if __name__ == "__main__":
                 rows.append([P["title"], v["id"], v["name"], v["lvl"], v["req"], v.get("accept_level", ""), s["level"],
                              XP.get(v["id"], (0, 0))[1], s["xp"], cum, lvl, round(bank / XP_TO_NEXT[lvl] * 100) if lvl < 60 else 0])
         gi += 1
-        # h: the guide's hours, the figure its "roughly H hours" sentence prints
-        plan_g.append(f'  [{gi}] = {{t = "{P["title"]}", a = {P["arrive"]}, q = {P["xp"]}, k = {P["kill_xp"] + P["grind_xp"]}, n = {len(P["home"])}, h = {round(P["secs"] / 3600, 2)}}},')
+        # h: the guide's hours, the figure its "roughly H hours" sentence prints; c: chain, start or side guide;
+        # w: on a starting zone, the races it is planned for (an addon filter)
+        w_ = f', w = "{GUIDE_RACE[n]}"' if r["kind"] == "start" and GUIDE_RACE.get(n) else ""
+        plan_g.append(f'  [{gi}] = {{t = "{P["title"]}", a = {P["arrive"]}, q = {P["xp"]}, k = {P["kill_xp"] + P["grind_xp"]}, n = {len(P["home"])}, h = {round(P["secs"] / 3600, 2)}, '
+                      f'c = "{r["kind"]}"{w_}}},')
         ex_ = char_extra(z, P)
         for i_, (cs_, hx_, kx_) in sorted(ex_.items()):
             # b, ql: base XP and the level it is scaled from (as in quests); l: plan level at
@@ -6077,7 +6080,14 @@ end
             with _open0(p, encoding="utf-8", errors="replace") as f_:
                 return next((m_.group(1) for m_ in (re.match(r"##\s*Version:\s*(\S+)", l_) for l_ in f_) if m_), None)
         except OSError: return None
-    read = sorted({os.path.abspath(p) for p in _READ_FILES} | {os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua")}, key=role)
+    # what the game checks before it offers each quest, for the module (plan_pre.py; the dungeon guides use it too)
+    if _HERE not in sys.path: sys.path.insert(0, _HERE)
+    import plan_pre
+    pre_lua, pre_n = plan_pre.block(texts, Q, NPC, OBJ, lambda a: ZONES.get(a) or CITIES.get(a) or ZONES.get(PARENT.get(a)) or "",
+                                    EXTRA_PRE, NPC_GATE)
+    print(f"quest checks for the module: {pre_n} quests, {len(pre_lua):,} bytes")
+    read = sorted({os.path.abspath(p) for p in _READ_FILES} | {os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua"),
+                                                              os.path.join(_HERE, "plan_pre.py")}, key=role)
     own = [p for p in read if role(p).startswith("generator/")]
     inputs = dict(generator=sha(own, text=True), data=sha([p for p in read if p not in own]), python=sys.version.split()[0],
                   files={role(p): sha([p], text=p in own) for p in read},
@@ -6103,10 +6113,13 @@ end
             "-- there). Race and class quests are extra: extra[questId] = {g guide, x hand-in XP and k kill XP at the plan level,\n"
             "-- w the step filter, for addon.applies}; extraByGuide[guide][\"Race:CLASS\"] = their sum for that character\n"
             "-- (race = select(2, UnitRace(\"player\")), class = select(2, UnitClass(\"player\"))); extra also b, ql, l as in quests.\n"
-            "-- guides[i].h = the guide's hours; grind = {sec seconds per grind kill, eff share of the model's kill rate}.\n"
+            "-- guides[i].h = the guide's hours, c = \"chain\", \"start\" or \"side\" (a guide off the chain), w = on a starting zone, the\n"
+            "-- races it is planned for (an addon filter); grind = {sec seconds per grind kill, eff share of the model's kill rate,\n"
+            "-- yps running speed in yards a second, mount the level from which the plan rides, at myps yards a second}.\n"
             "do\n    local _, addon = ...\n    if type(addon) == \"table\" then\n"
             "        addon.czgPlan = {guides = PLAN_GUIDES, quests = PLAN_QUESTS, steps = PLAN_STEPS, xpToNext = XP_TO_NEXT, extra = PLAN_EXTRA, extraByGuide = PLAN_EXTRA_GUIDES, "
-            f"grind = {{sec = {KILL_SEC + GRIND_WALK}, eff = {GRIND_EFF}}}}}\n    end\nend\n\n"
+            f"grind = {{sec = {KILL_SEC + GRIND_WALK}, eff = {GRIND_EFF}, yps = {RUN_YPS}, mount = {MOUNT_LEVEL}, myps = {round(RUN_YPS * MOUNT_FACTOR, 2)}}}}}\n    end\nend\n\n"
+            + pre_lua + "\n"
             "-- Item icons are looked up from the game client when the guides load.\n"
             "local function WithIcons(text)\n"
             "    return (text:gsub(\"{icon:(%d+)}\", function(id)\n"
