@@ -3406,8 +3406,11 @@ def step_notes(v, t, kind, noted):
         # checked NPCs: an NPC who talks only under a condition has it printed on every step of the quest
         # (the talk step at the NPC itself prints it with the NPC's name line)
         here_ = t.get("g").id if kind in "AT" and t.get("g") is not None and t["g"].kind == "npc" else None
-        # a hand-in at another NPC is past the pickup: only the condition of the NPC it is handed in to applies
-        for n_ in dict.fromkeys(g_.id for g_ in (v["ends"] if kind == "T" else v["starts"] + v["ends"]) if g_.kind == "npc" and g_.id in NPC_COND and g_.id in NPC_NOTES):
+        # a hand-in at another NPC is past the pickup: only the condition of the NPC it is handed in to applies;
+        # an objective step only carries it when the objective is that NPC (killing Bloodtooth Guards needs no word on Krolg)
+        own_ = {s_[0] for o_ in ((t.get("o") or {}).get("subs") or [t.get("o") or {}]) for s_ in (o_.get("src") or [])} if kind == "O" else None
+        for n_ in dict.fromkeys(g_.id for g_ in (v["ends"] if kind == "T" else v["starts"] + v["ends"]) if g_.kind == "npc" and g_.id in NPC_COND and g_.id in NPC_NOTES
+                                and (own_ is None or g_.id in own_)):
             if n_ != here_: out.append(f"    >>|cRXP_WARN_{NPC_NOTES[n_]}|r")
     if kind == "A":
         g_ = t.get("g")
@@ -4351,6 +4354,8 @@ def emit_part(z, P, k, suggestions):
                 if quests[i_]["q"].get("11") in [e_[0] for e_ in (pos(quests[i_]["q"].get("10"), 2) or [])]: given_ = ""   # unless it is what you bring back
                 if quests[i_]["q"].get("11") in (pos(quests[i_]["q"].get("2"), 2) or []): given_ = ""   # or the item that started the quest (Flute of Xavaric: you carry it back)
                 if given_ and re.search(r"\b(?:bring|return|take|deliver|give)\b[^.]{0,80}\b" + re.escape(given_), txt_, re.I): given_ = ""   # one you hand in (Hildelve's Journal)
+                # or the item an NPC of the quest needs before he talks (Dartol's Rod for Krolg): his own steps carry it
+                if quests[i_]["q"].get("11") in {NPC_USE.get(g_.id) for g_ in quests[i_]["starts"] + quests[i_]["ends"] if g_.kind == "npc"}: given_ = ""
                 # the item the quest handed over gets its button even where the text is already on the step
                 btn_ = (f"    .use {quests[i_]['q'].get('11')} >>|cRXP_WARN_Use|r {{icon:{quests[i_]['q'].get('11')}}}[|cRXP_LOOT_{given_}|r] |cRXP_WARN_where the quest text says|r"
                         if given_ and i_ not in staged_done and not any(t["o"]["kind"] == "blind" or t["o"].get("noobj") for t in grp if t["q"] == i_) else None)
