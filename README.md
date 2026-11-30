@@ -8,10 +8,16 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
 
 ## What you get
 
-- **Zone guides, 1-60, Eastern Kingdoms and Kalimdor.** 39 guides, one or two per zone, linked into one chain:
-  each guide's last step names the next one. They are in the guide list under
-  **Zero Dollar XP Zone Guides (A)**. Start with your race's starting zone (Elwynn Forest, Dun Morogh,
-  Teldrassil or Zephras Isle).
+- **Zone guides, 1-60, Eastern Kingdoms and Kalimdor.** 39 guides, one or two per zone, linked into one chain
+  that plays as one guide: when a guide ends, the addon opens the next one, and passes over zones you have
+  out-levelled. They are in the guide list under **Zero Dollar XP Zone Guides (A)**. A new character gets its
+  race's starting zone (Elwynn Forest, Dun Morogh, Teldrassil or Zephras Isle) opened by itself; a character with
+  no guide open gets the chain guide for its level. A guide you have out-levelled is left out of the guide list
+  (the addon's option "Skip overleveled steps", under Guide Routing, shows them all again).
+- **With a group: dungeon parts.** Uldaman, Maraudon, Blackrock Depths, Blackrock Spire, Dire Maul, Stratholme
+  and Scholomance can be part of the chain where it passes them. Tick a dungeon in the addon's options (Guide
+  Routing, Dungeons) and its quests, the run and the hand-ins appear in the zone guide at that point; untick it to
+  leave them out. Playing alone, leave them unticked.
 - **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
   the dungeon, the quests that have to be done first, the run itself and the hand-ins. Nothing in these guides
   skips itself: a step ends when you do it or tick it.
@@ -106,7 +112,8 @@ To uninstall by hand, delete the three files and remove the three lines you adde
 - Some quests are new in Forever and their data is thin. Steps for quests the game might not offer, or NPCs that
   need a reputation, are side steps that cannot hold the guide; they say what they need.
 - Blackmaw Hold (Azshara) and its furbolgs need Timbermaw Hold Neutral; they are hostile before that.
-- The guides keep your progress per guide. A new version of a guide file restarts each changed guide at step 1.
+- The guides keep your progress per guide. A new version of a guide file restarts each changed guide at step 1;
+  if your guide was renamed or merged into another one, the guide that took its place opens.
 
 ## Reporting a problem
 
@@ -158,6 +165,7 @@ Settings (environment variables):
 | `CZG_ROUTE_TRIES=<n>` | Route searches the final build of each guide makes besides the plain one (default 6; 0 = only the plain one, a quicker build; `build.sh` clears it). With `CZG_CACHE` set they run on the worker processes too |
 | `CZG_CONFIG=<files>` | Zone configuration files to use instead of `kalimdor_all.json` |
 | `RXP_DIR=<dir>` | The RXPGuides folder, when running `generate.py` directly (`build.sh` sets it from its fourth argument) |
+| `CZG_DUNGEON_GUIDES=<file>` | The dungeon guide file the zone guides take their dungeon parts from (default `addon/CustomDungeonGuides.lua`). When both change, build the dungeon guides first |
 
 Running the generator directly: `PYTHONHASHSEED=0 python3 generator/zones/generate.py <data-dir> <questiedb-dir> <questie-dir> <out-dir>`
 (`build.sh` sets `PYTHONHASHSEED=0` and clears the other settings; set `RXP_DIR` yourself).

@@ -6508,6 +6508,202 @@ if __name__ == "__main__":
         if text[:end].endswith(tail_): text = text[:end - len(tail_)] + text[end:]; end -= len(tail_)
         return text[:end] + "\n".join(closing_step(n, k)) + "\n" + text[end:]
 
+    # The chain as the addon follows it. '#next A;B;C': the addon opens the first guide of the list that is active for the
+    # character (functions.lua, addon.functions.next); '#maxlevel L': a guide is not active above level L (RXPGuides.lua,
+    # stepLogic.LevelCheck, with the addon's XP step skipping setting, on by default). A character ahead of the plan so
+    # passes over the zones it has out-levelled. A guide above its max level is also left out of the guide menu for that
+    # character; it still opens from the guide before it, or by name.
+    NEXT_COUNT, MAXLEVEL_SLACK = 3, 2
+    def max_level(t):
+        """'#maxlevel' of a chain or starting guide: the level the plan has the character at when the guide after it starts
+        (or when this one ends, if that is later), plus MAXLEVEL_SLACK. None for side guides and the last chain guide."""
+        r = PI[t]; nx = r.get("next")
+        if r["kind"] == "side" or not nx: return None
+        return max(PI[nx]["arrive"], level_of(r["x_out"])[0]) + MAXLEVEL_SLACK
+    def next_list(t):
+        """The guides the addon may open after t: the guide after it and the chain guides after that one, NEXT_COUNT in all."""
+        nx = PI[t].get("next")
+        if not nx: return []
+        out = [nx]
+        if nx in order: out += [u for u in order[order.index(nx) + 1:] if u[0] in BUILT][:NEXT_COUNT - 1]
+        return out
+    def chain_links(text, n, k):
+        """The guide's '#next' list and '#maxlevel'; the closing step closes by itself when the guide it sends the
+        character to is out-levelled, so that the addon opens the next guide that fits."""
+        if PLAN_IN is None and _only: return text                 # a single-zone test build has no chain
+        lst = next_list((n, k))
+        if not lst: return text
+        at = text.index("\nstep")
+        head, rest = text[:at], text[at:]
+        line = "#next " + ";".join(PI[u]["title"] for u in lst)
+        ml = max_level((n, k))
+        if ml: line += f"\n#maxlevel {ml}"
+        head = re.sub(r"^#next .*$", lambda m_: line, head, count=1, flags=re.M) if re.search(r"^#next ", head, re.M) else head.rstrip("\n") + "\n" + line + "\n"
+        ml_a = max_level(lst[0])
+        if ml_a and len(lst) > 1:
+            end = rest.rindex("]]))")
+            rest = (rest[:end] + f"    .xp {ml_a + 1},1 >>|cRXP_WARN_From level {ml_a + 1} on, this step closes by itself and the next guide that "
+                    f"fits your level opens instead of {PI[lst[0]]['zone']}.|r\n" + rest[end:])
+        return head + rest
+
+    # Dungeon parts, "with a group" (generator/dungeons/chain_parts.json): the steps of a dungeon quest guide, written into the
+    # chain guide where the character passes at the level they pay. Every step carries '#dungeon TAG', so the addon shows
+    # the part only when that dungeon is ticked in its dungeon list (options, Guide Routing; RXPGuides.lua,
+    # stepLogic.DungeonCheck); the first step's '.dungeon TAG' puts the dungeon in that list. The part goes into the first
+    # guide at or after every chain guide that does one of its quests, so a quest the zone guides do stays theirs and the
+    # part leaves it out: with the part ticked, each quest is done once. A side guide's quests (and the part's quests that
+    # need them) are left out too, as the chain does not pass the side guide. The dungeon guide file itself is unchanged.
+    def dungeon_parts(texts):
+        cfg_ = os.path.join(_HERE, "..", "dungeons", "chain_parts.json")
+        src_ = os.environ.get("CZG_DUNGEON_GUIDES") or os.path.join(_HERE, "..", "..", "addon", "CustomDungeonGuides.lua")
+        if (PLAN_IN is None and _only) or not order or not os.path.exists(cfg_): return texts, []
+        if not os.path.exists(src_):
+            say(f"(no dungeon guide file at {src_}: no dungeon parts written)"); return texts, []
+        conf = json.load(open(cfg_, encoding="utf-8"))["parts"]
+        dfile = open(src_, encoding="utf-8").read().replace("\r\n", "\n")
+        db_ = open(f"{RXP_DIR}/DB/forever/db.lua", encoding="utf-8").read()
+        tags = set(re.findall(r'\["([A-Z]+)"\]\s*=\s*\d+', db_.split("local dungeonList", 1)[1].split("}", 1)[0])) if "local dungeonList" in db_ else set()
+        dg = {}
+        for m_ in re.finditer(r"RXPGuides\.RegisterGuide\(WithIcons\(\[\[\n(.*?)\]\]\)\)", dfile, re.S):
+            nm_ = re.search(r"^#name (\d+)-(\d+) (.+)$", m_.group(1), re.M)
+            if nm_: dg[nm_.group(3).strip()] = (int(nm_.group(1)), int(nm_.group(2)), m_.group(1))
+        def quest_of(line):
+            m_ = re.match(r"\s*\.(?:accept|turnin|complete) -?(\d+)", line) or re.match(r"\s*\.collect \d+,\d+,(\d+)", line)
+            return int(m_.group(1)) if m_ else None
+        def quests_in(s): return {q_ for q_ in map(quest_of, s.split("\n")) if q_ is not None}
+        def pre_of(q_):
+            qq_ = Q.get(q_) or {}
+            return qq_.get("13") or [], [abs(g_) for g_ in (qq_.get("12") or [])], qq_.get("25")
+        def needs(q_, of, seen):
+            """q_ cannot be had while the quests of `of` it needs are missing: all of its single pre-quests that a guide here
+            has (`seen`; the others are for other characters), any of its group, its parent."""
+            single_, group_, parent_ = pre_of(q_)
+            single_ = [x_ for x_ in single_ if x_ in seen]
+            return (bool(single_) and all(x_ in of for x_ in single_)) or any(x_ in of for x_ in group_) or parent_ in of
+        # where the zone guides do each quest, and where they pick it up: chain position (a starting zone counts as before
+        # the chain)
+        zpos, zacc, side_q = collections.defaultdict(list), collections.defaultdict(list), set()
+        for (n_, k_), t_ in zip(emit_order, texts):
+            r_ = PI[(n_, k_)]
+            if r_["kind"] == "side": side_q |= quests_in(t_); continue
+            p_ = -1 if r_["kind"] == "start" else order.index((n_, k_))
+            for q_ in quests_in(t_): zpos[q_].append(p_)
+            for x_ in re.findall(r"^\s*\.accept (\d+)", t_, re.M): zacc[int(x_)].append(p_)
+        plan_ = []
+        for c in conf:
+            if c["dungeon"] not in dg or c["tag"] not in tags:
+                say(f"(dungeon part {c['dungeon']}: " + ("no such dungeon guide" if c["dungeon"] not in dg else f"the addon knows no dungeon {c['tag']}") + "; left out)")
+                continue
+            lo_, hi_, body = dg[c["dungeon"]]
+            blocks = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
+            own = set().union(*(quests_in(b_) for b_ in blocks)) if blocks else set()
+            need = max([p_ for q_ in own for p_ in zpos.get(q_, ())] or [-1])
+            cands = [t_ for t_ in order if order.index(t_) >= need and PI[t_]["x_out"] >= XP_AT[c["level"]]]
+            host = next((t_ for t_ in cands if t_[0] in c.get("near", ()) and level_of(PI[t_]["x_out"])[0] <= hi_), None) or \
+                   (cands[0] if cands else order[-1])
+            plan_.append((order.index(host), c["level"], c["dungeon"], c, host, lo_, hi_, blocks, own))
+        out, done, kept_before = list(texts), [], set()
+        for hp, _, _, c, host, lo_, hi_, blocks, own in sorted(plan_, key=lambda x_: x_[:3]):
+            # a quest that a zone guide picks up stays with the zone guides (one that a zone guide only hands in is the part's:
+            # its pickup is in the dungeon)
+            zone_owned = {q_ for q_ in own if any(p_ <= hp for p_ in zacc.get(q_, ()))} | (own & side_q)
+            seen_ = own | set(zpos) | side_q
+            # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide
+            gone_ = own & side_q
+            while True:
+                more_ = {q_ for q_ in own - zone_owned if needs(q_, gone_, seen_)}
+                if not more_: break
+                zone_owned |= more_; gone_ |= more_
+            # quests of the part that need a zone guide's quest (or one of these): their steps carry the zone guides' own
+            # gates, so they wait for that quest as a step of a later guide does
+            gated = set()
+            while True:
+                more_ = {q_ for q_ in own - zone_owned - gated if needs(q_, zone_owned | gated, seen_)}
+                if not more_: break
+                gated |= more_
+            shared = (own - zone_owned) & kept_before          # an earlier part has them too (when that one is ticked)
+            tag, sfx = c["tag"], "_" + c["tag"].lower()
+            steps_, relabel, carry = [], {}, None
+            for b_ in blocks[1:]:                       # the first block is the dungeon guide's opening step
+                qs = quests_in(b_)
+                lines = b_.rstrip("\n").split("\n")
+                gone = qs & zone_owned
+                if gone:
+                    names_ = [clean((Q.get(q_) or {}).get("1")) for q_ in gone]
+                    lines = [l_ for l_ in lines if quest_of(l_) not in gone and
+                             not (l_.startswith("    >>") and any(f"_{x_}:|r" in l_ or f"_{x_} (quest text):|r" in l_ for x_ in names_ if x_))]
+                    if not (qs - gone):                 # nothing of its own left: the step goes, its label passes on
+                        lab_ = re.search(r"^\s*#label (\S+)", b_, re.M)
+                        if lab_: carry = carry or lab_.group(1)
+                        continue
+                if carry:
+                    lab_ = next((re.match(r"\s*#label (\S+)", l_).group(1) for l_ in lines if re.match(r"\s*#label ", l_)), None)
+                    if lab_: relabel[carry] = lab_
+                    else: lines.insert(1, f"    #label {carry}")
+                    carry = None
+                left = qs - gone
+                # a step that mixes quests an earlier part also has, quests that wait for a zone guide's quest, and the
+                # others is split into one step per kind at the same place, so that each can carry its own gate
+                groups_ = [g_ for g_ in (left & shared, (left & gated) - shared, left - shared - gated) if g_]
+                subs = [lines]
+                if len(groups_) > 1:
+                    nm_ = {q_: clean((Q.get(q_) or {}).get("1")) for q_ in left}
+                    def of_quest(l_):
+                        q_ = quest_of(l_)
+                        if q_ is not None: return q_
+                        return next((x_ for x_, n2_ in nm_.items() if n2_ and l_.startswith("    >>") and
+                                     (f"_{n2_}:|r" in l_ or f"_{n2_} (quest text):|r" in l_)), None)
+                    def last_only(l_): return re.match(r"\s*(#label|#completewith|\.xp)\b", l_)
+                    subs = [[lines[0]] + [l_ for l_ in lines[1:] if of_quest(l_) in g_ or
+                                          (of_quest(l_) is None and (i2_ == len(groups_) - 1 or not last_only(l_)))]
+                            for i2_, g_ in enumerate(groups_)]
+                for sub in subs:
+                    sq = quests_in("\n".join(sub))
+                    gates = []
+                    if sq and sq <= shared:             # closes by itself once the earlier part has handed them in
+                        gates.append("    .isQuestAvailable " + ",".join(map(str, sorted(sq))))
+                    if sq and sq <= gated:
+                        acc_ = {q_ for q_ in sq if any(quest_of(l_) == q_ and re.match(r"\s*\.accept ", l_) for l_ in sub)}
+                        work = {q_ for q_ in sq if any(quest_of(l_) == q_ and not re.match(r"\s*\.accept ", l_) for l_ in sub)} - acc_
+                        if work and acc_:               # hands one in and picks the next up: held or already handed in
+                            gates.append("    .questcount 1," + ",".join(map(str, sorted(work))))
+                        elif work: gates.append("    .isOnQuest " + ",".join(map(str, sorted(work))))
+                        else:
+                            pre_ = sorted({x_ for q_ in sq for x_ in pre_of(q_)[0] + pre_of(q_)[1] if x_ in zone_owned | gated})
+                            if pre_: gates.append("    .isQuestTurnedIn " + ",".join(map(str, pre_)))
+                    sub[1:1] = [f"    #dungeon {tag}"] + gates
+                    steps_.append(sub)
+            if not steps_: continue
+            kept_before |= own - zone_owned
+            text_ = "\n".join("\n".join(l_) for l_ in steps_)
+            for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
+            text_ = re.sub(r"\b(dq\d+_(?:run|s)\d+)\b", lambda m_: m_.group(1) + sfx, text_)     # labels unique in the zone file
+            # the numbers count what every character gets: hand-ins on steps without a race or class filter, each quest once
+            # (the dungeon guide's own opening lines name the race and class quests)
+            turned, xp_ = set(), 0
+            for l_ in (l_ for sub in steps_ if sub[0].strip() == "step" for l_ in sub):
+                m_ = re.match(r"\s*\.turnin -?(\d+)(?:.*?\(\+([\d,]+) XP)?", l_)
+                if m_ and int(m_.group(1)) not in turned:
+                    turned.add(int(m_.group(1))); xp_ += int((m_.group(2) or "0").replace(",", ""))
+            keep_ = [l_ for l_ in blocks[0].split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]
+            intro = ["step",                         # '.dungeon TAG' with a text: the addon keeps it as the step's first line
+                     f"    .dungeon {tag} >>|cRXP_WARN_With a group: {c['dungeon']} (dungeon level {lo_}-{hi_}), an optional part of the chain.|r These steps show "
+                     f"because {c['dungeon']} is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave "
+                     f"them out. Alone, skip it.",
+                     f"    >>{len(turned)} quests, about {xp_:,} quest XP. Quests that a zone guide does, and quests that need those, are left "
+                     f"out here (the {c['dungeon']} guide in group {DUNGEON_GROUP} has them all); a step whose quests an earlier part also "
+                     f"has closes by itself once they are handed in."] + keep_ + ["    +Tick this to start"]
+            part = "\n".join(intro) + "\n" + text_
+            i_ = emit_order.index(host)
+            t_ = out[i_]
+            at = t_.rindex("\nstep")
+            out[i_] = t_[:at] + "\n" + part + t_[at:]
+            done.append(dict(dungeon=c["dungeon"], tag=tag, host=PI[host]["title"], steps=len(steps_) + 1, quests=len(turned), xp=xp_,
+                             left_to_zone_guides=sorted(zone_owned), waits_for_zone_guides=sorted(gated), also_in_earlier_part=sorted(shared)))
+            say(f"dungeon part {c['dungeon']} ({tag}) in {PI[host]['title']}: {len(steps_) + 1} steps, {len(turned)} quests, {xp_:,} XP; "
+                f"left to the zone guides: {sorted(zone_owned)}; waiting for them: {sorted(gated)}; also in an earlier part: {sorted(shared)}")
+        return out, done
+
     # Where a closing step lets the character in below the next guide's planned level (the grind to it
     # would be long), that guide writes its "reach level" steps from the level the character may have on arrival.
     for (n, k), r in sorted(PI.items()):
@@ -6654,7 +6850,7 @@ if __name__ == "__main__":
         state = states.setdefault(n, dict(acc=set(), tur=set()))
         text = emit_part(z, P, k + 1, lambda *a: [])
         probs = validate(z, P, text, state)
-        text = with_chain(text, n, k)
+        text = chain_links(with_chain(text, n, k), n, k)
         texts.append(text)
         stepno, cnt = {}, 0                      # step numbers as they stand in the written guide, by quest and objective
         for blk in text.split("\nstep")[1:]:
@@ -6733,22 +6929,66 @@ if __name__ == "__main__":
                 if f"{st['q']}:{ix}" not in plan_s_seen:
                     plan_s_seen.add(f"{st['q']}:{ix}"); plan_s.append(f'  ["{st["q"]}:{ix}"] = {{g = {gi}, same = "{key0}"}},')
     tracker = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "xp_tracker.lua"), encoding="utf-8").read()
+    texts, DPARTS = dungeon_parts(texts)
     stamp = hashlib.sha1("\n".join(texts).encode("utf-8")).hexdigest()[:12]
     # Saved progress: the addon stores a step number per guide name. Guide names carry their level range, so they change
-    # whenever the plan changes; the reset below also moves the "current guide" to the guide of the same zone.
-    first_title = {}
-    for n, k in emit_order: first_title.setdefault(n, PI[(n, k)]["title"])
-    lua_first = ", ".join(f'["{n}"] = "{t}"' for n, t in sorted(first_title.items()))
-    lua_names = ", ".join(f'["{PI[t]["title"]}"] = true' for t in emit_order)
+    # whenever the plan changes; the reset below also moves the "current guide" to the guide that takes its place: the
+    # same part of the same zone, the zone's guide for that level, the guide of the group a zone joined, or (a zone with no
+    # guide now) the chain guide for that level. It never opens a starting zone for a character past it.
+    def lua_s(s): return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    zone_parts = collections.defaultdict(list)
+    for t in emit_order: zone_parts[t[0]].append((t[1], PI[t]["arrive"], PI[t]["title"]))
+    lua_zones = ", ".join(f"[{lua_s(n)}] = {{" + ", ".join(f"{{{a}, {lua_s(tt)}}}" for _, a, tt in sorted(v)) + "}" for n, v in sorted(zone_parts.items()))
+    member = {ZONES[a]: g for g, as_ in GROUPS.items() for a in as_ if a in ZONES and ZONES[a] != g and ZONES[a] not in zone_parts and g in zone_parts}
+    lua_member = ", ".join(f"[{lua_s(a)}] = {lua_s(g)}" for a, g in sorted(member.items()))
+    lua_chain = ", ".join(f"{{{PI[t]['arrive']}, {lua_s(PI[t]['title'])}}}" for t in order if t[0] in BUILT)
+    start_ = {}
+    for n in sorted(STARTERS & set(zone_parts)):
+        r = PI[(n, 0)]
+        for race in (GUIDE_RACE.get(n) or "").split("/"):
+            if race: start_[race] = f"{{{lua_s(r['title'])}, {r['map_in'] or 0}, {level_of(PI[(n, len(BUILT[n][0]['parts']) - 1)]['x_out'])[0]}}}"
+    lua_start = ", ".join(f"[{lua_s(a)}] = {b}" for a, b in sorted(start_.items()))
+    lua_names = ", ".join(f'[{lua_s(PI[t]["title"])}] = true' for t in emit_order)
     RESET = r"""
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "%s"
+    local BUILD = "@BUILD@"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
-    local FIRST = {%s}
-    local NAMES = {%s}
+    local NAMES = {@NAMES@}
+    -- zone -> its guides in this file, {planned level, name}, part 1 first
+    local ZONES = {@ZONES@}
+    -- a zone whose quests are now in the guide of another zone (routed together)
+    local MEMBER = {@MEMBER@}
+    -- the chain, {planned level, name} in order
+    local CHAIN = {@CHAIN@}
+    -- race -> its starting zone's guide, that zone's map and the level the guide ends at
+    local START = {@START@}
+    local function Affix(name)
+        -- the addon keeps "1-11 Dun Morogh" as "01-11 Dun Morogh"
+        if type(addon) == "table" and type(addon.affix) == "function" then return (name:gsub("^(%d)-(%d%d?)", addon.affix)) end
+        return name
+    end
+    -- the guide of a list planned for the highest level at or below this one (the first if none is)
+    local function ForLevel(list, level)
+        local best = list[1] and list[1][2]
+        for _, e in ipairs(list) do
+            if e[1] <= level then best = e[2] end
+        end
+        return best
+    end
+    -- a guide name of an older version of this file -> the guide that takes its place
+    local function Renamed(plain)
+        local level = tonumber(plain:match("^(%d+)")) or 1
+        local zone = (plain:gsub("^[%d%-]+ ", ""))
+        local part = tonumber(zone:match("%(part (%d+) of"))
+        zone = (zone:gsub(" %(.*$", ""))
+        local list = ZONES[MEMBER[zone] or zone]
+        if not list then return ForLevel(CHAIN, level) end
+        if part and list[part] and #list > 1 then return list[part][2] end
+        return ForLevel(list, level)
+    end
     if type(addon) == "table" and type(addon.OnInitialize) == "function" and not addon.czgResetHook then
         addon.czgResetHook = true
         local orig = addon.OnInitialize
@@ -6762,15 +7002,11 @@ do
                 end
                 if d.currentGuideGroup == GROUP then
                     local name = d.currentGuideName
-                    -- the addon keeps "1-11 Dun Morogh" as "01-11 Dun Morogh": compare in this file's form
-                    local plain = type(name) == "string" and (name:gsub("^0(%%d)%%-0?(%%d)", "%%1-%%2")) or nil
+                    -- compare in this file's form ("01-11 ..." -> "1-11 ...")
+                    local plain = type(name) == "string" and (name:gsub("^0(%d)%-0?(%d)", "%1-%2")) or nil
                     if plain and not NAMES[plain] then
-                        -- the guide was renamed (the level range is part of its name): open the guide of the same zone
-                        local zone = (plain:gsub("^[%%d%%-]+ ", ""))
-                        zone = (zone:gsub(" %%(.*$", ""))
-                        local new = FIRST[zone]
-                        if new and type(addon.affix) == "function" then new = (new:gsub("^(%%d)-(%%d%%d?)", addon.affix)) end
-                        if new then d.currentGuideName = new end
+                        local new = Renamed(plain)
+                        if new then d.currentGuideName = Affix(new) end
                     end
                     d.currentStep, d.currentStepId = 1, nil
                     d.stepSkip, d.completedWaypoints = {}, {}
@@ -6785,8 +7021,27 @@ do
             return r
         end
     end
+    -- No guide open (a new character, or a saved guide that is gone): the addon calls LoadDefaultGuide, which this client
+    -- does not define. Open the starting zone of the character's race while the character is still in it, otherwise the
+    -- chain guide planned for its level.
+    if type(addon) == "table" and addon.LoadDefaultGuide == nil and #CHAIN > 0 then
+        addon.LoadDefaultGuide = function()
+            local level = (UnitLevel and UnitLevel("player")) or 1
+            local s = addon.player and START[addon.player.race]
+            local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+            local name
+            if s and (level < CHAIN[1][1] or (level <= s[3] and map == s[2])) then
+                name = s[1]
+            else
+                name = ForLevel(CHAIN, level)
+            end
+            local g = name and addon.GetGuideTable and addon.GetGuideTable(GROUP, Affix(name))
+            if g then addon:LoadGuide(g) end
+        end
+    end
 end
-""" % (stamp, lua_first, lua_names)
+""".replace("@BUILD@", stamp).replace("@NAMES@", lua_names).replace("@ZONES@", lua_zones).replace("@MEMBER@", lua_member) \
+   .replace("@CHAIN@", lua_chain).replace("@START@", lua_start)
     # What this file was built from, so that a build can be told apart from a build of other inputs.
     # Every file the build has read is listed with its hash (report.json, chain.json), as <folder>/<path inside it>.
     def sha(paths, text=False):
@@ -6816,7 +7071,7 @@ end
                                 RXPGuides=toc_version(f"{RXP_DIR}/RXPGuides.toc")),
                   settings={k: os.environ.get(k, "") for k in ("PYTHONHASHSEED", "BATCH", "OPTIMIZE", "SERVICES", "DROP_FRAC", "DROP_LOW", "HUB_YD",
                                                                "CZG_EXCLUDE", "CZG_ONLY", "CZG_PLAN", "CZG_TRAVEL_SAME", "CZG_TRAVEL_SEA", "CZG_GRIND_EFF",
-                                                               "CZG_BEAM", "CZG_GRIND_WEIGHT", "CZG_LOCAL", "CZG_SEED")})
+                                                               "CZG_BEAM", "CZG_GRIND_WEIGHT", "CZG_LOCAL", "CZG_SEED", "CZG_DUNGEON_GUIDES")})
     conts = list(dict.fromkeys(PI[t]["continent"] for t in emit_order))
     head = ('-- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: ' + " and ".join(conts) + '.\n-- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.\n-- Independent project, not made or endorsed by RestedXP or the Questie team.\n'
             + f'-- Built from generator {inputs["generator"]} and data {inputs["data"]} (see report.json).\n'
@@ -6888,7 +7143,7 @@ end
     json.dump(dict(report=report, inputs=inputs, run=run, model=model, splits=SPLITS,
                    travel={n: round(BUILT[n][0]["travel"]) for n in names},
                    greedy_travel={n: round(BUILT[n][0]["greedy_travel"]) for n in names},
-                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
+                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}, dungeon_parts=DPARTS), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
     for r in report:
         if r["status"] == "ok":
             say(f"{r['title']:<52} q{r['qlo']}-{r['qhi']} quests {r['quests']:>3} qXP {r['xp']:>7,} kXP {r['kill_xp']:>7,} grind {r['grind_xp']:>6,} "
