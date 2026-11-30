@@ -25,9 +25,18 @@ SERVICES = _os.environ.get("SERVICES", "1") == "1"
 # less XP than spending that time killing mobs of your level, and no kept quest depends on it.
 DROP_FRAC = float(_os.environ.get("DROP_FRAC", "1.0"))
 DROP_LOW = _os.environ.get("DROP_LOW", "1") == "1"    # efficiency first: a quest slower than grinding is dropped
+# The final build of each guide searches its route ROUTE_TRIES more times, each from a different start (the nearest-first
+# choice reads every distance with up to SEED_SPREAD of random noise), and keeps the fastest route that ends every part at
+# the same level and adds no problem to the guide. The searches are seeded: the guides are the same on every run.
+ROUTE_TRIES = int(_os.environ.get("CZG_ROUTE_TRIES", "6"))
+SEED_SPREAD = 0.5
 # The planner's weight on pure grinding (CZG_GRIND_WEIGHT, default 1): a quest is kept while it is up to this many times
 # slower than grinding, since the XP it gives would otherwise be ground with no quest at all.
 DROP_GRIND_WEIGHT = float(_os.environ.get("CZG_GRIND_WEIGHT", "1.0"))
+# The final build tries each unit the efficiency test puts under DROP_TEST times grinding (divided by the weight): it is
+# built again without it and the drop is kept when the run gains at least DROP_MIN_SEC (the estimate alone is often wrong:
+# taking a quest out changes the route, and a quest that looks slow can save walking elsewhere, or the other way round).
+DROP_TEST, DROP_MIN_SEC = 1.4, 60
 
 # Eastern Kingdoms outdoor zones and cities: areaId -> name
 ZONES = {
@@ -1599,7 +1608,7 @@ def _elsewhere_end(q, zone):
     if not named_: return False
     ids_ = pos(q.get("3"), 0) or []
     return bool(ids_) and all(any(zone_of(int(a)) in named_ for a in area_map((NPC.get(n) or {}).get("7"))) for n in ids_)
-def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
+def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     stats = collections.Counter()
     quests = {}
     CLASS_AWAY = []         # class quests that start here and leave the zone: (filter, id, name, where it is handed in)
@@ -1929,6 +1938,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
 
     accepted, turned, steps = set(), set(), []
     done_objs = set()
+    # seed > 0: another route search for the final build (see full()). The nearest-first choice of the next step reads
+    # each distance with up to SEED_SPREAD of random noise, so the route starts out differently; seed 0 is the plain search.
+    import random as _random
+    _seed_rng = _random.Random(seed * 1000003 + len(quests)) if seed else None
     # Quests whose work has no objective list and no place: never handed in before the route has been somewhere else.
     unl = {i for i, v in quests.items() if v["unplaced"]}
     away = {i for i in unl if quests[i]["inbound"]}
@@ -2105,7 +2118,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
             part += 1; parts.append(dict(arrive=level))
             continue
         first = False
-        d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0], 1), c[1], c[3]))
+        if _seed_rng is None: d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0], 1), c[1], c[3]))
+        else: d, _, kind, i, p, g, o = min(cands, key=lambda c: (round(c[0] * (1 + SEED_SPREAD * _seed_rng.random()), 1), c[1], c[3]))
         v = quests[i]
         gain, kills, at = 0, 0, level
         if kind == "A": accepted.add(i); v["accept_level"] = level; acc_seq[i] = len(steps)
@@ -2997,6 +3011,29 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
             if _os.environ.get("CZG_DEBUG"): print("UNIT drop", sorted(worst[1]), round(worst[0], 2), file=sys.stderr)
         return sorted(gone)
     low = _Later(find_low)          # worked out only when the drop rounds ask for it (the arrival-level sweep never does)
+    def unit_list():
+        """Every unit find_low judges, with its ratio to grinding by the same estimate (its first round): the final build
+        tries them one at a time, slowest first. [(ratio, frozenset of quest ids)]"""
+        plan = [t for t in steps]; full = plan_cost(plan); out, seen = [], set()
+        if full is None: return out
+        for i in sorted(turned):
+            if quests[i]["cond"] or quests[i]["lvl"] < 6 or any(o.get("noobj") and blind_secs(quests[j], o) >= BLIND_SEC
+                                                                 for j in unit(i) for o in quests[j]["objs"]): continue
+            u = frozenset(unit(i))
+            if u in seen: continue
+            seen.add(u)
+            rest = plan_cost([t for t in plan if t["q"] not in u])
+            if rest is None:
+                mine = [t for t in plan if t["q"] in u and not t.get("cond")]
+                walk = lambda seq: sum(yards(a["p"], b["p"]) for a, b in zip(seq, seq[1:]) if "S" not in (a["kind"], b["kind"]) and b["kind"] != "B")
+                base_ = [t for t in plan if not t.get("cond")]
+                secs = sum(t["act_s"] for t in mine) + max(0.0, walk(base_) - walk([t for t in base_ if t["q"] not in u])) / speed(max([t["level"] for t in mine] or [1]))
+                xp = sum(t["xp"] + t["kxp"] for t in mine)
+            else: secs, xp = full[0] - rest[0], full[1] - rest[1]
+            if secs < 90: continue
+            lvl = max([t["level"] for t in steps if t["q"] in u] or [1])
+            out.append((round((xp / secs) / (mob_xp(lvl, lvl) / (KILL_SEC + GRIND_WALK)), 4), u))
+        return sorted(out, key=lambda x: (x[0], sorted(x[1])))
     # Auction-house option: what buying a tradeable objective item really saves. The plan is counted again without
     # that objective's kills; kills that another objective needs anyway are still there and are not "saved".
     _k0 = sum(t["kills"] for t in steps if t["kind"] == "O" and not t.get("cond"))
@@ -3140,7 +3177,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
         flat_ = [t for P in parts for t in P["steps"]]
     travel = sum(dist(a["p"], b["p"]) for a, b in zip(steps, steps[1:]))
     return dict(zone=zone, name=zname, lo=lo, hi=hi, parts=parts, quests=quests, carried=carried, unreachable=skipped,
-                travel=travel, greedy_travel=greedy_travel, low=low, class_away=sorted(CLASS_AWAY)), stats
+                travel=travel, greedy_travel=greedy_travel, low=low, units=_Later(unit_list), class_away=sorted(CLASS_AWAY)), stats
 
 TALK_ICON = "|Tinterface/worldmap/chatbubble_64grey.blp:20|t"
 
@@ -4962,13 +4999,13 @@ def cached_unit(unit, args, fn, final=False):
     return res
 def _cache_wrap_build():
     """Log a key of every build_zone call (arguments and keyed tables), to count builds repeated inside one run."""
-    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0):
+    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         if _CACHE["on"]:
             try:
-                k_ = _cenc_hash([sorted(zone), zname, sorted(exclude), entry, entry2] + [(n_, globals()[n_]) for n_ in _CACHE_KEYED])
-                _cache_log(f"call {k_[:16]} {zname} {entry} {entry2} {len(exclude)}")
+                k_ = _cenc_hash([sorted(zone), zname, sorted(exclude), entry, entry2] + ([seed] if seed else []) + [(n_, globals()[n_]) for n_ in _CACHE_KEYED])
+                _cache_log(f"call {k_[:16]} {zname} {entry} {entry2} {len(exclude)}" + (f" seed {seed}" if seed else ""))
             except TypeError: pass
-        return _build_zone_inner(zone, zname, exclude, entry, entry2)
+        return _build_zone_inner(zone, zname, exclude, entry, entry2, seed)
     return build_zone_logged
 def _cache_summary():
     """<out>/cache.txt: units by result, and how many build_zone calls repeated an earlier one exactly."""
@@ -5054,6 +5091,21 @@ def plan_zone(zname, e1=0, e2=0):
 def task_plan(key):
     claims_view(key[0])                   # (what plan_zone does first: the cache key sees the table the builds read)
     return cached_unit("plan", (tuple(key), AREAS[key[0]], frozenset(EXTRA_EXCL.get(key[0], ()))), lambda: summary(*plan_zone(*key)))
+def final_build(n, ex, req, seed, units):
+    """One final build of guide n: the quests ex left out, route search `seed` (0: the plain one). units: keep the drop
+    round's unit list in it (as plain data, so that the build cache can store it)."""
+    claims_view(n)
+    def build():
+        z_, st_ = build_zone(AREAS[n], n, ex, entry=req[0], entry2=req[1], seed=seed)
+        if z_: z_["units"] = list(z_["units"]) if units else []
+        return z_, st_
+    return cached_unit("final", (AREAS[n], n, ex, tuple(req)) + ((seed,) if seed else ()), build, final=True)
+def task_final(key):
+    """A final build on a worker process, for the build cache (the main process then reads it from there); returns the
+    unit list of a build that keeps one."""
+    n, ex, req, seed, units = key
+    z_, _ = final_build(n, frozenset(ex), tuple(req), seed, units)
+    return [(r, sorted(u)) for r, u in z_["units"]] if units and z_ else None
 
 # ---- Worker processes without fork (Windows) ----
 # A spawned worker imports this file afresh, so it has every table the module builds at import, but not what the main
@@ -5486,13 +5538,76 @@ if __name__ == "__main__":
         for n in sorted(STARTERS & set(names)): REQ[n] = (0, 0)
 
     # ---- final builds ----
-    def full(n):
-        s = summ(n, *REQ[n])
-        claims_view(n)
-        z, stats = cached_unit("final", (AREAS[n], n, frozenset(s["excluded"]), tuple(REQ[n])),
-                               lambda: build_zone(AREAS[n], n, frozenset(s["excluded"]), entry=REQ[n][0], entry2=REQ[n][1]), final=True)
-        z["excluded"], z["dropped"], z["entry"] = frozenset(s["excluded"]), [tuple(d) for d in s["dropped"]], REQ[n][0]
-        return z, stats
+    def problems_of(z_):
+        """The problems validate() finds in a built guide, from a trial write of a copy of it (nothing is kept)."""
+        import copy as _copy
+        z_, st_, out_ = _copy.deepcopy(z_), dict(acc=set(), tur=set()), []
+        for k_, P_ in enumerate(z_["parts"]):
+            out_ += validate(z_, P_, emit_part(z_, P_, k_ + 1, lambda *a: []), st_)
+        return out_
+    # ---- final builds: drop round by measured rebuilds, then the route searches (the choice of each guide's build) ----
+    # Every candidate build starts from the same tables (UNIQUE_NAMES, BUY_FROM as the planning left them), as a worker
+    # process would, so the choice is the same for any CZG_JOBS; the chosen build is then made (or read from the cache)
+    # guide after guide, each from the tables the one before left, as before.
+    FINAL_LOG = []
+    def one(n, ex, seed, units=False, state=None):
+        names_, buy_ = state if state is not None else FINAL_PRE
+        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(names_); BUY_FROM.clear(); BUY_FROM.update(buy_)
+        z_, st_ = final_build(n, ex, REQ[n], seed, units)
+        return dict(ex=ex, seed=seed, z=z_, stats=st_)
+    def drop_round(n, base):
+        """Each unit the estimate puts under DROP_TEST times grinding (divided by the grind weight) is left out in a
+        rebuild of its own; those that gain at least DROP_MIN_SEC are then left out together, best first, each kept
+        while the run still gains. Returns the build without them and [(quest id, name)]."""
+        w = DROP_GRIND_WEIGHT
+        if not (DROP_LOW and base["z"] and base["z"]["parts"]): return base, []
+        gain = []
+        for ratio, u in base["z"]["units"]:
+            if ratio >= DROP_TEST / w: break
+            if not u.isdisjoint(base["ex"]): continue
+            t = one(n, base["ex"] | u, 0)
+            d = run_change(base["z"], t["z"], w)
+            if d is not None and d <= -DROP_MIN_SEC: gain.append((d, ratio, sorted(u), t))
+        cur, out = base, []
+        for d, ratio, u, t in sorted(gain, key=lambda x: (round(x[0], 1), x[2])):
+            if cur is not base:
+                t = one(n, cur["ex"] | set(u), 0); d = run_change(cur["z"], t["z"], w)
+            if d is None or d > -DROP_MIN_SEC: continue
+            nm_ = [cur["z"]["quests"][i]["name"] for i in u if i in cur["z"]["quests"]]
+            out += [(i, cur["z"]["quests"][i]["name"]) for i in u if i in cur["z"]["quests"]]
+            say(f"  drop round, {n}: {', '.join(nm_)} left out (estimate {ratio:.2f} of grinding): the run gains {-d / 60:.1f} min")
+            cur = t
+        return cur, out
+    def pick(n, sets):
+        """The fastest build among the plain builds of the quest sets and their route searches: same arrival levels, each
+        route search ending every part where the plain build of its set does, and no problem the plain build of the
+        plan's set does not have. Time is compared to the same XP: the guide's time plus grinding (times the grind
+        weight) from where each part ends to where the best one ends."""
+        w, base = DROP_GRIND_WEIGHT, sets[0]
+        tried = [t for t0 in sets for t in [t0] + ([one(n, t0["ex"], sd) for sd in range(1, ROUTE_TRIES + 1)] if t0["z"] and t0["z"]["parts"] else [])]
+        if len(tried) == 1 or not (base["z"] and base["z"]["parts"]): return base
+        def ends(z_): return [(P["arrive"], P["end"]) for P in z_["parts"]]
+        arr0 = [P["arrive"] for P in base["z"]["parts"]]
+        ok = [t for t in tried if t["z"] and [P["arrive"] for P in t["z"]["parts"]] == arr0
+              and ends(t["z"]) == ends(next(t0 for t0 in sets if t0["ex"] == t["ex"])["z"])]
+        top = [max(xp_pos(t["z"]["parts"][k]["end"], t["z"]["parts"][k].get("pct", 0)) for t in ok) for k in range(len(arr0))]
+        def cost(t): return sum(P["secs"] + w * grind_secs(xp_pos(P["end"], P.get("pct", 0)), top[k]) for k, P in enumerate(t["z"]["parts"]))
+        keep, probs0, refused = base, None, 0
+        for t in sorted(ok, key=lambda t: (round(cost(t), 1), t["ex"] != base["ex"], t["seed"])):
+            if t is base: break
+            try:
+                if probs0 is None: probs0 = set(problems_of(base["z"]))
+                if set(problems_of(t["z"])) <= probs0: keep = t; break
+            except Exception as e:
+                say(f"  final build, {n}: the trial write failed ({type(e).__name__}: {e}); the plain build stays"); break
+            refused += 1
+        saved = (cost(base) - cost(keep)) / 60
+        FINAL_LOG.append((n, keep["seed"], saved, len(ok), refused, keep["ex"] != base["ex"]))
+        if keep is not base:
+            say(f"  final build, {n}: " + (f"route search {keep['seed']} of {ROUTE_TRIES}" if keep["seed"] else "the plain route") +
+                (" without the quests the drop round left out" if keep["ex"] != base["ex"] else "") +
+                f" is {saved:.1f} min faster than the plain build ({len(ok)} of {len(tried)} builds keep the parts; {refused} refused for a new problem)")
+        return keep
     if PLAN_IN and _only:
         for n in names: SUM[(n,) + REQ[n]] = dict(excluded=PLAN_IN["zones"][n]["excluded"], dropped=PLAN_IN["zones"][n]["dropped"])
     # guide_order() ranks guides by GUIDE_LEVEL: once the chain is known, that is the chain position.
@@ -5514,6 +5629,37 @@ if __name__ == "__main__":
                 globals()["GUIDE_LEVEL"][n] = -1 if n in STARTERS else at[0] if at else -0.5
                 if at and "GUIDE_LAST" in globals(): globals()["GUIDE_LAST"][n] = at[-1]
                 GUIDE_PARTS[n] = {t[1] + 1: i for i, t in enumerate(order) if t[0] == n}
+    FINAL_PRE = (set(UNIQUE_NAMES), dict(BUY_FROM))
+    # With the build cache and worker processes, the candidate builds run on the workers first, in three batches (plain
+    # builds and their route searches; the drop round's single tests; the route searches of the quest sets the drop
+    # round finds); the choice then reads them from the cache.
+    pre_ = _CACHE["on"] and JOBS > 1 and bool(ROUTE_TRIES or DROP_LOW)
+    def prebuild(keys, what):
+        if not (pre_ and keys): return
+        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(FINAL_PRE[0]); BUY_FROM.clear(); BUY_FROM.update(FINAL_PRE[1])
+        say(f"final builds: {len(keys)} {what} on {JOBS} processes")
+        run_tasks(task_final, keys)
+    EX0 = {n: frozenset(summ(n, *REQ[n])["excluded"]) for n in names}
+    prebuild([(n, sorted(EX0[n]), list(REQ[n]), sd, sd == 0) for n in names for sd in range(ROUTE_TRIES + 1)], "plain builds and route searches")
+    BASE = {n: one(n, EX0[n], 0, units=True) for n in names}
+    prebuild([(n, sorted(EX0[n] | set(u)), list(REQ[n]), 0, False) for n in names if DROP_LOW and BASE[n]["z"]
+              for r, u in BASE[n]["z"]["units"] if r < DROP_TEST / DROP_GRIND_WEIGHT and u.isdisjoint(EX0[n])], "drop tests")
+    DROPS = {n: drop_round(n, BASE[n]) for n in names}
+    prebuild([(n, sorted(DROPS[n][0]["ex"]), list(REQ[n]), sd, False) for n in names if DROPS[n][1] for sd in range(1, ROUTE_TRIES + 1)],
+             "route searches without the dropped quests")
+    CHOICE = {n: pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else [])) for n in names}
+    if FINAL_LOG:
+        say(f"final builds: {sum(1 for r in FINAL_LOG if r[1])} of {len(FINAL_LOG)} guides keep a seeded route search, {sum(1 for r in FINAL_LOG if r[5])} "
+            f"leave out what the drop round found, {sum(r[2] for r in FINAL_LOG):.1f} min faster in all "
+            f"({sum(r[4] for r in FINAL_LOG)} faster builds refused for a new problem)")
+    UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(FINAL_PRE[0]); BUY_FROM.clear(); BUY_FROM.update(FINAL_PRE[1])
+    def full(n):
+        c = CHOICE[n]
+        t = one(n, c["ex"], c["seed"], state=(set(UNIQUE_NAMES), dict(BUY_FROM)))
+        z, stats = t["z"], t["stats"]
+        z["excluded"], z["entry"] = c["ex"], REQ[n][0]
+        z["dropped"] = [tuple(d) for d in summ(n, *REQ[n])["dropped"]] + (DROPS[n][1] if c["ex"] != EX0[n] else [])
+        return z, stats
     BUILT = {n: full(n) for n in names}
     if PLAN_IN and _only:          # a single zone built at an earlier plan's levels may have fewer parts than that plan
         order = [t for t in order if t[0] not in BUILT or t[1] < len((BUILT[t[0]][0] or {}).get("parts") or [])]

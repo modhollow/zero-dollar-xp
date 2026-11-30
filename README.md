@@ -154,6 +154,7 @@ Settings (environment variables):
 | `CZG_CACHE=<dir>` | Keep every planning and zone build on disk, so a rerun with unchanged inputs is fast. Unset or empty: no cache |
 | `CZG_ONLY="Zone A,Zone B"` | Build only these zones (a quick test; the cross-guide rules are off). Run `generate.py` directly for this, as `build.sh` clears it |
 | `CZG_JOBS=<n>` | Worker processes for the planning builds (default: one per core; 1 = none). The guides are the same for any value |
+| `CZG_ROUTE_TRIES=<n>` | Route searches the final build of each guide makes besides the plain one (default 6; 0 = only the plain one, a quicker build; `build.sh` clears it). With `CZG_CACHE` set they run on the worker processes too |
 | `CZG_CONFIG=<files>` | Zone configuration files to use instead of `kalimdor_all.json` |
 | `RXP_DIR=<dir>` | The RXPGuides folder, when running `generate.py` directly (`build.sh` sets it from its fourth argument) |
 
