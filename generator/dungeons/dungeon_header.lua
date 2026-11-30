@@ -11,6 +11,8 @@ do
     local _, addon = ...
     local BUILD = "@BUILD@"
     local GROUP = "@GROUP@"
+    -- dungeon name -> the guide's full name (its level band is part of it): a guide whose band changed keeps its place
+    local NAMES = @NAMES@
     if type(addon) == "table" and type(addon.OnInitialize) == "function" and not addon.cdgResetHook then
         addon.cdgResetHook = true
         local orig = addon.OnInitialize
@@ -23,6 +25,11 @@ do
                     end
                 end
                 if d.currentGuideGroup == GROUP then
+                    local name = d.currentGuideName
+                    if type(name) == "string" then
+                        local full = NAMES[(name:gsub("^%d+%-%d+ ", ""))]
+                        if full then d.currentGuideName = full end
+                    end
                     d.currentStep, d.currentStepId = 1, nil
                     d.stepSkip, d.completedWaypoints = {}, {}
                 end

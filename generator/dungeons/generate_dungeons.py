@@ -1637,7 +1637,8 @@ def main():
     text = "\n".join(body)
     build_id = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
     header = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dungeon_header.lua"), encoding="utf-8").read()
-    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP)
+    names = "{" + ", ".join('["%s"] = "%d-%d %s"' % (i["name"], i["band"][0], i["band"][1], i["name"]) for i, h, w in guides) + "}"
+    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP).replace("@NAMES@", names)
     with open(os.path.join(OUT, "CustomDungeonGuides.lua"), "w", encoding="utf-8", newline="\n") as f:
         f.write(header + "\n" + text)
     json.dump([dict(id=i["id"], name=i["name"], band=i["band"], level0=i["level0"], core=i["core"], quests=i["quests"],
