@@ -316,8 +316,15 @@ do
         local other = math.max(0, gained - g.quest - (g.extraGot or 0) - (g.killGot or 0) - (g.otherGot or 0))
         Say("  Other XP since the first XP recorded here (exploring, rested bonus): about %s. The guide's kill and grind estimate for the whole guide is %s.",
             Comma(other), Comma(p.k))
-        local rested = GetXPExhaustion and GetXPExhaustion()
-        if rested and rested > 0 then Say("  You have rested XP, which doubles kill XP. The guide does not count it.") end
+        local rested = GetXPExhaustion and tonumber(GetXPExhaustion())
+        if rested and rested > 0 then
+            -- kill XP is doubled until the rested amount has been earned that way
+            local each = MobXP(UnitLevel("player") or 1, UnitLevel("player") or 1)
+            Say("  Rested: %s XP: kills pay double until it is used up (about %s kills of your level). The guide does not count it.",
+                Comma(rested), Comma(math.ceil(rested / math.max(1, 2 * each))))
+        else
+            Say("  No rested XP. It builds while you are logged out, fastest in an inn or a city, and doubles kill XP until it is used up.")
+        end
         for i = 1, math.min(#off, 8) do Say("  %s", off[i]) end
         if #off > 8 then Say("  ...and %d more quests that differed.", #off - 8) end
         if #off == 0 and n > 0 then Say("  Every hand-in matched the guide within 5%%.") end

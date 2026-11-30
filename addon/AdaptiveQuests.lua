@@ -3,7 +3,7 @@
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
 
 --[[
-AdaptiveQuests.lua (v4) - live quest-state adaptation for RXPGuides
+AdaptiveQuests.lua (v5) - live quest-state adaptation for RXPGuides
 
 Problem this solves
   Stock RXP evaluates quest conditions (.isOnQuest, .isQuestTurnedIn,
@@ -43,7 +43,7 @@ Added in v3: what only the game knows (the quest data cannot tell)
   7. Steps that need a quest whose pickup is set aside stay hidden (their
      parts for that quest complete themselves) and come back with the quest.
   8. Level: a pickup whose required level a guide file registered
-     (addon.adaptive.RegisterQuestLevels) and the generator's "reach level N"
+     (RegisterQuestLevels or RegisterQuestInfo) and the generator's "reach level N"
      steps show "Needs level N, you are level M".
   9. Standing at a step's pin for a while with its NPC never seen and no
      window opened gives a one-line hint; skipping the step by hand then sets
@@ -66,6 +66,24 @@ plan export, addon.czgPlan; every other guide is left alone)
       level when this one no longer fits. /rxpa xp shows it again;
       /rxpa xp off | on hides or shows the XP lines.
 
+Added in v5: steps done out of order, and the chain of guides
+  12. A pickup whose pre-quest was skipped says so before the walk to it
+      (one red line, one chat line naming the quest and its step). The
+      pre-quest's step comes back as a Recovery step when going back pays
+      at least three quarters of what grinding would; otherwise the pickups
+      that need it are set aside and come back if it is done after all.
+      A pre-quest in another guide, or in none, is named with its guide or
+      its giver. A quest the game will not offer any more (its exclusive
+      partner or the quest its breadcrumb leads to is done) is never brought
+      back. Every pickup shows the level it needs. /rxpa pre lists what
+      waits in the rest of the guide.
+  13. The closing step names the guide the addon will really open next: the
+      first of the guide's "#next" list it still offers this character
+      (a guide above its "#maxlevel" is passed over).
+  14. "Reach level N" steps say how many kills of your level that takes, and
+      how many with your rested XP. /rxpa go <zone | level> opens the guide
+      of a zone, or the chain guide for a level.
+
 Modes (settings panel, or /rxpa adapt | skip | never)
   adapt  default, described above
   skip   stock RXP behaviour, module inactive
@@ -79,8 +97,11 @@ For guide files
       marked #czgtry is never pulled back as a Recovery step by a missing
       quest, and #czgnote steps (arrival, level, closing) never come back.
   addon.adaptive.RegisterQuestLevels({[questId] = level, ...}) at file scope.
+  addon.adaptive.RegisterQuestInfo({[questId] = {p, g, pa, l, x, b, gd, w}, ...}):
+      what the game checks before it offers each quest (see "Prerequisites
+      the player skipped" below); without it Questie's database is used.
 
-Slash: /rxpa  (status | adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | xp [on|off])
+Slash: /rxpa  (status | adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | pre | xp [on|off] | go <zone|level>)
 
 Load after functions.lua and before GuideLoader.lua (see RXPGuides.toc).
 ]]
@@ -312,6 +333,12 @@ end
 local function QName(id)
     local cid = Conv(id)
     local name = cid and addon.GetQuestName and addon.GetQuestName(cid)
+    if not (name and name ~= "") then
+        -- the client has not loaded that quest yet: the guide file's plan has its name
+        local p = addon.czgPlan
+        local q = type(p) == "table" and type(p.quests) == "table" and p.quests[abs(tonumber(id) or 0)]
+        name = type(q) == "table" and type(q.n) == "string" and q.n or nil
+    end
     return name and name ~= "" and name or fmt("quest %d", tonumber(id) or 0)
 end
 
@@ -332,6 +359,11 @@ local function Repeatable(id)
     local q = QuestieQuest(id)
     return q and q.IsRepeatable and true or false
 end
+
+-- Prerequisites of quests (filled further down, in the "prerequisites" section): what the guide file
+-- registers with A.RegisterQuestInfo, else Questie's database. One table, so the main chunk keeps its locals.
+local PRE = {info = {}, crumbs = {}, note = setmetatable({}, {__mode = "k"}), seen = setmetatable({}, {__mode = "k"}), stamp = 0}
+A.prereq = PRE      -- for the tests and for other files
 
 ---------------------------------------------------------------------------
 -- Guide index: which steps accept / turn in which quests, and which
@@ -412,21 +444,21 @@ local function Fingerprint(step)
     return ""
 end
 
+-- Pre-quests of `id` not handed in yet: every missing one of a group, every option of a single list
+-- when none of them is done (Resolve takes the first option the guide can reach).
 local function QuestiePrereqs(id, out)
-    local q = QuestieQuest(id)
-    if not q then return end
-    if q.preQuestGroup then
-        for _, p in pairs(q.preQuestGroup) do
-            if not TurnedIn(p) then tinsert(out, p) end
+    local single, group = PRE.Pre(id)
+    if group then
+        for _, p in ipairs(group) do
+            if not PRE.Done(p) then tinsert(out, abs(p)) end
         end
     end
-    if q.preQuestSingle then
-        local any, first
-        for _, p in pairs(q.preQuestSingle) do
-            any = any or TurnedIn(p)
-            first = first or p
+    if single and single[1] then
+        local any
+        for _, p in ipairs(single) do any = any or TurnedIn(p) end
+        if not any then
+            for _, p in ipairs(single) do tinsert(out, p) end
         end
-        if not any and first then tinsert(out, first) end
     end
 end
 
@@ -457,6 +489,9 @@ local function Resolve(guide, id, current, depth, seen)
     depth, seen = depth or 0, seen or {}
     id = tonumber(id)
     if not id or depth > MAX_CHAIN_DEPTH or seen[id] or TurnedIn(id) then return end
+    -- a quest the game no longer offers (its exclusive partner, or what its breadcrumb leads to, is done)
+    -- has no pickup worth bringing back
+    if PRE.Gone(id) then return nil, nil, nil, nil, id end
     seen[id] = true
     local idx = BuildIndex(guide)
 
@@ -633,7 +668,7 @@ local function Surface(guide, idx, entry)
     if not (entries and step) then return false, "nostep" end
     local key = StepKey(step)
     local existing = entries[key]
-    if existing and existing.surfaced then return true end
+    if existing and existing.surfaced then return true, "already" end
     if existing and existing.kind ~= "pickup" then return false, "gated" end   -- keep the backlog entry and its condition
     -- v3: the generator marks a pickup the game may refuse "#czgtry" and housekeeping steps "#czgnote".
     -- Such a pickup is optional by design: a missing quest must not pull it back as a Recovery step.
@@ -737,7 +772,7 @@ local function Deferred(guide, id)
     local entries = guide and Entries(guide)
     if not entries then return false end
     for _, e in pairs(entries) do
-        if Has(e.rf, id) or (e.kind == "npc" and Has(e.ids, id)) then return true end
+        if Has(e.rf, id) or (e.kind == "npc" and Has(e.ids, id)) or Has(e.pq, id) then return true end
     end
     return false
 end
@@ -803,7 +838,7 @@ local function Describe(e, all)
     if e.kind == "npc" then
         tinsert(names, 1, tostring(e.npc or "?") .. (e.why == "hostile" and " was hostile" or " was not there"))
     elseif not names[1] then
-        for _, id in ipairs(e.ids or {e.qid}) do AddUnique(names, QName(id)) end
+        for _, id in ipairs(e.pq or e.ids or {e.qid}) do AddUnique(names, QName(id)) end
         if not all and not e.dq then return names[1] or QName(0) end
         for _, id in ipairs(e.dq or {}) do AddUnique(names, QName(id)) end
     end
@@ -999,6 +1034,11 @@ local function Tidy(e)
     if e.dq then
         for i = #e.dq, 1, -1 do if TurnedIn(e.dq[i]) then table.remove(e.dq, i) end end
         if not e.dq[1] then e.dq = nil end
+    end
+    -- pickups set aside for a missing pre-quest that the character now has after all
+    if e.pq then
+        for i = #e.pq, 1, -1 do if not Missing(e.pq[i]) then table.remove(e.pq, i) end end
+        if not e.pq[1] then e.pq = nil end
     end
 end
 
@@ -1226,8 +1266,20 @@ local function Recover(guide, id, needStep, current, ahead)
     end
 
     if sIdx and sIdx < current then
+        -- going back must pay (prerequisites section): otherwise the quest is let go in this guide, said once
+        local worth, w = PRE.Worth(guide, sIdx, viaPrereq or id)
+        if not worth then
+            announced[key] = true
+            d.dismissed = d.dismissed or {}
+            d.dismissed[key] = "worth"     -- let go: not worth going back (a hand skip stores true)
+            Print("%s isn't in your quest log, and going back to step %d for it is not worth it: %s. Its steps pass by themselves; /rxpa rescan offers it again.",
+                  QName(id), sIdx, PRE.WorthText(w))
+            return
+        end
         local ok, why = Surface(guide, sIdx, {kind = "pickup", qid = id, forKey = StepKey(needStep)})
-        if ok then
+        if ok and why == "already" then
+            announced[key] = true      -- that step is already back, and its line was given
+        elseif ok then
             announced[key] = true
             local lead = ahead and fmt("Step %d, coming up, needs %s, which", needStep.index, QName(id)) or QName(id)
             if viaPrereq then
@@ -1288,6 +1340,16 @@ local function CheckMissing(frame)
         addon.SetElementComplete(frame, true)
         return
     end
+    -- the game will never offer this quest again (prerequisites section): its parts pass by themselves
+    if missing and Mode() == "adapt" and PRE.Gone(id) then
+        if type(el.text) == "string" and el.text:find(MARK, 1, true) then
+            el.text = el.text:gsub(MARK_PATTERN, "")
+            el.aqTip = nil
+            addon.UpdateStepText(frame)
+        end
+        addon.SetElementComplete(frame, true)
+        return
+    end
     -- v3: the quest's pickup is set aside (the game refused it, or its NPC is hostile or not
     -- there), so this part cannot be done now. Let the step go on without it, and remember to
     -- bring the step back when the quest is in the log.
@@ -1342,10 +1404,17 @@ function A.LookAhead()
         -- steps behind an unmet quest gate will be skipped and backlogged; leave those alone
         if step and not step.sticky and #StepGates(step) == 0 then
             for _, el in ipairs(step.elements or {}) do
+                -- a pickup coming up whose pre-quest is missing: say so before the walk (prerequisites section)
+                if el.tag == "accept" and el.questId and not el.ids and not el.textOnly then
+                    local before = CountSurfaced(Entries(guide))
+                    Guard(PRE.Check, guide, step, el, true)
+                    if CountSurfaced(Entries(guide)) > before then return end -- one per pass
+                end
                 if (el.tag == "complete" or el.tag == "turnin") and el.questId and
                     not el.ids and not el.textOnly and not el.skipIfMissing then
                     local id = abs(el.questId)
-                    if not ignore[id] and not OnQuest(id) and not TurnedIn(id) and not Deferred(guide, id) then
+                    if not ignore[id] and not OnQuest(id) and not TurnedIn(id) and not Deferred(guide, id)
+                        and not PRE.Gone(id) then
                         local flag, here = IsFlaggable(guide, id, el.tag)
                         local pickedUpOnTheWay
                         for _, a in ipairs(idx.accept[id] or {}) do
@@ -1430,8 +1499,11 @@ end
 local function RefusalText(id, final, why)
     local need, lvl = A.questLevel[id], Level()
     local reason
+    local pre = PRE.Why and PRE.Why(id)     -- what the quest data says is missing (prerequisites section)
     if need and lvl < need then
         reason = fmt("needs level %d, you are level %d", need, lvl)
+    elseif pre then
+        reason = pre
     elseif why == "level" then
         reason = fmt("the game says your level is too low (you are level %d)", lvl)
     else
@@ -1450,6 +1522,8 @@ local function NoteAccept(guide, step, el, mode)
             local need, lvl = A.questLevel[id], Level()
             if need and lvl < need then msg = fmt("Needs level %d, you are level %d", need, lvl) end
         end
+        -- a missing pre-quest, or a quest the game no longer offers (prerequisites section)
+        msg = PRE.note[el] or msg
     end
     SetNote(el, msg)
 end
@@ -2550,12 +2624,59 @@ XP.Setup = function()
         return r
     end
 
-    -- A guide of the chain planned near level L, preferring the first one after this guide.
-    local function GuideForLevel(p, index, L)
+    -- The loaded guide of a plan title (in `group` when given, else the first of that name).
+    local function FindGuide(name, group)
+        name = NormName(name)
+        if not name then return nil end
+        if group and type(addon.GetGuideTable) == "function" then
+            local ok, g = pcall(addon.GetGuideTable, group, name)
+            if ok and type(g) == "table" then return g end
+        end
+        for _, g in pairs(type(addon.guides) == "table" and addon.guides or {}) do
+            if type(g) == "table" and g.name == name and (not group or g.group == group) then return g end
+        end
+        if group then return FindGuide(name) end
+    end
+
+    -- Would the addon offer this plan guide to this character now? A guide carries "#maxlevel": above it the addon
+    -- leaves the guide out of its list and passes over it at the end of the guide before it.
+    local function Offered(entry, group)
+        local g = FindGuide(entry.t, group)
+        if not g or type(addon.IsGuideActive) ~= "function" then return true end     -- not known here: as before
+        local ok, yes = pcall(addon.IsGuideActive, g)
+        return not ok or (yes and true or false)
+    end
+
+    -- The guide the addon opens when `guide` ends: the first guide of its "#next A;B;C" list that it offers this
+    -- character, else the last one listed (the addon's own rule). -> plan index, plan entry, names passed over
+    local function NextOf(p, guide)
+        if type(guide.next) ~= "string" then return end
+        local found, passed, last = nil, {}, nil
+        for raw in guide.next:gmatch("[^;]+") do
+            raw = raw:match("^%s*(.-)%s*$")
+            local group = raw:match("^(.-)\\") or guide.group
+            local name = NormName(raw)
+            for i, g in pairs(p.guides) do
+                if type(g) == "table" and NormName(g.t) == name then
+                    last = {i = i, g = g}
+                    if Offered(g, group) then found = last else passed[#passed + 1] = g.t end
+                    break
+                end
+            end
+            if found then break end
+        end
+        found = found or last
+        if found and passed[#passed] == found.g.t then passed[#passed] = nil end
+        if found then return found.i, found.g, passed end
+    end
+
+    -- A guide of the chain planned near level L, preferring the first one after this guide; never one the addon
+    -- no longer offers this character (above its "#maxlevel").
+    local function GuideForLevel(p, index, L, group)
         local best, bestScore
         for i, g in pairs(p.guides) do
             local a = type(g) == "table" and tonumber(g.a)
-            if a and i ~= index and a > 1 and a <= L + 1 and a >= L - 2 then
+            if a and i ~= index and a > 1 and a <= L + 1 and a >= L - 2 and Offered(g, group) then
                 local score = (i > index and 0 or 1000) + math.abs(a - L) * 100 + i / 1000
                 if not bestScore or score < bestScore then best, bestScore = i, score end
             end
@@ -2608,7 +2729,7 @@ XP.Setup = function()
             end
         end
         if L >= r.level + 3 or (r.planK > 0 and kp < 70) or losing then
-            local nextG = GuideForLevel(p, index, L)
+            local nextG = GuideForLevel(p, index, L, guide.group)
             if nextG then parts[#parts + 1] = fmt("consider the next guide: %s (planned for %d)", nextG.t, nextG.a) end
         end
         return table.concat(parts, "; ")
@@ -2622,23 +2743,76 @@ XP.Setup = function()
         for _, el in ipairs(step.elements or {}) do
             if el.tag == "zone" or (el.tag == "xp" and step.czgnote == nil) then closing = true end
         end
-        if not closing or type(guide.next) ~= "string" then return end
-        local nextName = NormName(guide.next)
-        local ng
-        for i, g in pairs(p.guides) do
-            if type(g) == "table" and NormName(g.t) == nextName then ng = {i = i, g = g} break end
-        end
-        if not (ng and tonumber(ng.g.a)) then return end
-        local a = ng.g.a
+        if not closing then return end
+        -- "#next A;B;C": the guide the addon will open, after the ones this character is past
+        local ni, ng, passed = NextOf(p, guide)
+        if not (ng and tonumber(ng.a)) then return end
+        local a = ng.a
+        local over = passed and passed[1] and fmt(" (the chain passes over %s: you are past %s)", table.concat(passed, ", "),
+                                                    #passed == 1 and "its level" or "their levels") or ""
         if L >= a + 3 then
-            local other = GuideForLevel(p, ng.i - 0.5, L)
-            local tail = other and other.t ~= ng.g.t and fmt(": consider %s (planned for %d)", other.t, other.a) or ""
-            return fmt("You are level %d; %s is planned for %d, so its mobs and quests pay less%s", L, ng.g.t, a, tail), true
+            local other = GuideForLevel(p, ni - 0.5, L, guide.group)
+            local tail = other and other.t ~= ng.t and fmt(": consider %s (planned for %d)", other.t, other.a) or ""
+            return fmt("You are level %d; %s is planned for %d, so its mobs and quests pay less%s%s", L, ng.t, a, tail, over), true
         end
-        return fmt("You are level %d; %s is planned for %d", L, ng.g.t, a), false
+        return fmt("You are level %d; %s is planned for %d%s", L, ng.t, a, over), false
+    end
+
+    local function TimeText(sec)
+        if sec < 5400 then return fmt("%d min", math.max(1, Round(sec / 60))) end
+        return fmt("%.1f h", sec / 3600)
+    end
+
+    -- Kills of mobs of your own level from now to level `target`: kills with the rested pool R (kill XP doubled
+    -- until R XP has been earned that way), their time at the plan's grind, and the kills without rest.
+    local function KillsTo(p, target, R)
+        local L, toNext = Level(), p.xpToNext
+        if L <= 0 or not tonumber(target) or target <= L or type(toNext) ~= "table" then return end
+        local have = tonumber((Game("UnitXP", "player"))) or 0
+        local kills, plain = 0, 0
+        R = math.max(0, R or 0)
+        for l = L, math.min(target, 60) - 1 do
+            local need = (tonumber(toNext[l]) or 0) - (l == L and have or 0)
+            local xp = MobXP(l, l)
+            if need > 0 and xp > 0 then
+                local doubled = math.min(need, R)
+                R = R - doubled
+                kills, plain = kills + doubled / (2 * xp) + (need - doubled) / xp, plain + need / xp
+            end
+        end
+        if kills <= 0 then return end
+        local g = type(p.grind) == "table" and p.grind or {}
+        local sec = (tonumber(g.sec) or GRIND_SEC) / math.max(0.1, tonumber(g.eff) or GRIND_EFF)
+        return math.ceil(kills), math.ceil(kills) * sec, math.ceil(plain)
+    end
+
+    local function Rested()
+        local r = tonumber((Game("GetXPExhaustion"))) or 0
+        return r > 0 and r or 0
+    end
+
+    -- A "reach level N" line (.xp N) the character is below: the kills it takes, and what rested XP does to them.
+    local function GrindText(p, el, L)
+        if el.tag ~= "xp" or type(el.level) ~= "number" or el.reverseLogic or el.completed or L >= el.level then return end
+        local R = Rested()
+        local kills, sec, plain = KillsTo(p, el.level, R)
+        if not kills then return end
+        if R > 0 and plain > kills then
+            return fmt("Rested: %s XP (kills pay double until it is used up): about %s kills (%s) to reach level %d instead of %s",
+                       Comma(R), Comma(kills), TimeText(sec), el.level, Comma(plain))
+        end
+        return fmt("About %s kills of your level (%s) to reach level %d. Rested XP doubles kill XP: it builds while you are logged out, fastest in an inn or a city",
+                   Comma(kills), TimeText(sec), el.level)
+    end
+
+    local function GrindLines(p, step, L, quiet)
+        for _, el in ipairs(step.elements or {}) do
+            if el.tag == "xp" then SetXPNote(el, GrindText(p, el, L), nil, quiet) end
+        end
     end
 
     local function XPLines(p, guide, step, L, quiet)
+        GrindLines(p, step, L, quiet)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
         local line, poor = KillLine(p, guide, step, L)
         SetXPNote(KillHolder(step), line, poor, quiet)
@@ -2761,6 +2935,7 @@ XP.Setup = function()
         local L = Level()
         for _, step in ipairs(ActiveSteps()) do
             if step.index and guide.steps[step.index] == step then
+                GrindLines(p, step, L)          -- a grind step's kill count, with what is left of the rested pool
                 for _, m in ipairs(MobNames(step)) do
                     if m == name then XPLines(p, guide, step, L) break end
                 end
@@ -2768,6 +2943,106 @@ XP.Setup = function()
         end
     end
     XP.Refresh, XP.OnKill, XP.Scrub, XP.Verdict, XP.NoXP = XPRefresh, OnKillXP, ScrubXP, Verdict, NoXP
+
+    -- For the prerequisites section: a plan quest's hand-in XP at level L, the planned kills of its
+    -- objectives, and what grinding pays per hour at L. nil when the guide file has no plan.
+    XP.QuestAt = function(id, L)
+        local p = Plan()
+        local q = p and (p.quests[id] or Extra(p, id))
+        if type(q) ~= "table" then return nil end
+        if Scalable(q) then return QuestXP(q.b, q.ql, L) end
+        return tonumber(q.x)
+    end
+    XP.KillsOf = function(id)
+        local p = Plan()
+        if not p then return 0 end
+        local n, prefix = 0, tostring(id) .. ":"
+        for key, e in pairs(p.steps) do
+            if type(key) == "string" and key:sub(1, #prefix) == prefix and type(e) == "table" then n = n + (tonumber(e.k) or 0) end
+        end
+        return n
+    end
+    XP.GrindAt = function(L)
+        local p = Plan()
+        return p and GrindPerHour(p, L) or nil
+    end
+    -- The plan's running speed at level L in yards a second (it rides from its mount level).
+    XP.Speed = function(L)
+        local p = Plan()
+        local g = p and type(p.grind) == "table" and p.grind or {}
+        if tonumber(g.mount) and tonumber(g.myps) and (L or 0) >= g.mount then return g.myps end
+        return tonumber(g.yps) or 7
+    end
+
+    -- /rxpa xp: the rested pool, and the kills to the level an active step asks for.
+    XP.RestedText = function(guide)
+        local p, L = Plan(), Level()
+        if not p or L <= 0 then return nil end
+        for _, step in ipairs(ActiveSteps()) do
+            if not guide or (step.index and guide.steps[step.index] == step) then
+                for _, el in ipairs(step.elements or {}) do
+                    local t = GrindText(p, el, L)
+                    if t then return t end
+                end
+            end
+        end
+        local R = Rested()
+        if R <= 0 then return nil end
+        local xp = MobXP(L, L)
+        return fmt("Rested: %s XP: kills pay double until it is used up (about %s kills of your level)", Comma(R),
+                   Comma(math.ceil(R / math.max(1, 2 * xp))))
+    end
+
+    -- /rxpa go <zone words | level>: open the plan guide that fits. -> message
+    XP.Go = function(arg)
+        local p = Plan()
+        if not p then return "No guide file with a plan is loaded." end
+        local group = addon.currentGuide and PlanGuide(addon.currentGuide) and addon.currentGuide.group or nil
+        local L, best = tonumber(arg), nil
+        local function Fits(g)      -- a starting zone is for the races it is planned for
+            if not (type(g.w) == "string" and g.w ~= "" and type(addon.applies) == "function") then return true end
+            local ok, yes = pcall(addon.applies, g.w)
+            return not ok or (yes and true or false)
+        end
+        if L then
+            -- the chain guide planned for the highest level up to L (ties: the earlier one); below the chain, the
+            -- starting zone of this character's race
+            for i, g in pairs(p.guides) do
+                local a = type(g) == "table" and tonumber(g.a)
+                if a and a <= L and (g.c == nil or g.c == "chain") and a > 1 and
+                   (not best or a > best.g.a or (a == best.g.a and i < best.i)) then best = {i = i, g = g} end
+            end
+            if not best then
+                for i, g in pairs(p.guides) do
+                    if type(g) == "table" and tonumber(g.a) == 1 and (g.c == nil or g.c == "start") and Fits(g) and
+                       (not best or i < best.i) then best = {i = i, g = g} end
+                end
+            end
+            if not best then return fmt("No guide of the plan starts at or below level %d.", L) end
+        else
+            local words = {}
+            for w in tostring(arg or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+            if not words[1] then return "Usage: /rxpa go <zone> or /rxpa go <level>, for example /rxpa go feralas or /rxpa go 30" end
+            local mine = Level()
+            for i, g in pairs(p.guides) do
+                local t = type(g) == "table" and type(g.t) == "string" and g.t:lower()
+                local all = t and true
+                for _, w in ipairs(words) do all = all and t:find(w, 1, true) ~= nil end
+                if all and Fits(g) then
+                    -- several (a zone in two parts): the one planned nearest below your level, else the lowest
+                    local a = tonumber(g.a) or 0
+                    local score = (a <= mine and (mine - a) or (1000 + a)) * 1000 + i
+                    if not best or score < best.score then best = {i = i, g = g, score = score} end
+                end
+            end
+            if not best then return fmt("No guide of the plan has \"%s\" in its name.", tostring(arg)) end
+        end
+        local guide = FindGuide(best.g.t, group)
+        if not (guide and type(addon.LoadGuide) == "function") then return fmt("%s is not loaded.", best.g.t) end
+        local ok = pcall(addon.LoadGuide, addon, guide)
+        if not ok then return fmt("%s could not be opened.", best.g.t) end
+        return fmt("Opened %s (planned for level %d).", best.g.t, tonumber(best.g.a) or 0)
+    end
 end
 XP.Setup()
 
@@ -2830,7 +3105,570 @@ local function AcceptPost(self, el)
     elseif mode == "adapt" and not el.completed and RefusedHere(guide, step, id) then
         addon.SetElementComplete(self, true)    -- still set aside: keep the rest of the step moving
     end
+    PRE.Check(guide, step, el, false)           -- a missing pre-quest, or a quest no longer offered
     NoteAccept(guide, step, el, mode)
+end
+
+---------------------------------------------------------------------------
+-- Prerequisites the player skipped
+--
+-- A guide file can register what the game checks before it offers a quest (the generator knows it
+-- from the database the guide was planned with):
+--   addon.adaptive.RegisterQuestInfo({[questId] = {p = {...}, g = {...}, pa = id, l = level,
+--                                      x = {...}, b = id, gd = "guide", w = "giver|zone|x,y|level"}, ...})
+--   p   pre-quests, one of them is enough      g   pre-quests, all of them
+--   pa  a quest that must be in the log         l   required level
+--   x   quests of which only one can be done    b   the quest this breadcrumb leads to
+--   gd  the guide that hands the quest in (on a pre-quest a guide needs from another guide)
+--   w   where a quest that no guide covers starts (on that quest's own entry)
+-- Several files may register the same quest: fields already known are kept, missing ones are added.
+-- Without it Questie's database, when installed, gives the same fields; with neither, nothing here acts.
+--
+-- On the pickup step, and on pickups up to 8 steps ahead, those fields are checked against the
+-- quest log:
+--   - a pre-quest this guide does earlier and the player skipped: its step comes back as a Recovery
+--     step when the detour pays (the XP of the quests it opens, against the time to go there and do
+--     them, compared with grinding); otherwise the pickup is set aside, its later steps pass by
+--     themselves, and it comes back if the pre-quest is done after all;
+--   - a pre-quest skipped by hand: the pickup is set aside the same way, without asking again;
+--   - a pre-quest no guide here covers: who gives it, where, from what level; the pickup is set aside;
+--   - a quest the game will not offer any more (a quest exclusive with it, or the quest a breadcrumb
+--     leads to, is done or in the log): said once, skipped with every step that needs it.
+-- One red line on the pickup, one chat line per pickup, /rxpa pre for the rest of the guide.
+---------------------------------------------------------------------------
+do
+    local info, crumbsOf = PRE.info, PRE.crumbs
+    local fromDB = {}               -- quest id -> fields read from Questie's database (false: none)
+    local said = {}                 -- "guide:quest" -> true once the chat line about it was given
+    local covered = {}              -- "guide:quest" -> true: a chat line has already named this pickup
+    local needers = setmetatable({}, {__mode = "k"})    -- guide -> quest id -> quests of the guide that need it
+    -- the generator's time model (running speed from the plan, 38 s a kill) and its rule to keep a quest at 75%
+    -- of grinding
+    local KILL_SEC, TALK_SEC, KEEP = 38, 20, 0.75
+
+    local function Num(n)
+        local s = tostring(math.floor((n or 0) + 0.5))
+        return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+    end
+
+    -- A list of quest ids from the data (a table, a single number, or nothing).
+    local function List(v)
+        if type(v) == "number" then return v ~= 0 and {v} or nil end
+        if type(v) ~= "table" then return nil end
+        local out = {}
+        for _, x in ipairs(v) do
+            x = tonumber(x)
+            if x and x ~= 0 then out[#out + 1] = x end
+        end
+        return out[1] and out or nil
+    end
+
+    function A.RegisterQuestInfo(t)
+        if type(t) ~= "table" then return end
+        for id, r in pairs(t) do
+            id = tonumber(id)
+            if id and type(r) == "table" then
+                local cur = info[id]
+                if cur then
+                    for k, v in pairs(r) do if cur[k] == nil then cur[k] = v end end
+                    r = cur
+                else
+                    info[id] = r
+                end
+                if tonumber(r.l) and not A.questLevel[id] then A.questLevel[id] = tonumber(r.l) end
+                local b = tonumber(r.b)
+                if b then
+                    crumbsOf[b] = crumbsOf[b] or {}
+                    AddUnique(crumbsOf[b], id)
+                end
+            end
+        end
+    end
+
+    -- Questie's one-field read (QuestieDB.QueryQuestSingle), else the QuestieDB library's own.
+    local function Query()
+        local db = addon.questieDB
+        if type(db) == "table" and type(db.QueryQuestSingle) == "function" then return db.QueryQuestSingle end
+        local lib = _G.LibQuestieDB
+        if type(lib) == "table" and type(lib.Quest) == "table" and type(lib.Quest.Get) == "function" then return lib.Quest.Get end
+    end
+
+    local function FromDatabase(id)
+        local c = fromDB[id]
+        if c ~= nil then return c or nil end
+        c = false
+        local q = Query()
+        if q then
+            local function get(k)
+                local ok, v = pcall(q, id, k)
+                if ok then return Clean(v) end
+            end
+            local r = {p = List(get("preQuestSingle")), g = List(get("preQuestGroup")), x = List(get("exclusiveTo")),
+                       cb = List(get("breadcrumbs")), pa = tonumber(get("parentQuest")), b = tonumber(get("breadcrumbForQuestId")),
+                       l = tonumber(get("requiredLevel"))}
+            if r.pa == 0 then r.pa = nil end
+            if r.b == 0 then r.b = nil end
+            if r.l == 0 then r.l = nil end
+            if next(r) then c = r end
+        else
+            local qq = QuestieQuest(id)     -- an older Questie: the pre-quest lists of its quest object
+            if qq then c = {p = List(qq.preQuestSingle), g = List(qq.preQuestGroup)} end
+        end
+        fromDB[id] = c
+        return c or nil
+    end
+
+    function PRE.Info(id)
+        id = tonumber(id)
+        if not id then return nil end
+        id = abs(id)
+        return info[id] or FromDatabase(id)
+    end
+    function PRE.Pre(id)
+        local r = PRE.Info(id)
+        if r then return r.p, r.g, r.pa end
+    end
+    -- A pre-quest of a group also counts as done when a quest exclusive with it is handed in (the game's rule).
+    function PRE.Done(p)
+        p = abs(tonumber(p) or 0)
+        if TurnedIn(p) then return true end
+        local r = PRE.Info(p)
+        for _, x in ipairs(r and r.x or {}) do
+            if TurnedIn(x) then return true end
+        end
+        return false
+    end
+
+    -- Why the game will not offer quest `id` any more: "excl", x (a quest exclusive with it is done or in
+    -- the log), "crumb", t (the quest this breadcrumb leads to is done or in the log), "gonepre", p (a
+    -- pre-quest that can no longer be had). nil while it can still be had.
+    function PRE.Gone(id, depth)
+        id = abs(tonumber(id) or 0)
+        if id == 0 or OnQuest(id) or TurnedIn(id) then return nil end
+        local r = PRE.Info(id)
+        if not r then return nil end
+        for _, x in ipairs(r.x or {}) do
+            if x ~= id and (TurnedIn(x) or OnQuest(x)) then return "excl", x end
+        end
+        local b = tonumber(r.b)
+        if b and (TurnedIn(b) or OnQuest(b)) then return "crumb", b end
+        depth = (depth or 0) + 1
+        if depth > MAX_CHAIN_DEPTH then return nil end
+        for _, p in ipairs(r.g or {}) do
+            if not PRE.Done(p) and PRE.Gone(p, depth) then return "gonepre", abs(p) end
+        end
+        if r.p and r.p[1] then
+            for _, p in ipairs(r.p) do
+                if TurnedIn(p) or not PRE.Gone(p, depth) then return nil end
+            end
+            return "gonepre", r.p[1]
+        end
+        return nil
+    end
+
+    -- What keeps quest `id` from being offered, by the data: {kind = "pre"|"parent"|"held"|"level"|gone kind, ...}.
+    function PRE.Blockers(id)
+        id = abs(tonumber(id) or 0)
+        local r = PRE.Info(id)
+        if not r then return nil end
+        local gone, by = PRE.Gone(id)
+        if gone then return {{kind = gone, id = by}} end
+        local out = {}
+        if r.p and r.p[1] then
+            local any
+            for _, p in ipairs(r.p) do any = any or TurnedIn(p) end
+            if not any then out[#out + 1] = {kind = "pre", ids = r.p} end
+        end
+        for _, p in ipairs(r.g or {}) do
+            if not PRE.Done(p) then out[#out + 1] = {kind = "pre", ids = {abs(p)}} end
+        end
+        local pa = tonumber(r.pa)
+        if pa and not OnQuest(pa) then out[#out + 1] = {kind = "parent", ids = {pa}} end
+        for _, c in ipairs(crumbsOf[id] or r.cb or {}) do
+            if OnQuest(c) then out[#out + 1] = {kind = "held", id = c} end
+        end
+        local need = A.questLevel[id] or tonumber(r.l)
+        if need and need > Level() then out[#out + 1] = {kind = "level", lvl = need} end
+        return out[1] and out or nil
+    end
+
+    -- The option of a pre-quest list to send the player to: one in the log, else one this guide covers.
+    local function Pick(guide, ids)
+        for _, p in ipairs(ids) do if OnQuest(p) then return p end end
+        local idx = BuildIndex(guide)
+        for _, p in ipairs(ids) do if idx.accept[p] or idx.turnin[p] then return p end end
+        return ids[1]
+    end
+
+    -- The guide that hands pre-quest p in, by the guide file (gd), when it is not this one.
+    local function OtherGuide(guide, p)
+        local r = PRE.Info(p)
+        local gd = r and type(r.gd) == "string" and r.gd
+        if not gd then return nil end
+        local name = gd
+        if type(addon.affix) == "function" then
+            local ok, n = pcall(string.gsub, gd, "^(%d)-(%d%d?)", addon.affix)
+            if ok and type(n) == "string" then name = n end
+        end
+        if name == guide.name then return nil end
+        return gd
+    end
+
+    -- Where a quest no guide covers starts: the guide file's text, else Questie's giver and spawn.
+    local function Where(p)
+        local r = PRE.Info(p)
+        if r and type(r.w) == "string" then
+            local giver, zone, xy, lvl = r.w:match("^([^|]*)|([^|]*)|([^|]*)|?(%d*)")
+            if giver and giver ~= "" then
+                return fmt("%s%s%s%s", giver, zone ~= "" and (" in " .. zone) or "",
+                           xy ~= "" and fmt(" (%s)", (xy:gsub(",", ", "))) or "", lvl ~= "" and fmt(", from level %s", lvl) or "")
+            end
+        end
+        local q, db = Query(), addon.questieDB
+        if not (q and type(db) == "table" and type(db.QueryNPCSingle) == "function") then return nil end
+        local ok, by = pcall(q, p, "startedBy")
+        local npc = ok and type(by) == "table" and type(by[1]) == "table" and tonumber(by[1][1])
+        if not npc then return nil end
+        local _, name = pcall(db.QueryNPCSingle, npc, "name")
+        local _, spawns = pcall(db.QueryNPCSingle, npc, "spawns")
+        name = Clean(name)
+        if type(name) ~= "string" then return nil end
+        local zone, pt
+        if type(spawns) == "table" then
+            for z, pts in pairs(spawns) do
+                if type(pts) == "table" and type(pts[1]) == "table" then zone, pt = z, pts[1] break end
+            end
+        end
+        local zname
+        if zone and type(_G.C_Map) == "table" and type(_G.C_Map.GetAreaInfo) == "function" then
+            local ok2, n = pcall(_G.C_Map.GetAreaInfo, zone)
+            if ok2 and type(Clean(n)) == "string" then zname = n end
+        end
+        local lvl = tonumber((select(2, pcall(q, p, "requiredLevel"))))
+        return fmt("%s%s%s%s", name, zname and (" in " .. zname) or "",
+                   pt and fmt(" (%.1f, %.1f)", pt[1] or 0, pt[2] or 0) or "", (lvl and lvl > 0) and fmt(", from level %d", lvl) or "")
+    end
+
+    -- Quests of this guide that need quest p, directly or through others (p first), not done yet.
+    local function Opens(guide, p)
+        local rev = needers[guide]
+        if not rev then
+            rev = {}
+            for qid in pairs(BuildIndex(guide).accept) do
+                local single, group = PRE.Pre(qid)
+                for _, x in ipairs(single or {}) do rev[x] = rev[x] or {} tinsert(rev[x], qid) end
+                for _, x in ipairs(group or {}) do x = abs(x) rev[x] = rev[x] or {} tinsert(rev[x], qid) end
+            end
+            needers[guide] = rev
+        end
+        local out, seen, todo = {}, {[p] = true}, {p}
+        while todo[1] do
+            local x = table.remove(todo, 1)
+            if Missing(x) then out[#out + 1] = x end
+            for _, y in ipairs(rev[x] or {}) do
+                if not seen[y] then seen[y] = true tinsert(todo, y) end
+            end
+        end
+        return out
+    end
+
+    -- Is going back to step `back` for pre-quest p worth it? The XP of every quest it opens in this guide,
+    -- against the time to walk there and back, kill and talk for them, compared with grinding at your
+    -- level (the generator's rule: keep what pays three quarters of grinding). Without the guide's plan,
+    -- or without a position, it is offered as before.
+    local function Worth(guide, back, p)
+        local L = Level()
+        local grind = XP.GrindAt and XP.GrindAt(L)
+        if not (grind and grind > 0 and L > 0) then return true end
+        local xp, kills, n, quests = 0, 0, 0, Opens(guide, p)
+        for _, q in ipairs(quests) do
+            local x = XP.QuestAt(q, L)
+            if x then xp, n = xp + x, n + 1 end
+            kills = kills + XP.KillsOf(q)
+        end
+        if n == 0 then return true end
+        local dist = guide.steps[back] and DistanceToPin(guide.steps[back])
+        -- no position, or one no continent has (the position could not be read): offered as before
+        if not dist or dist > 20000 then return true, {xp = xp, n = #quests} end
+        local sec = 2 * dist / (XP.Speed and XP.Speed(L) or 7) + kills * KILL_SEC + #quests * 2 * TALK_SEC
+        local then_ = grind * sec / 3600
+        return xp >= KEEP * then_, {xp = xp, n = #quests, sec = sec, grind = then_}
+    end
+    PRE.Worth = Worth
+    local function WorthText(w)
+        if not w then return "" end
+        local s = fmt("about %s XP for %d quest%s", Num(w.xp), w.n, w.n == 1 and "" or "s")
+        if w.sec then
+            s = s .. fmt(" in roughly %d minute%s, where grinding pays about %s", math.max(1, math.floor(w.sec / 60 + 0.5)),
+                         math.floor(w.sec / 60 + 0.5) == 1 and "" or "s", Num(w.grind))
+        end
+        return s
+    end
+    PRE.WorthText = WorthText
+
+    -- Set the pickup aside until pre-quest p is handed in: the step's backlog entry brings it back then,
+    -- and the quest's later parts pass by themselves meanwhile (Deferred).
+    local function SetAside(guide, step, el, p, kind)
+        if Mode() ~= "adapt" or not (step.index and guide.steps[step.index] == step) then return end
+        local entries = Entries(guide)
+        if not entries then return end
+        local key = StepKey(step)
+        local e = entries[key]
+        if not e then
+            e = {kind = kind or "turnedin", ids = {p}, wasSticky = step.sticky and true or nil, fp = Fingerprint(step)}
+            entries[key] = e
+        end
+        e.pq = e.pq or {}
+        AddUnique(e.pq, abs(el.questId))
+        if step.active and not el.completed then addon.SetElementComplete(FrameOf(el), true) end
+    end
+
+    -- The pickups from here on that wait for pre-quest p ("Name (step n)", at most four named).
+    local function Affected(guide, p, id, at)
+        local idx, current, found, out = BuildIndex(guide), addon.GetGuideProgress(guide), {}, {}
+        local list = Opens(guide, p)
+        if not Has(list, id) then tinsert(list, 1, id) end
+        for _, q in ipairs(list) do
+            if q ~= p then
+                local s
+                for _, i in ipairs(idx.accept[q] or {}) do if i >= math.min(current, at or current) then s = s or i end end
+                if s then
+                    covered[fmt("%s:%d", GuideKey(guide) or "", q)] = true
+                    found[#found + 1] = {s, q}
+                end
+            end
+        end
+        table.sort(found, function(x, y) return x[1] < y[1] end)
+        for i = 1, math.min(#found, 4) do out[i] = fmt("%s (step %d)", QName(found[i][2]), found[i][1]) end
+        if #found > 4 then out[#out + 1] = fmt("%d more", #found - 4) end
+        return table.concat(out, ", ")
+    end
+
+    local function Say(guide, id, msg, ...)
+        local k = fmt("%s:%s", GuideKey(guide) or "", tostring(id))
+        if said[k] then return end
+        said[k] = true
+        Print(msg, ...)
+    end
+
+    -- Pre-quest p of pickup el (quest id, on `step`) is missing: say what to do, and do it.
+    -- ahead: the step is still to come (say it, act when it is reached); gated: the engine has passed the step.
+    local function Explain(guide, step, el, p, ahead, gated)
+        local id = abs(el.questId)
+        local d = DB()
+        local current = addon.GetGuideProgress(guide)
+        local act = not ahead       -- a gated step already has its backlog entry: the set-aside adds to it
+        local optional = step.czgtry ~= nil   -- an optional pickup (#czgtry): never a Recovery step for it
+        local adapt = Mode() == "adapt"
+        local lead = gated and fmt("Step %d (%s) was skipped: it needs %s", step.index, QName(id), QName(p))
+                   or fmt("%s%s (step %d) needs %s first", ahead and "Coming up: " or "", QName(id), step.index, QName(p))
+        local idx = BuildIndex(guide)
+        local at = NearestBefore(idx.accept[p], current)
+        local gone = d.dismissed and d.dismissed[fmt("%s:%d", GuideKey(guide), p)]
+        if gone == "worth" then
+            PRE.note[el] = fmt("Needs %s first, which was let go (not worth going back): set aside", QName(p))
+            Say(guide, p, "%s, which was let go as not worth going back for. Set aside with it: %s.", lead, Affected(guide, p, id, step.index))
+            if act then SetAside(guide, step, el, p) end
+            return
+        elseif gone or d.ignore[p] then
+            PRE.note[el] = fmt("Needs %s first, which you skipped%s: set aside", QName(p), at and fmt(" at step %d", at) or "")
+            Say(guide, p, "You skipped %s by hand%s. Set aside until you do it, as they need it: %s. /rxpa rescan offers %s again.",
+                QName(p), at and fmt(" (step %d)", at) or "", Affected(guide, p, id, step.index), QName(p))
+            if act then SetAside(guide, step, el, p) end
+            return
+        end
+        if Deferred(guide, p) then
+            PRE.note[el] = fmt("Needs %s first, which is set aside: set aside too", QName(p))
+            if not covered[fmt("%s:%d", GuideKey(guide) or "", id)] then
+                Say(guide, p, "%s, which is set aside (/rxpa lists why). It waits for it.", lead)
+            end
+            if act then SetAside(guide, step, el, p) end
+            return
+        end
+        local sIdx, action, qid = Resolve(guide, p, current)
+        if sIdx and sIdx < current then
+            local worth, w = Worth(guide, sIdx, p)
+            if optional then
+                -- optional pickups do not pull anything back: say it on the step only
+                PRE.note[el] = fmt("Needs %s first (step %d): set aside", QName(p), sIdx)
+                if act then SetAside(guide, step, el, p) end
+            elseif worth and not adapt then
+                PRE.note[el] = fmt("Needs %s first (step %d)", QName(p), sIdx)
+            elseif worth then
+                local ok, why = Surface(guide, sIdx, {kind = "pickup", qid = id, forKey = StepKey(step)})
+                if ok then
+                    PRE.note[el] = fmt("Needs %s first: step %d is back as a Recovery step", QName(p), sIdx)
+                    Say(guide, p, "%s, which you have not done. Step %d (%s %s) is back in your active steps, marked Recovery%s. It opens: %s.",
+                        lead, sIdx, action == "turnin" and "turn in" or "accept", QName(qid), w and (": " .. WorthText(w)) or "",
+                        Affected(guide, p, id, step.index))
+                elseif why == "cap" then
+                    PRE.note[el] = fmt("Needs %s first (step %d)", QName(p), sIdx)
+                    Say(guide, p, "%s (step %d). %d Recovery steps are already active; it is added when one is done.", lead, sIdx, MAX_SURFACED)
+                else
+                    PRE.note[el] = fmt("Needs %s first (step %d)", QName(p), sIdx)
+                    Say(guide, p, "%s (step %d). Other steps depend on that step, so go back to it with the step list.", lead, sIdx)
+                end
+            else
+                PRE.note[el] = fmt("Needs %s first (step %d): not worth going back, set aside", QName(p), sIdx)
+                Say(guide, p, "%s, which you have not done (step %d). Going back for it is not worth it: %s. Set aside until you do it: %s.",
+                    lead, sIdx, WorthText(w), Affected(guide, p, id, step.index))
+                if act then SetAside(guide, step, el, p) end
+            end
+        elseif sIdx then
+            -- the guide does it later on (or on this very step, before the pickup): nothing is wrong
+            if sIdx ~= step.index then PRE.note[el] = fmt("Needs %s first: the guide does it at step %d", QName(p), sIdx) end
+        else
+            local other = OtherGuidePickup(guide, p)
+            other = other and tostring(other.name) or OtherGuide(guide, p)
+            local where = not other and Where(p)
+            PRE.note[el] = fmt("Needs %s first%s: set aside", QName(p),
+                               other and fmt(" (%s)", other) or where and (": " .. where) or "")
+            Say(guide, p, "%s, which %s. It is set aside and comes back when you have done it.", lead,
+                other and ("is in another guide: " .. other) or
+                where and ("no guide here covers: it starts with " .. where) or "no guide here covers")
+            if act then SetAside(guide, step, el, p) end
+        end
+    end
+
+    -- A pickup on `step`: check its prerequisites (ahead = the step is still to come).
+    function PRE.Check(guide, step, el, ahead)
+        if not (guide and step and type(el) == "table" and el.questId) or el.ids or el.textOnly then return end
+        local mode = Mode()
+        if mode == "skip" or not A.IsReady() then return end
+        -- the addon redraws a step many times; nothing changes between two quest-log, level or step events
+        local memo = PRE.stamp * 2 + (ahead and 1 or 0)
+        if PRE.seen[el] == memo then return end
+        PRE.seen[el] = memo
+        local id = abs(el.questId)
+        if not Missing(id) or (el.skip and not el.completed) then PRE.note[el] = nil return end
+        local d = DB()
+        if d.ignore[id] or (d.dismissed and d.dismissed[fmt("%s:%d", GuideKey(guide), id)]) then return end
+        local b = PRE.Blockers(id)
+        local first = b and b[1]
+        if not first or first.kind == "level" then PRE.note[el] = nil return end
+        local act = not ahead and mode == "adapt"
+        if first.kind == "excl" or first.kind == "crumb" or first.kind == "gonepre" then
+            local by = first.id
+            if first.kind == "excl" then
+                PRE.note[el] = fmt("Cannot be done any more: you did %s", QName(by))
+                Say(guide, id, "%s%s (step %d) cannot be done any more: you %s %s, and only one of the two can be done. It is skipped, and so are the steps that need it.",
+                    ahead and "Coming up: " or "", QName(id), step.index, TurnedIn(by) and "did" or "took", QName(by))
+            elseif first.kind == "crumb" then
+                PRE.note[el] = fmt("Closed: you already have %s, the quest it leads to", QName(by))
+                Say(guide, id, "%s%s (step %d) is closed: you already have %s, the quest it leads to. It is skipped.",
+                    ahead and "Coming up: " or "", QName(id), step.index, QName(by))
+            else
+                PRE.note[el] = fmt("Cannot be done any more: it needs %s, which can no longer be done", QName(by))
+                Say(guide, id, "%s%s (step %d) cannot be done any more: it needs %s, which the game no longer offers. It is skipped.",
+                    ahead and "Coming up: " or "", QName(id), step.index, QName(by))
+            end
+            if act and step.active and not el.completed then addon.SetElementComplete(FrameOf(el), true) end
+            return
+        end
+        if first.kind == "held" then
+            PRE.note[el] = fmt("Hand in %s first: the game does not offer this quest while it is in your quest log", QName(first.id))
+            return
+        end
+        -- a missing pre-quest (or a quest that must be in the log)
+        local p = Pick(guide, first.ids)
+        -- the step hands it in itself, before the pickup: the hand-in's own marker and Recovery step cover it,
+        -- unless that pre-quest was skipped by hand or set aside (then its hand-in passes by itself)
+        local dd = DB()
+        local skipped = (dd.dismissed and dd.dismissed[fmt("%s:%d", GuideKey(guide), p)]) or dd.ignore[p] or Deferred(guide, p)
+        if not skipped then
+            for _, x in ipairs(step.elements or {}) do
+                if TURNIN[x.tag] and tonumber(x.questId) and abs(x.questId) == p then PRE.note[el] = nil return end
+            end
+        end
+        if OnQuest(p) then
+            local t = NearestBefore(BuildIndex(guide).turnin[p], addon.GetGuideProgress(guide))
+            PRE.note[el] = fmt("Hand in %s first%s", QName(p), t and fmt(" (step %d)", t) or "")
+            return
+        end
+        Explain(guide, step, el, p, ahead, false)
+    end
+
+    -- The engine has passed a pickup step whose gate quests (.isQuestTurnedIn / .isOnQuest) are missing.
+    -- When the guide does such a quest earlier, the player skipped it: say so, as for any pickup.
+    function PRE.Gated(step, ids)
+        local guide = addon.currentGuide
+        if not (guide and step.index and guide.steps[step.index] == step) or Mode() == "skip" then return end
+        local idx = BuildIndex(guide)
+        for _, el in ipairs(step.elements or {}) do
+            if ACCEPT[el.tag] and el.questId and not el.ids and Missing(abs(el.questId)) then
+                for _, p in ipairs(ids or {}) do
+                    p = abs(tonumber(p) or 0)
+                    local earlier = NearestBefore(idx.accept[p], step.index) or NearestBefore(idx.turnin[p], step.index)
+                    -- done earlier in this guide, or in another guide of the file (gd)
+                    if Missing(p) and ((earlier and earlier < step.index) or
+                                       (not idx.accept[p] and not idx.turnin[p] and OtherGuide(guide, p))) then
+                        Explain(guide, step, el, p, false, true)
+                        return
+                    end
+                end
+            end
+        end
+    end
+
+    -- One line of /rxpa pre: why the pickup of `id` is held back.
+    local function Reason(guide, id, b)
+        local f = b[1]
+        if f.kind == "excl" then return fmt("cannot be done any more (you did %s)", QName(f.id)) end
+        if f.kind == "crumb" then return fmt("closed (you already have %s)", QName(f.id)) end
+        if f.kind == "gonepre" then return fmt("cannot be done any more (needs %s)", QName(f.id)) end
+        if f.kind == "held" then return fmt("hand in %s first", QName(f.id)) end
+        if f.kind == "level" then return fmt("needs level %d (you are %d)", f.lvl, Level()) end
+        local p = Pick(guide, f.ids)
+        local idx = BuildIndex(guide)
+        local at = NearestBefore(idx.accept[p], addon.GetGuideProgress(guide))
+        local d = DB()
+        local dk = d.dismissed and d.dismissed[fmt("%s:%d", GuideKey(guide), p)]
+        local how = dk == "worth" and "let go, not worth going back" or dk and "skipped by hand" or
+                    Deferred(guide, p) and "set aside" or OnQuest(p) and "in your log, not handed in" or "not done"
+        return fmt("needs %s first (%s%s)", QName(p), at and fmt("step %d, ", at) or "", how)
+    end
+
+    -- /rxpa pre: the pickups from here to the end of the guide that wait for something.
+    function PRE.Report(guide)
+        local current, n = addon.GetGuideProgress(guide), 0
+        for i = 1, #guide.steps do
+            for _, el in ipairs(guide.steps[i].elements or {}) do
+                if ACCEPT[el.tag] and el.questId and not el.ids then
+                    local id = abs(el.questId)
+                    -- behind: what was set aside or can no longer be done; from here on: what waits
+                    local b = Missing(id) and (i >= current or Deferred(guide, id) or PRE.Gone(id)) and PRE.Blockers(id)
+                    if b then
+                        n = n + 1
+                        if n <= 12 then Print("  step %d %s: %s", i, QName(id), Reason(guide, id, b)) end
+                    end
+                end
+            end
+        end
+        if n > 12 then Print("  ... and %d more.", n - 12) end
+        if n == 0 then Print("  Nothing ahead in this guide waits for a quest, a level or a choice you made.") end
+        return n
+    end
+
+    -- For a refusal in a quest window: the reason the data gives, or nil.
+    function PRE.Why(id)
+        local b = PRE.Blockers(id)
+        local f = b and b[1]
+        if not f then return nil end
+        if f.kind == "pre" or f.kind == "parent" then
+            return fmt("it needs %s first", QName(f.ids and f.ids[1] or f.id))
+        elseif f.kind == "excl" then
+            return fmt("you did %s, and only one of the two can be done", QName(f.id))
+        elseif f.kind == "crumb" then
+            return fmt("you already have %s, the quest it leads to", QName(f.id))
+        elseif f.kind == "held" then
+            return fmt("hand in %s first", QName(f.id))
+        end
+    end
+
+    function PRE.Forget()
+        for k in pairs(said) do said[k] = nil end
+        for k in pairs(covered) do covered[k] = nil end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -2860,6 +3698,8 @@ local function WrapStepSkip(tag, classify, revertable)
                     if mode ~= "never" then needRecheck = true end
                 else
                     Backlog(step, kind, ids, extra)
+                    -- a pickup step passed because a quest it is gated on was skipped earlier: say so
+                    if kind == "turnedin" or kind == "onquest" then Guard(PRE.Gated, step, ids) end
                 end
             end
         end
@@ -3041,6 +3881,7 @@ do
         if guide and guide.steps and A.Enabled() then
             -- the module's bookkeeping must never keep the guide from moving on
             Guard(BeforeSetStep, guide, n, n2)
+            PRE.stamp = PRE.stamp + 1     -- the prerequisite checks look again after a step change
         end
         local r = origSetStep(n, n2, loopback)
         lastSetStep = GetTime()
@@ -3135,6 +3976,7 @@ for _, e in ipairs({"QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED",
 end
 local pending
 ev:SetScript("OnEvent", function(_, event, arg1)
+    PRE.stamp = PRE.stamp + 1         -- quest log or level changed: the prerequisite checks look again
     if event == "PLAYER_ENTERING_WORLD" then
         readyAt = GetTime() + GRACE
         Later(GRACE + 0.5, function()
@@ -3265,6 +4107,8 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
     elseif cmd == "clear" then
         if guide then ReleaseAll(guide) end
         wipe(announced)
+        PRE.Forget()
+        PRE.stamp = PRE.stamp + 1
         -- pickups skipped by hand in this guide only (keyed "<guide key>:<quest id>")
         if d.dismissed and guide then
             local prefix = GuideKey(guide) .. ":"
@@ -3294,9 +4138,21 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             if guide then v, why = XP.Verdict(guide, Level()) end
             Print("%s", v and (v .. ".") or why == "done" and "Nothing the plan counts is left in this guide." or
                   "This guide has no plan data, so there is nothing to compare with.")
+            local rested = XP.RestedText(guide)
+            if rested then Print("%s.", rested) end
         end
+    elseif cmd == "go" then
+        -- jump in: open the plan guide of a zone or a level
+        Print("%s", XP.Go(arg))
+    elseif cmd == "pre" then
+        -- the pickups ahead that wait for a quest, a level or a choice made earlier
+        if not guide then return Print("No guide is open.") end
+        Print("Pickups of this guide that wait for something, or were let go:")
+        PRE.Report(guide)
     elseif cmd == "rescan" then
         wipe(announced)
+        PRE.Forget()
+        PRE.stamp = PRE.stamp + 1
         d.dismissed = nil
         local again = RetryAll()    -- v3: steps and pickups that were set aside get another try
         RecheckActive()
@@ -3321,6 +4177,6 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             for _, l in ipairs(lines) do Print("%s", l[2]) end
         end
         if n == 0 then Print("  No skipped or recovered steps for this guide.") end
-        Print("Commands: /rxpa adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | xp [on | off]")
+        Print("Commands: /rxpa adapt | skip | never | ignore <id> | unignore <id> | clear | rescan | pre | xp [on | off] | go <zone | level>")
     end
 end
