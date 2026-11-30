@@ -3105,7 +3105,10 @@ do
     if AceConfig and type(AceConfig.RegisterOptionsTable) == "function" then
         local origRegister = AceConfig.RegisterOptionsTable
         AceConfig.RegisterOptionsTable = function(self, name, options, ...)
-            if name == addon.title and type(options) == "table" then pcall(Inject, options) end
+            if name == addon.title and type(options) == "table" then
+                pcall(Inject, options)
+                AceConfig.RegisterOptionsTable = origRegister   -- the addon's table is in: leave the shared library as it was
+            end
             return origRegister(self, name, options, ...)
         end
     end
@@ -3229,7 +3232,7 @@ end
 _G.SLASH_RXPADAPTIVE1 = "/rxpa"
 _G.SlashCmdList.RXPADAPTIVE = function(msg)
     local d = DB()
-    if not d then return end
+    if not d then return Print("Not ready yet: try again in a moment.") end
     local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     cmd = cmd:lower()
     if cmd == "on" then cmd = "adapt" elseif cmd == "off" then cmd = "skip" end
@@ -3243,6 +3246,7 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
     elseif cmd == "ignore" or cmd == "unignore" then
         local id = tonumber(arg)
         if not id then return Print("Usage: /rxpa %s <questId>", cmd) end
+        id = abs(id)            -- quest ids are compared as positive numbers
         d.ignore[id] = cmd == "ignore" or nil
         ClearAnnounced(id)
         Print("%s %s.", QName(id), cmd == "ignore" and "will be treated as skipped" or "is tracked again")
@@ -3290,7 +3294,8 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
         Print("Rescanned your quest log against the active and upcoming steps.")
         if again > 0 then Print("%d set-aside step(s) will be tried again.", again) end
     else
-        Print("Mode: %s", d.mode)
+        local now = Mode()      -- a guide can switch the module off for itself ("#adaptive off")
+        Print("Mode: %s%s", d.mode, now ~= d.mode and fmt(" (this guide: %s)", now) or "")
         local n = 0
         if entries and guide then
             local lines = {}

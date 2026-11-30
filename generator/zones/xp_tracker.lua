@@ -363,7 +363,7 @@ do
     _G.SLASH_RXPGUIDEXP1 = "/rxpxp"
     _G.SlashCmdList.RXPGUIDEXP = function(msg)
         local d = DB()
-        if not d then return end
+        if not d then return Say("Not ready yet: try again in a moment.") end
         msg = (msg or ""):lower():match("^%s*(.-)%s*$")
         if msg == "reset" then
             RXPCData.customGuideXP = nil
