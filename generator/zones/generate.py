@@ -6042,20 +6042,63 @@ if __name__ == "__main__":
     tracker = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "xp_tracker.lua"), encoding="utf-8").read()
     stamp = hashlib.sha1("\n".join(texts).encode("utf-8")).hexdigest()[:12]
     # Saved progress: the addon stores a step number per guide name. Guide names carry their level range, so they change
-    # whenever the plan changes; the reset below also moves the "current guide" to the guide of the same zone.
-    first_title = {}
-    for n, k in emit_order: first_title.setdefault(n, PI[(n, k)]["title"])
-    lua_first = ", ".join(f'["{n}"] = "{t}"' for n, t in sorted(first_title.items()))
-    lua_names = ", ".join(f'["{PI[t]["title"]}"] = true' for t in emit_order)
+    # whenever the plan changes; the reset below also moves the "current guide" to the guide that takes its place: the
+    # same part of the same zone, the zone's guide for that level, the guide of the group a zone joined, or (a zone with no
+    # guide now) the chain guide for that level. It never opens a starting zone for a character past it.
+    def lua_s(s): return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    zone_parts = collections.defaultdict(list)
+    for t in emit_order: zone_parts[t[0]].append((t[1], PI[t]["arrive"], PI[t]["title"]))
+    lua_zones = ", ".join(f"[{lua_s(n)}] = {{" + ", ".join(f"{{{a}, {lua_s(tt)}}}" for _, a, tt in sorted(v)) + "}" for n, v in sorted(zone_parts.items()))
+    member = {ZONES[a]: g for g, as_ in GROUPS.items() for a in as_ if a in ZONES and ZONES[a] != g and ZONES[a] not in zone_parts and g in zone_parts}
+    lua_member = ", ".join(f"[{lua_s(a)}] = {lua_s(g)}" for a, g in sorted(member.items()))
+    lua_chain = ", ".join(f"{{{PI[t]['arrive']}, {lua_s(PI[t]['title'])}}}" for t in order if t[0] in BUILT)
+    start_ = {}
+    for n in sorted(STARTERS & set(zone_parts)):
+        r = PI[(n, 0)]
+        for race in (GUIDE_RACE.get(n) or "").split("/"):
+            if race: start_[race] = f"{{{lua_s(r['title'])}, {r['map_in'] or 0}, {level_of(PI[(n, len(BUILT[n][0]['parts']) - 1)]['x_out'])[0]}}}"
+    lua_start = ", ".join(f"[{lua_s(a)}] = {b}" for a, b in sorted(start_.items()))
+    lua_names = ", ".join(f'[{lua_s(PI[t]["title"])}] = true' for t in emit_order)
     RESET = r"""
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "%s"
+    local BUILD = "@BUILD@"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
-    local FIRST = {%s}
-    local NAMES = {%s}
+    local NAMES = {@NAMES@}
+    -- zone -> its guides in this file, {planned level, name}, part 1 first
+    local ZONES = {@ZONES@}
+    -- a zone whose quests are now in the guide of another zone (routed together)
+    local MEMBER = {@MEMBER@}
+    -- the chain, {planned level, name} in order
+    local CHAIN = {@CHAIN@}
+    -- race -> its starting zone's guide, that zone's map and the level the guide ends at
+    local START = {@START@}
+    local function Affix(name)
+        -- the addon keeps "1-11 Dun Morogh" as "01-11 Dun Morogh"
+        if type(addon) == "table" and type(addon.affix) == "function" then return (name:gsub("^(%d)-(%d%d?)", addon.affix)) end
+        return name
+    end
+    -- the guide of a list planned for the highest level at or below this one (the first if none is)
+    local function ForLevel(list, level)
+        local best = list[1] and list[1][2]
+        for _, e in ipairs(list) do
+            if e[1] <= level then best = e[2] end
+        end
+        return best
+    end
+    -- a guide name of an older version of this file -> the guide that takes its place
+    local function Renamed(plain)
+        local level = tonumber(plain:match("^(%d+)")) or 1
+        local zone = (plain:gsub("^[%d%-]+ ", ""))
+        local part = tonumber(zone:match("%(part (%d+) of"))
+        zone = (zone:gsub(" %(.*$", ""))
+        local list = ZONES[MEMBER[zone] or zone]
+        if not list then return ForLevel(CHAIN, level) end
+        if part and list[part] and #list > 1 then return list[part][2] end
+        return ForLevel(list, level)
+    end
     if type(addon) == "table" and type(addon.OnInitialize) == "function" and not addon.czgResetHook then
         addon.czgResetHook = true
         local orig = addon.OnInitialize
@@ -6069,15 +6112,11 @@ do
                 end
                 if d.currentGuideGroup == GROUP then
                     local name = d.currentGuideName
-                    -- the addon keeps "1-11 Dun Morogh" as "01-11 Dun Morogh": compare in this file's form
-                    local plain = type(name) == "string" and (name:gsub("^0(%%d)%%-0?(%%d)", "%%1-%%2")) or nil
+                    -- compare in this file's form ("01-11 ..." -> "1-11 ...")
+                    local plain = type(name) == "string" and (name:gsub("^0(%d)%-0?(%d)", "%1-%2")) or nil
                     if plain and not NAMES[plain] then
-                        -- the guide was renamed (the level range is part of its name): open the guide of the same zone
-                        local zone = (plain:gsub("^[%%d%%-]+ ", ""))
-                        zone = (zone:gsub(" %%(.*$", ""))
-                        local new = FIRST[zone]
-                        if new and type(addon.affix) == "function" then new = (new:gsub("^(%%d)-(%%d%%d?)", addon.affix)) end
-                        if new then d.currentGuideName = new end
+                        local new = Renamed(plain)
+                        if new then d.currentGuideName = Affix(new) end
                     end
                     d.currentStep, d.currentStepId = 1, nil
                     d.stepSkip, d.completedWaypoints = {}, {}
@@ -6092,8 +6131,27 @@ do
             return r
         end
     end
+    -- No guide open (a new character, or a saved guide that is gone): the addon calls LoadDefaultGuide, which this client
+    -- does not define. Open the starting zone of the character's race while the character is still in it, otherwise the
+    -- chain guide planned for its level.
+    if type(addon) == "table" and addon.LoadDefaultGuide == nil and #CHAIN > 0 then
+        addon.LoadDefaultGuide = function()
+            local level = (UnitLevel and UnitLevel("player")) or 1
+            local s = addon.player and START[addon.player.race]
+            local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+            local name
+            if s and (level < CHAIN[1][1] or (level <= s[3] and map == s[2])) then
+                name = s[1]
+            else
+                name = ForLevel(CHAIN, level)
+            end
+            local g = name and addon.GetGuideTable and addon.GetGuideTable(GROUP, Affix(name))
+            if g then addon:LoadGuide(g) end
+        end
+    end
 end
-""" % (stamp, lua_first, lua_names)
+""".replace("@BUILD@", stamp).replace("@NAMES@", lua_names).replace("@ZONES@", lua_zones).replace("@MEMBER@", lua_member) \
+   .replace("@CHAIN@", lua_chain).replace("@START@", lua_start)
     # What this file was built from, so that a build can be told apart from a build of other inputs.
     # Every file the build has read is listed with its hash (report.json, chain.json), as <folder>/<path inside it>.
     def sha(paths, text=False):
