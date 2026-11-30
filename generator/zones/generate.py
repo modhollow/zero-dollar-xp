@@ -6031,11 +6031,15 @@ do
                 end
                 if d.currentGuideGroup == GROUP then
                     local name = d.currentGuideName
-                    if type(name) == "string" and not NAMES[name] then
+                    -- the addon keeps "1-11 Dun Morogh" as "01-11 Dun Morogh": compare in this file's form
+                    local plain = type(name) == "string" and (name:gsub("^0(%%d)%%-0?(%%d)", "%%1-%%2")) or nil
+                    if plain and not NAMES[plain] then
                         -- the guide was renamed (the level range is part of its name): open the guide of the same zone
-                        local zone = (name:gsub("^[%%d%%-]+ ", ""))
+                        local zone = (plain:gsub("^[%%d%%-]+ ", ""))
                         zone = (zone:gsub(" %%(.*$", ""))
-                        if FIRST[zone] then d.currentGuideName = FIRST[zone] end
+                        local new = FIRST[zone]
+                        if new and type(addon.affix) == "function" then new = (new:gsub("^(%%d)-(%%d%%d?)", addon.affix)) end
+                        if new then d.currentGuideName = new end
                     end
                     d.currentStep, d.currentStepId = 1, nil
                     d.stepSkip, d.completedWaypoints = {}, {}
@@ -6044,7 +6048,10 @@ do
                 d.customGuideXP = nil
                 d.czgBuild = BUILD
             end
-            return orig(self, ...)
+            local r = orig(self, ...)
+            -- a new character: the addon has just made its saved table, and there is no old progress to forget
+            if d == nil and type(_G.RXPCData) == "table" and _G.RXPCData.czgBuild == nil then _G.RXPCData.czgBuild = BUILD end
+            return r
         end
     end
 end

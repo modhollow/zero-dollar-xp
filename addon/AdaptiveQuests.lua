@@ -188,7 +188,8 @@ function A.IsReady() return GetTime() >= readyAt end
 -- reads as nil, and the feature that needed it stays silent.
 ---------------------------------------------------------------------------
 local function Clean(v)
-    if v ~= nil and type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) then return nil end
+    -- ask before anything else is done with the value: a secret value may not even be compared
+    if type(addon.IsSecretValue) == "function" and addon.IsSecretValue(v) then return nil end
     return v
 end
 
@@ -314,11 +315,22 @@ local function QName(id)
     return name and name ~= "" and name or fmt("quest %d", tonumber(id) or 0)
 end
 
+-- Questie's database functions take the quest id as their only argument: QuestieDB.GetQuest(questId).
+local function QuestieQuest(id)
+    local db = addon.questieDB
+    if not (type(db) == "table" and type(db.GetQuest) == "function") then return nil end
+    local ok, q = pcall(db.GetQuest, id)
+    return ok and type(q) == "table" and q or nil
+end
+
 local function Repeatable(id)
     local db = addon.questieDB
-    if not (db and type(db.GetQuest) == "function") then return false end
-    local ok, q = pcall(db.GetQuest, db, id)
-    return ok and q and q.IsRepeatable and true or false
+    if type(db) == "table" and type(db.IsRepeatable) == "function" then
+        local ok, r = pcall(db.IsRepeatable, id)
+        if ok then return r and true or false end
+    end
+    local q = QuestieQuest(id)
+    return q and q.IsRepeatable and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -401,10 +413,8 @@ local function Fingerprint(step)
 end
 
 local function QuestiePrereqs(id, out)
-    local db = addon.questieDB
-    if not (db and type(db.GetQuest) == "function") then return end
-    local ok, q = pcall(db.GetQuest, db, id)
-    if not (ok and q) then return end
+    local q = QuestieQuest(id)
+    if not q then return end
     if q.preQuestGroup then
         for _, p in pairs(q.preQuestGroup) do
             if not TurnedIn(p) then tinsert(out, p) end
@@ -1178,7 +1188,7 @@ function A.Reevaluate()
               table.concat(retried, ", step "))
     end
     if changed then A.RequestRefresh() end
-    if recheck then C_Timer.After(0.5, function() RecheckActive() end) end
+    if recheck then Later(0.5, function() RecheckActive() end) end
     A.LookAhead()
     return changed
 end
@@ -1357,7 +1367,7 @@ local lookAheadQueued
 local function ScheduleLookAhead()
     if lookAheadQueued then return end
     lookAheadQueued = true
-    C_Timer.After(0.5, function()
+    Later(0.5, function()
         lookAheadQueued = false
         if not InCombatLockdown() then A.LookAhead() end
     end)
@@ -1708,8 +1718,9 @@ local function ReadWindow(event)
                 if ok2 and type(act) == "table" then
                     for _, q in pairs(act) do
                         if type(q) == "table" then
-                            if q.questID then w.act[q.questID] = true end
-                            if type(q.title) == "string" then w.act[q.title] = true end
+                            local aid, atitle = Clean(q.questID), Clean(q.title)
+                            if aid then w.act[aid] = true end
+                            if type(atitle) == "string" then w.act[atitle] = true end
                         end
                     end
                 end
@@ -1718,13 +1729,17 @@ local function ReadWindow(event)
             local ok, r = pcall(function() return Pack(_G.GetGossipAvailableQuests()) end)
             if not ok then return nil end
             for i = 1, r.n, 7 do
-                if type(r[i]) ~= "string" then return nil end
-                w.titles[r[i]] = true
+                local title = Clean(r[i])
+                if type(title) ~= "string" then return nil end
+                w.titles[title] = true
             end
             if type(_G.GetGossipActiveQuests) == "function" then
                 local ok2, a = pcall(function() return Pack(_G.GetGossipActiveQuests()) end)
                 if ok2 then
-                    for i = 1, a.n, 6 do if type(a[i]) == "string" then w.act[a[i]] = true end end
+                    for i = 1, a.n, 6 do
+                        local title = Clean(a[i])
+                        if type(title) == "string" then w.act[title] = true end
+                    end
                 end
             end
         else
@@ -2358,7 +2373,8 @@ XP.Setup = function()
     end
 
     -- An informational line appended to an element's text (kept apart from the red notes of v3).
-    local function SetXPNote(el, msg, poor)
+    -- quiet: change the text only; the addon's own rolling refresh redraws the step a few seconds later
+    local function SetXPNote(el, msg, poor, quiet)
         if type(el) ~= "table" then return end
         local new = msg and ((poor and XP_POOR or XP_COLOR) .. msg .. "|r") or nil
         local text = type(el.text) == "string" and el.text or ""
@@ -2374,15 +2390,34 @@ XP.Setup = function()
         end
         el.aqXP = new
         el.text = text
-        if el.step then addon.UpdateStepText(el) end
+        if el.step and not quiet then addon.UpdateStepText(el) end
     end
 
-    local function KillLine(p, step, L)
+    -- Quests of the guide's optional elite pickups ("#czgtry elite"): their mobs are counted as normal mobs.
+    local eliteCache = setmetatable({}, {__mode = "k"})
+    local function EliteQuests(guide)
+        local c = eliteCache[guide]
+        if c then return c end
+        c = {}
+        for _, step in ipairs(guide and guide.steps or {}) do
+            if step.czgtry == "elite" then
+                for _, el in ipairs(step.elements or {}) do
+                    if ACCEPT[el.tag] and tonumber(el.questId) then c[abs(el.questId)] = true end
+                end
+            end
+        end
+        eliteCache[guide] = c
+        return c
+    end
+
+    local function KillLine(p, guide, step, L)
         local seen, kills, paidPlan, paidHere, lo, hi, planLevel = {}, 0, 0, 0, 0, 0, nil
+        local elite
         for _, el in ipairs(step.elements or {}) do
             local key, e = StepEntry(p, el)
             if key and not seen[key] and e.k > 0 and e.d > 0 then
                 seen[key] = true
+                if EliteQuests(guide)[abs(el.questId)] then elite = true end
                 local per = MobXP(L, e.m)
                 kills, paidPlan, paidHere = kills + e.k, paidPlan + e.d, paidHere + per * e.k
                 local a, b = per, per
@@ -2402,6 +2437,10 @@ XP.Setup = function()
         local tail = last and fmt("; your last kill here gave %s", Comma(last.xp)) or ""
         if hi <= 0 then
             return fmt("At your level (%d) these mobs are grey: no XP from them (planned %s each at %d)%s", L, Comma(planned), planLevel, tail), true
+        end
+        if elite then
+            -- not confirmed in play on Forever, so the line says so
+            tail = "; counted as normal mobs: an elite pays double in Classic (not confirmed on Forever)" .. tail
         end
         local each = (Round(hi) - Round(lo) >= 5) and fmt("%s-%s", Comma(lo), Comma(hi)) or Comma(here)
         if math.abs(here - planned) <= math.max(1, planned * 0.05) then
@@ -2599,32 +2638,43 @@ XP.Setup = function()
         return fmt("You are level %d; %s is planned for %d", L, ng.g.t, a), false
     end
 
-    local function XPLines(p, guide, step, L)
+    local function XPLines(p, guide, step, L, quiet)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
-        local line, poor = KillLine(p, step, L)
-        SetXPNote(KillHolder(step), line, poor)
+        local line, poor = KillLine(p, guide, step, L)
+        SetXPNote(KillHolder(step), line, poor, quiet)
         for _, el in ipairs(step.elements or {}) do
             local id, q = QuestEntry(p, el)
-            if id then SetXPNote(el, HandInLine(q, L)) end
+            if id then
+                local msg, low = HandInLine(q, L)
+                SetXPNote(el, msg, low, quiet)
+            end
             local xid, xq = ExtraHandIn(p, el)
             if xid then
                 if Scalable(xq) then
-                    SetXPNote(el, HandInLine(xq, L))
+                    local msg, low = HandInLine(xq, L)
+                    SetXPNote(el, msg, low, quiet)
                 else
                     SetXPNote(el, fmt("Your race or class quest: planned +%s XP at the plan's level; the plan data has no XP level for it, so it is not worked out for level %d",
-                                      Comma(xq.x), L))
+                                      Comma(xq.x), L), nil, quiet)
                 end
             end
         end
         if step.index == #guide.steps then
             local cl, cpoor = ClosingLine(p, guide, step, L)
-            if cl then SetXPNote(Holder(step) or KillHolder(step), cl, cpoor) end
+            if cl then SetXPNote(Holder(step) or KillHolder(step), cl, cpoor, quiet) end
         end
     end
 
     local function XPOff()
         local d = DB()
         return not d or d.xp == "off"
+    end
+
+    -- At the level cap, or with XP turned off, kills and quests pay no XP: no line has anything to say.
+    local function NoXP(L)
+        local cap = tonumber(Game("GetMaxPlayerLevel"))
+        if cap and cap > 0 and L >= cap then return true end
+        return Game("IsXPUserDisabled") and true or false
     end
 
     local function ScrubXP(guide)
@@ -2641,14 +2691,19 @@ XP.Setup = function()
     local function XPRefresh(guide, force)
         local p = Plan()
         if not (p and guide and guide.steps and PlanGuide(guide)) then return end
-        if XPOff() or Mode() == "skip" then
+        local L = Level()
+        if XPOff() or Mode() == "skip" or (L > 0 and NoXP(L)) then
             if xpState.annotated == guide then ScrubXP(guide) end
             return
         end
-        local L = Level()
         if L <= 0 then return end
         if force or xpState.annotated ~= guide or xpState.level ~= L then
-            for _, step in ipairs(guide.steps) do XPLines(p, guide, step, L) end
+            -- every step gets its lines; only the steps near the current one are redrawn at once, so a level-up
+            -- does not redraw a hundred steps in one frame
+            local cur = addon.GetGuideProgress(guide) or 1
+            for i, step in ipairs(guide.steps) do
+                XPLines(p, guide, step, L, not step.active and (i < cur - 1 or i > cur + 15))
+            end
             xpState.annotated, xpState.level = guide, L
         else
             for _, step in ipairs(ActiveSteps()) do
@@ -2664,13 +2719,42 @@ XP.Setup = function()
     end
 
     -- "Gordunni Brute dies, you gain 104 experience. (+104 exp Rested bonus)": the base XP of the kill.
+    -- The kill message as this client writes it: COMBATLOG_XPGAIN_FIRSTPERSON is "%s dies, you gain %d experience."
+    -- in English; other languages word and order it differently. The English form stays the fallback.
+    local killPattern, killSwapped
+    local function ParseKill(msg)
+        if killPattern == nil then
+            killPattern = false
+            local f = _G.COMBATLOG_XPGAIN_FIRSTPERSON
+            local s, d = type(f) == "string" and f:find("%%%d?%$?s"), type(f) == "string" and f:find("%%%d?%$?d")
+            if s and d then
+                killSwapped = d < s
+                f = f:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
+                f = f:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+                killPattern = "^" .. f:gsub("\1", "(.-)"):gsub("\2", "(%%d+)")
+            end
+        end
+        local name, total
+        if killPattern then
+            name, total = msg:match(killPattern)
+            if killSwapped then name, total = total, name end
+        end
+        if not (name and name ~= "" and tonumber(total)) then name, total = msg:match("^(.+) dies, you gain (%d+) experience") end
+        total = tonumber(total)
+        if not (name and name ~= "" and total) then return nil end
+        local bonus = 0      -- rested and group bonuses: "(+125 exp Rested bonus)", "(+20 group bonus)"
+        for n in msg:gmatch("%(%+(%d+)") do bonus = bonus + tonumber(n) end
+        return name, total, bonus
+    end
+
     local function OnKillXP(msg)
+        msg = Clean(msg)
         if type(msg) ~= "string" then return end
-        local name, total = msg:match("^(.+) dies, you gain (%d+) experience")
+        local name, total, bonus = ParseKill(msg)
         if not name then return end
-        local rested = tonumber(msg:match("%+(%d+) exp Rested bonus")) or 0
-        local group = tonumber(msg:match("%+(%d+) group bonus")) or 0
-        lastKill[name] = {xp = tonumber(total) - rested - group, t = GetTime()}
+        -- in a group the kill's XP is shared out, so it says nothing about what a kill pays alone
+        if Game("IsInGroup") or msg:find("group bonus", 1, true) then return end
+        lastKill[name] = {xp = total - bonus, t = GetTime()}
         local guide = addon.currentGuide
         local p = Plan()
         if not (p and guide and guide.steps and PlanGuide(guide)) or XPOff() or Mode() == "skip" then return end
@@ -2683,7 +2767,7 @@ XP.Setup = function()
             end
         end
     end
-    XP.Refresh, XP.OnKill, XP.Scrub, XP.Verdict = XPRefresh, OnKillXP, ScrubXP, Verdict
+    XP.Refresh, XP.OnKill, XP.Scrub, XP.Verdict, XP.NoXP = XPRefresh, OnKillXP, ScrubXP, Verdict, NoXP
 end
 XP.Setup()
 
@@ -2858,7 +2942,17 @@ end)
 -- v3: the addon's own .isQuestOffered closes its step for good when the NPC's quest list lacks
 -- the quest. Keep that, but remember the pickup as set aside, so it comes back like any other
 -- refused pickup (level-up, reputation rank, or a quest window offering it).
+-- On this client the texts of a quest giver's or innkeeper's window can be hidden (secret) values; the
+-- addon's own .isQuestOffered and .home checks then raise an error when they compare them. They could
+-- not have decided anything, and the module's own window check covers refused pickups, so only that kind
+-- of error is dropped here; any other error is passed on unchanged.
 do
+    local function Passed(ok, ...)
+        if ok then return true, ... end
+        local err = ...
+        if type(err) == "string" and err:find("secret", 1, true) then return false end
+        error(err, 0)
+    end
     local orig = F.isQuestOffered
     if type(orig) == "function" then
         F.isQuestOffered = function(self, ...)
@@ -2866,9 +2960,18 @@ do
             local el = self.element
             local step = el and el.step
             local before = step and step.completed
-            local a, b = orig(self, ...)
+            local ok, a, b = Passed(pcall(orig, self, ...))
+            if not ok then return end
             if step and step.active and not before and step.completed then Guard(NotOffered, step, el) end
             return a, b
+        end
+    end
+    local origHome = F.home
+    if type(origHome) == "function" then
+        F.home = function(self, ...)
+            if type(self) ~= "table" then return origHome(self, ...) end -- parse time
+            local ok, a, b = Passed(pcall(origHome, self, ...))
+            if ok then return a, b end
         end
     end
 end
@@ -2891,47 +2994,53 @@ end
 -- because a leftover sticky step blocks the automatic move to the next guide.
 do
     local origSetStep = addon.SetStep
-    addon.SetStep = function(n, n2, loopback)
-        local guide = addon.currentGuide
-        if guide and guide.steps and A.Enabled() then
-            local target = type(n) == "table" and n2 or n
-            -- accept elements ticked off by hand (skip set, never completed) on the steps being left
-            for _, step in ipairs(ActiveSteps()) do
-                -- v3: a step skipped by hand while the "Not here?" hint was up is set aside, not dismissed
-                if not LeavingHinted(guide, step, target) then
-                    for _, el in ipairs(step.elements or {}) do
-                        local qid = ACCEPT[el.tag] and not el.ids and tonumber(el.questId)
-                        if qid and el.skip and not el.completed then
-                            qid = abs(qid)
-                            if not (OnQuest(qid) or TurnedIn(qid)) then
-                                local dd = DB()
-                                dd.dismissed = dd.dismissed or {}
-                                dd.dismissed[fmt("%s:%d", GuideKey(guide), qid)] = true
-                            end
+    local function BeforeSetStep(guide, n, n2)
+        local target = type(n) == "table" and n2 or n
+        -- accept elements ticked off by hand (skip set, never completed) on the steps being left
+        for _, step in ipairs(ActiveSteps()) do
+            -- a step that stays on screen is not being left: a tick can still be taken back there
+            local leaving = type(target) == "number" and step.index and target > step.index
+            -- v3: a step skipped by hand while the "Not here?" hint was up is set aside, not dismissed
+            if leaving and not LeavingHinted(guide, step, target) then
+                for _, el in ipairs(step.elements or {}) do
+                    local qid = ACCEPT[el.tag] and not el.ids and tonumber(el.questId)
+                    if qid and el.skip and not el.completed then
+                        qid = abs(qid)
+                        if not (OnQuest(qid) or TurnedIn(qid)) then
+                            local dd = DB()
+                            dd.dismissed = dd.dismissed or {}
+                            dd.dismissed[fmt("%s:%d", GuideKey(guide), qid)] = true
                         end
                     end
                 end
             end
-            if type(target) == "number" and target > #guide.steps and not guide.loop then
-                local names, left = {}, {}
-                for _, e in pairs(Entries(guide) or {}) do
-                    if e.surfaced then
-                        tinsert(names, QName(e.qid or (e.ids and e.ids[1]) or (e.rf and e.rf[1]) or 0))
-                    elseif (e.rf and e.rf[1]) or e.kind == "npc" then
-                        tinsert(left, Describe(e))
-                    end
+        end
+        if type(target) == "number" and target > #guide.steps and not guide.loop then
+            local names, left = {}, {}
+            for _, e in pairs(Entries(guide) or {}) do
+                if e.surfaced then
+                    tinsert(names, QName(e.qid or (e.ids and e.ids[1]) or (e.rf and e.rf[1]) or 0))
+                elseif (e.rf and e.rf[1]) or e.kind == "npc" then
+                    tinsert(left, Describe(e))
                 end
-                table.sort(names)
-                table.sort(left)
-                if names[1] then
-                    Print("End of this guide. Recovery steps left unfinished and now released: %s.", table.concat(names, ", "))
-                end
-                if left[1] then
-                    Print("End of this guide. Set aside and never done here: %s.", table.concat(left, "; "))
-                end
-                ReleaseAll(guide)
             end
-            ApplyFlags(guide)
+            table.sort(names)
+            table.sort(left)
+            if names[1] then
+                Print("End of this guide. Recovery steps left unfinished and now released: %s.", table.concat(names, ", "))
+            end
+            if left[1] then
+                Print("End of this guide. Set aside and never done here: %s.", table.concat(left, "; "))
+            end
+            ReleaseAll(guide)
+        end
+        ApplyFlags(guide)
+    end
+    addon.SetStep = function(n, n2, loopback)
+        local guide = addon.currentGuide
+        if guide and guide.steps and A.Enabled() then
+            -- the module's bookkeeping must never keep the guide from moving on
+            Guard(BeforeSetStep, guide, n, n2)
         end
         local r = origSetStep(n, n2, loopback)
         lastSetStep = GetTime()
@@ -3006,7 +3115,10 @@ do
     if AceConfig and type(AceConfig.RegisterOptionsTable) == "function" then
         local origRegister = AceConfig.RegisterOptionsTable
         AceConfig.RegisterOptionsTable = function(self, name, options, ...)
-            if name == addon.title and type(options) == "table" then pcall(Inject, options) end
+            if name == addon.title and type(options) == "table" then
+                pcall(Inject, options)
+                AceConfig.RegisterOptionsTable = origRegister   -- the addon's table is in: leave the shared library as it was
+            end
             return origRegister(self, name, options, ...)
         end
     end
@@ -3025,7 +3137,7 @@ local pending
 ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_ENTERING_WORLD" then
         readyAt = GetTime() + GRACE
-        C_Timer.After(GRACE + 0.5, function()
+        Later(GRACE + 0.5, function()
             if not A.IsReady() then return end -- another loading screen started
             -- No forced SetStep here: that would wipe partial progress on the current step.
             RecheckActive()
@@ -3044,7 +3156,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     end
     if pending then return end
     pending = true
-    C_Timer.After(1, function()
+    Later(1, function()
         pending = false
         if addon.isHidden then return end
         if needRecheck and A.IsReady() then RecheckActive() end
@@ -3130,7 +3242,7 @@ end
 _G.SLASH_RXPADAPTIVE1 = "/rxpa"
 _G.SlashCmdList.RXPADAPTIVE = function(msg)
     local d = DB()
-    if not d then return end
+    if not d then return Print("Not ready yet: try again in a moment.") end
     local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     cmd = cmd:lower()
     if cmd == "on" then cmd = "adapt" elseif cmd == "off" then cmd = "skip" end
@@ -3144,6 +3256,7 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
     elseif cmd == "ignore" or cmd == "unignore" then
         local id = tonumber(arg)
         if not id then return Print("Usage: /rxpa %s <questId>", cmd) end
+        id = abs(id)            -- quest ids are compared as positive numbers
         d.ignore[id] = cmd == "ignore" or nil
         ClearAnnounced(id)
         Print("%s %s.", QName(id), cmd == "ignore" and "will be treated as skipped" or "is tracked again")
@@ -3152,7 +3265,14 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
     elseif cmd == "clear" then
         if guide then ReleaseAll(guide) end
         wipe(announced)
-        d.dismissed = nil
+        -- pickups skipped by hand in this guide only (keyed "<guide key>:<quest id>")
+        if d.dismissed and guide then
+            local prefix = GuideKey(guide) .. ":"
+            for k in pairs(d.dismissed) do
+                if type(k) == "string" and k:sub(1, #prefix) == prefix then d.dismissed[k] = nil end
+            end
+            if next(d.dismissed) == nil then d.dismissed = nil end
+        end
         Print("Recovery steps and backlog cleared for this guide.")
         A.RequestRefresh()
     elseif cmd == "xp" then
@@ -3167,6 +3287,8 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
             XP.state.verdict = nil
             if guide then XP.Refresh(guide, true) end
             Print("XP lines are on.")
+        elseif XP.NoXP(Level()) then
+            Print("Kills and quests give no XP at your level (the level cap, or XP is turned off).")
         else
             local v, why = nil, nil
             if guide then v, why = XP.Verdict(guide, Level()) end
@@ -3182,7 +3304,8 @@ _G.SlashCmdList.RXPADAPTIVE = function(msg)
         Print("Rescanned your quest log against the active and upcoming steps.")
         if again > 0 then Print("%d set-aside step(s) will be tried again.", again) end
     else
-        Print("Mode: %s", d.mode)
+        local now = Mode()      -- a guide can switch the module off for itself ("#adaptive off")
+        Print("Mode: %s%s", d.mode, now ~= d.mode and fmt(" (this guide: %s)", now) or "")
         local n = 0
         if entries and guide then
             local lines = {}
