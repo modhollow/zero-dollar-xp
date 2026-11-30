@@ -1110,6 +1110,21 @@ def chain_gives(qid, iid, depth=0, seen=None):
         if (Q.get(p_) or {}).get("11") == iid or p_ in ((ITEM.get(iid) or {}).get("6") or []): return True
         if chain_gives(p_, iid, depth + 1, seen): return True
     return False
+def _end_zones(q):
+    """Zones where a quest is handed in: where its finishing NPCs and objects stand."""
+    out = set()
+    for nid in pos(q.get("3"), 0) or []:
+        out |= {zone_of(int(a)) for a in area_map((NPC.get(nid) or {}).get("7"))}
+    for oid in pos(q.get("3"), 1) or []:
+        out |= {zone_of(int(a)) for a in area_map((OBJ.get(oid) or {}).get("4"))}
+    return out
+def _third_zone_work(qid, q, zone, outside):
+    """True when a quest picked up in `zone` and handed in elsewhere has work (objectives in `outside`) that is neither in
+    `zone` nor in the zone it is handed in: no guide does that part, so carrying it would leave it in the log."""
+    ends_ = _end_zones(q) - set(zone)
+    if not ends_: return False                      # hand-in place not on record: as before
+    there = {o["idx"] for o in objectives(qid, q, frozenset(ends_)) if o["pts"]}
+    return any(o["idx"] not in there for o in outside)
 def objectives(qid, q, zone):
     """-> list of dicts {idx, kind, names, pts, elite, exists}; pts are spawn points inside `zone`."""
     t = q.get("10")
@@ -1757,6 +1772,11 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
             continue
         if starts and ends and outside_objs and ready:
             stats["skip_work_outside_zone"] += 1          # handed in here, done in another guide's zone: it would sit in the log
+            continue
+        if starts and not ends and outside_objs and _third_zone_work(qid, q, zone, outside_objs):
+            # carried out to the zone that hands it in, but part of its work is in a third zone no step goes to
+            # (Ledger from Tanaris: picked up in the Searing Gorge, two of its items are in the Swamp of Sorrows)
+            stats["skip_work_in_third_zone"] += 1
             continue
         if cls_ and (not starts or not ends or outside_objs):
             # a class quest that leaves the zone (a chain to a city or another zone) is not routed; the guide's first
