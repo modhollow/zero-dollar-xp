@@ -17,7 +17,12 @@ def fix(o):
     if isinstance(o, dict): return {(k.decode() if isinstance(k, bytes) else str(k)): fix(v) for k, v in o.items()}
     return o
 def dec(v): return fix(cbor2.loads(base64.b64decode(v)))
-stats = {}
+# table fields: X-<entity>-<id>-<field>, in the order of the .toc (one pass over the store for all entities)
+fields = collections.defaultdict(list)
+for key in store:
+    m = re.match(r'^X-(Quest|Npc|Object|Item)-(\d+)-(\d+)$', key)
+    if m: fields[m.group(1)].append((int(m.group(2)), m.group(3), key))
+stats, failed = {}, collections.Counter()
 for ent, n in (('Quest', 36), ('Npc', 15), ('Object', None), ('Item', None)):
     raw = get(f'X-{ent}-IDS')
     b = base64.b64decode(raw)
@@ -33,20 +38,15 @@ for ent, n in (('Quest', 36), ('Npc', 15), ('Object', None), ('Item', None)):
         elif isinstance(row, list):
             for k, v in enumerate(row, 1):
                 if v is not None: rec[str(k)] = v
-        for key in store:
-            pass
         out[i] = rec
-    # table fields
-    pref = f'X-{ent}-'
-    for key in store:
-        if key.startswith(pref):
-            m = re.match(rf'^X-{ent}-(\d+)-(\d+)$', key)
-            if m and int(m.group(1)) in out:
-                v = get(key)
-                if v and not re.match(r'^~\d+~$', store[key]) or v:
-                    try: out[int(m.group(1))][m.group(2)] = dec(v)
-                    except Exception: pass
-    json.dump(out, open(f'{outdir}/{ent.lower()}.json', 'w'), default=str)
+    for i, field, key in fields[ent]:
+        if i in out:
+            v = get(key)
+            if v:
+                try: out[i][field] = dec(v)
+                except Exception: failed[ent] += 1
+    with open(f'{outdir}/{ent.lower()}.json', 'w', encoding='utf-8', newline='\n') as f: json.dump(out, f, default=str)
     stats[ent] = len(out)
 print(stats)
+if failed: print('fields that could not be decoded (left out):', dict(failed))
 print('other keys:', collections.Counter(re.sub(r'\d+', 'N', k) for k in store if not re.match(r'X-(Quest|Npc|Object|Item)-', k)).most_common(8))
