@@ -4280,6 +4280,8 @@ def emit_part(z, P, k, suggestions):
             L.append(f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{s['npc']}|r")
             if has_hs: L.append("    >>|cRXP_WARN_You will hearth back here later in this guide|r")
             L.append(f"    .home >>Set your Hearthstone to {where}")
+            L.append("    >>When you stop for the day, log out here in the inn: rested XP builds four times as fast as outside and doubles "
+                     "your kill XP until it is used up.")
             ba = BIND_AREA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["npc"]) or {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(s["npc"])
             if ba: L.append(f"    .bindlocation {ba}")
             if OKTARGET(s["npc"]): L.append(f"    .target {s['npc']}")
@@ -4290,6 +4292,18 @@ def emit_part(z, P, k, suggestions):
         elif s["kind"] == "S":
             L.append(f"    .hs >>Hearth to {s['hub']} (saves about {s['saved'] / 60:.0f} min of running)")
             L.append("    .cooldown item,6948,>0,1")
+        elif s["kind"] == "G" and s.get("catch"):
+            a_, b_ = s["piece"]
+            lv_ = f"{s['need']}" + (f" ({s['need_frac']}%)" if s["need_frac"] else "")
+            m_ = s["kills"] * (KILL_SEC + GRIND_WALK) / 60
+            why_ = ("on the way to level 60" if s["to60"] else
+                    f"the chain reaches {s['for_title']} below its planned level: these stops at quest mobs make up the difference")
+            L.append(f"    >>|cRXP_WARN_Grind stop {a_} of {b_} ({why_}): stay here and keep killing these mobs until level {lv_}: about "
+                     f"{s['kills']} kills, {m_:.0f} min at {KILL_SEC + GRIND_WALK} s a kill, about {m_ / 0.75:.0f} min with eating and "
+                     f"drinking. Already there (rested XP, a dungeon, more quests)? This step ticks itself off.|r")
+            L.append(f"    .xp {s['need']}" + (f".{s['need_frac']:02d}" if s["need_frac"] else "") +
+                     f" >>Kill |cRXP_ENEMY_{P_(s['mob'])}|r (level {s['mob_lo']}-{s['mob_hi']}) until level {lv_}")
+            if OKNAME(s["mob"]): L.append(f"    .mob {s['mob']}")
         elif s["kind"] == "G":
             reason = (f"requires level {s['why_req']}" if s["why_req"] >= s["need"] else
                       f"is a level {s['why_lvl']} quest, more than {QUEST_ABOVE} levels above you until level {s['need']}"
@@ -4695,6 +4709,14 @@ DUNGEON_GUIDES = [(13, 18, "The Hall of Thanes"), (17, 26, "The Deadmines"), (15
                   (44, 54, "Zul'Farrak"), (46, 55, "Maraudon"), (48, 53, "Alcaz Prison"), (50, 56, "The Temple of Atal'Hakkar"),
                   (52, 60, "Blackrock Depths"), (55, 60, "Blackmaw Hold"), (55, 60, "Blackrock Spire"), (56, 60, "Dire Maul"),
                   (58, 60, "Scholomance"), (58, 60, "Stratholme")]
+# Dungeon quest guides that pay for a player in a group, measured against grinding with the chain planner (each offered as
+# an optional stop at its level): (band low, band high, name, level it joins the chain, quest XP that no zone guide gives,
+# minutes with the walking its guide does, its runs and 15 minutes a run to form a group, pays at the model's grind rate).
+# Without "pays" it pays only when grinding is slower than the model's (at 75% of it). Below level 40 none pays.
+GAP_DUNGEONS = [(41, 51, "Uldaman", 41, 80000, 135, True), (52, 60, "Blackrock Depths", 52, 150000, 330, True),
+                (46, 55, "Maraudon", 47, 45000, 170, False), (56, 60, "Dire Maul", 58, 70000, 190, False),
+                (58, 60, "Stratholme", 58, 135000, 275, False), (58, 60, "Scholomance", 59, 140000, 335, False)]
+SLOW_GRIND = 0.75         # "with eating and drinking": the share of the model's grind rate the closing lines also quote
 XP_AT = [0, 0]
 for _l in range(1, 60): XP_AT.append(XP_AT[-1] + XP_TO_NEXT[_l])      # XP_AT[L] = total XP at the start of level L
 XP_60 = XP_AT[60]
@@ -5739,9 +5761,21 @@ if __name__ == "__main__":
         m = secs / 60
         return f"{m:.0f} min" if m < 90 else f"{m / 60:.1f} hours"
     def dungeons_for(lo, hi):
-        """Dungeon quest guides that fit a gap from level lo to hi: they can be started by about lo + 2
-        and still pay at hi."""
-        return [f"{a}-{b} {nm}" for a, b, nm in DUNGEON_GUIDES if a <= lo + 2 and b >= hi]
+        """Dungeon quest guides that pay at a gap from level lo to hi (GAP_DUNGEONS): those that pay at the model's grind,
+        then those that pay only when grinding is slower."""
+        fit = [d for d in GAP_DUNGEONS if d[3] <= lo + 2 and d[1] >= hi]
+        return [d for d in fit if d[6]], [d for d in fit if not d[6]]
+    def dungeon_line(lo, hi):
+        """The "with a group" line of a closing step, or None."""
+        pay, slow = dungeons_for(lo, hi)
+        def one(d): return f"{d[0]}-{d[1]} {d[2]} (about {d[4]:,} quest XP no zone guide gives, about {hours_text(d[5] * 60)} with forming the group)"
+        if not pay and not slow: return None
+        txt = "    >>|cRXP_WARN_With a group:|r " + (join_and([one(d) for d in pay]) + (" pay" if len(pay) > 1 else " pays") + " at this level" if pay else "")
+        if slow: txt += ("; " if pay else "") + join_and([one(d) for d in slow]) + (" pay" if len(slow) > 1 else " pays") + " if grinding is slow for you"
+        return txt + f" (group {DUNGEON_GROUP}). Alone, stay on the zone guides: a dungeon needs a group."
+    def honest(secs): return f"{hours_text(secs)} at {KILL_SEC + GRIND_WALK} s a kill, about {hours_text(secs / SLOW_GRIND)} with eating and drinking"
+    INN_LINE = ("    >>When you stop for the day, log out in an inn or a capital city: rested XP builds there four times as fast as "
+                "outside and doubles your kill XP until it is used up.")
     def alt_text(L, x_out, r2):
         """Other guides that fill a gap below r2: side zone guides at this level, chain guides passed over, and the dungeon
         quest guides that fit."""
@@ -5749,10 +5783,7 @@ if __name__ == "__main__":
         skipped = [PI[t] for t in order if PI[t]["arrive"] < r2["arrive"] and PI[t]["x_out"] > x_out and PI[t]["zone"] != r2["zone"]
                    and PI[t]["pos"] < r2["pos"]] if r2.get("pos") is not None else []
         zs = sorted(alts + skipped[-2:], key=lambda a: (-a["xp"], a["title"]))[:2]
-        out = [f"{a['title']} (about {a['xp']:,} XP in {a['secs'] / 3600:.1f} hours; planned for level {a['arrive']})" for a in zs]
-        dg = dungeons_for(L, r2["arrive"])
-        if dg: out.append(f"the dungeon quest guides (group {DUNGEON_GROUP}) " + join_and(dg))
-        return out
+        return [f"{a['title']} (about {a['xp']:,} XP in {a['secs'] / 3600:.1f} hours; planned for level {a['arrive']})" for a in zs]
     def gap_text(x_out, nxt):
         """What the closing step says about the XP between the end of a guide and the level the next one expects.
         -> (lines, level the step's .xp asks for or 0). A short grind to the planned level is asked for;
@@ -5765,13 +5796,25 @@ if __name__ == "__main__":
             ahead = "" if L == r2["arrive"] else f" You are ahead of it by {L - r2['arrive']} level{'s' if L - r2['arrive'] != 1 else ''}: its quests still pay in full until you are 6 levels above them."
             return [f"    >>|cRXP_WARN_It expects level {r2['arrive']}; you should be about level {lvl_text(x_out)}.|r{ahead}"], 0
         kills = math.ceil(gap / mob_xp(L, L)); secs = grind_secs(x_out, x_out + gap)
-        grind = f"about {kills:,} kills, {hours_text(secs)} at {KILL_SEC + GRIND_WALK} s a kill"
+        grind = f"about {kills:,} kills, {honest(secs)}"
         alts = alt_text(L, x_out, r2)
+        dg_ = dungeon_line(L, r2["arrive"])
+        stops = BUILT[nxt[0]][0]["parts"][nxt[1]].get("catch") if nxt[0] in BUILT else None
+        need = min(r2.get("need", r2["arrive"]), r2["arrive"])
+        if stops:
+            # the grind is cut into stops at the next guide's own quest mobs (written there)
+            longest = max(m_ for m_, _ in stops)
+            now = (f"Go straight on: its quests can be picked up from level {need}" if need <= L else
+                   f"Its quests can be picked up from level {need}: the step below waits for that ({lvl_text(XP_AT[need])} is "
+                   f"{max(0, XP_AT[need] - x_out):,} XP away)")
+            return ([f"    >>|cRXP_WARN_It is planned for level {r2['arrive']}; you should be about level {lvl_text(x_out)}: about {gap:,} XP below "
+                     f"that plan ({grind}).|r {now}. Do not grind it all here: the next guide stops {len(stops)} time{'s' if len(stops) > 1 else ''} at its own "
+                     f"quest mobs (at most about {longest} min each) until you are back on the plan."] +
+                    (["    >>Or first: " + "; ".join(alts) + "."] if alts else []) + ([dg_] if dg_ else [])), (need if need > L else 0)
         if secs <= LONG_GRIND_MIN * 60:
             alt_txt = (", or do " + " or ".join(alts) + " first") if alts else "; no other guide covers this gap"
             return [f"    >>|cRXP_WARN_It expects level {r2['arrive']}; you should be about level {lvl_text(x_out)}: about {gap:,} XP short.|r "
-                    f"Grind it on mobs of your level ({grind}){alt_txt}. Rested XP doubles kill XP."], r2["arrive"]
-        need = min(r2.get("need", r2["arrive"]), r2["arrive"])
+                    f"Grind it on mobs of your level ({grind}){alt_txt}. Rested XP doubles kill XP."] + ([dg_] if dg_ else []), r2["arrive"]
         mr = PI[nxt].get("mob_span")
         mobs = f" (its mobs are level {mr[0]}-{mr[1]})" if mr and mr[1] > mr[0] else ""
         now = (f"You can start it now: its quests can be picked up from level {need}" if need <= L else
@@ -5782,7 +5825,7 @@ if __name__ == "__main__":
                 f"'reach level' step before each pickup that needs more.",
                 "    >>|cRXP_WARN_To close the gap first:|r " + ("; ".join(alts) + "; or grind mobs of your level." if alts else
                                                                   "no other guide covers it: grind mobs of your level.") +
-                " Rested XP doubles kill XP."], (need if need > L else 0)
+                " Rested XP doubles kill XP."] + ([dg_] if dg_ else []), (need if need > L else 0)
     def optional_text(n, k):
         """A guide whose optional steps hold much more XP than it counts: what that does to the level."""
         r = PI[(n, k)]; z = BUILT[n][0]; P = z["parts"][k]
@@ -5806,18 +5849,21 @@ if __name__ == "__main__":
         if not nxt:
             short = max(0, XP_60 - r["x_out"])
             Lv = level_of(r["x_out"])[0]
-            dg = dungeons_for(Lv, 60)
-            L.append(f"    >>|cRXP_WARN_This is the last guide of the chain. You should be about level {lvl_text(r['x_out'])}.|r" +
-                     (f" Level 60 is about {short:,} XP away and no zone guide covers it: " +
-                      (f"the dungeon quest guides (group {DUNGEON_GROUP}) {join_and(dg)} fit this level; or " if dg else "") +
-                      f"grind mobs of your level (about {math.ceil(short / mob_xp(59, 59)):,} kills, {hours_text(grind_secs(r['x_out'], XP_60))} "
-                      f"at {KILL_SEC + GRIND_WALK} s a kill)." if short else ""))
+            stops = P.get("catch60") or (P.get("catch") if P.get("to60") else None)
+            L.append((f"    >>|cRXP_WARN_This is the last guide of the chain: with its grind stops you should be level 60 now.|r" if stops else
+                      f"    >>|cRXP_WARN_This is the last guide of the chain. You should be about level {lvl_text(r['x_out'])}.|r") +
+                     (f" Level 60 is about {short:,} XP away and no zone guide covers it: grind mobs of your level (about "
+                      f"{math.ceil(short / mob_xp(59, 59)):,} kills, {honest(grind_secs(r['x_out'], XP_60))})." if short and not stops else ""))
+            dg_ = dungeon_line(Lv, 60) if short else None
+            if dg_: L.append(dg_)
+            L.append(INN_LINE)
             L.append("    .xp 60 >>Reach level 60")
             return L
         r2 = PI[nxt]
         L.append(f"    >>|cRXP_WARN_Next guide: {r2['title']}|r ({r2['continent']})." +
                  ("" if r["kind"] == "chain" else " It is the chain guide for your level."))
-        lines, ask = gap_text(r["x_out"], nxt); L += lines
+        lines, ask = gap_text(r["x_out"] + sum(x_ for _, x_ in P.get("catch_next", [])), nxt); L += lines
+        L.append(INN_LINE)
         here = r.get("cont_out", r["continent"])            # where this guide really ends
         if r2["continent"] != here:
             L.append(f"    >>|cRXP_WARN_{r2['zone']} is on the other continent.|r Cross by boat: Menethil Harbor (Wetlands) sails to Auberdine "
@@ -5830,7 +5876,7 @@ if __name__ == "__main__":
             # (not when the grind there would take longer than half a day's play: then it is no real choice)
             if near and r2["continent"] != here and grind_secs(r["x_out"], r["x_out"] + g2) <= 4 * 3600:
                 L.append(f"    >>To stay on this continent: the first guide of the chain here is {near['title']}, planned for level {near['arrive']}" +
-                         (f" (about {g2:,} XP short: {hours_text(grind_secs(r['x_out'], r['x_out'] + g2))} of grinding at {KILL_SEC + GRIND_WALK} s a kill)." if g2 else "."))
+                         (f" (about {g2:,} XP short: grinding, {honest(grind_secs(r['x_out'], r['x_out'] + g2))})." if g2 else "."))
                 if GUIDE_RACE.get(n) == "NightElf":
                     L.append(f"    >>Night Elves: the addon's own guides go on to Darkshore at this level. This chain's {near['title']} is planned "
                              f"for level {near['arrive']} and is not built for an earlier start, so this guide sends you to {r2['zone']}, which fits your level.")
@@ -5860,7 +5906,12 @@ if __name__ == "__main__":
         came = (f"The chain reaches it from {pr['title']} at about level {lvl_text(r['x_before'])}" if pr else
                 f"The chain starts here after {ref}, at about level {lvl_text(r['x_before'])}" if ref else "")
         gap = f", then {r['gap']:,} XP of grinding" if r["gap"] else ""
-        if r["gap"] and r["grind_secs"] > LONG_GRIND_MIN * 60:           # the closing step before does not force it
+        if r["gap"] and P.get("catch"):
+            left_ = r["gap"] - P.get("catch_before", 0)
+            gap = (f": {r['gap']:,} XP below this plan" + (f", {left_:,} XP of it after the grind stops of the guide before" if P.get("catch_before") else "") +
+                   f", made up at {len(P['catch'])} grind stop{'s' if len(P['catch']) > 1 else ''} at this guide's own quest mobs (at most about "
+                   f"{max(m_ for m_, _ in P['catch'])} min each)")
+        elif r["gap"] and r["grind_secs"] > LONG_GRIND_MIN * 60:           # the closing step before does not force it
             gap = (f": {r['gap']:,} XP below this plan. You need not grind it all first: the quests can be picked up from level "
                    f"{min(r.get('need', r['arrive']), r['arrive'])}, and the guide stops before each pickup that needs more")
         return f"    >>|cRXP_WARN_Planned for level {r['arrive']}.|r {came}{gap}. {low}"
@@ -5938,6 +5989,113 @@ if __name__ == "__main__":
         if grind_secs(r["x_out"], XP_AT[r2["arrive"]]) > LONG_GRIND_MIN * 60:
             P2 = BUILT[nx[0]][0]["parts"][nx[1]]
             P2["enter_at"] = min(P2.get("enter_at", 99), max(min(r2.get("need", r2["arrive"]), r2["arrive"]), level_of(r["x_out"])[0]))
+    # Grind stops. The XP the chain lacks before a guide (its gap) is not ground in one block: the guide is entered below its
+    # planned level and stops after its own kill steps, at those quest mobs, until the character is back on the plan. The
+    # same goes for the grind to 60 after the last guide. Each stop is about CATCH_MIN minutes where the guide has kill steps
+    # enough; the plan's numbers do not change (the same XP, ground at the same rate).
+    def catch_spots(n, P):
+        qs_ = BUILT[n][0]["quests"]; out = []
+        for i, st in enumerate(P["steps"]):
+            if st["kind"] != "O" or st.get("cond") or not st.get("o") or not st.get("p"): continue
+            o = st["o"]; v_ = qs_.get(st["q"]) or {}
+            if o.get("elite") or o["kind"] == "blind" or not o.get("mobs") or v_.get("who") or v_.get("gated") or st.get("stop_after"): continue
+            mr = mob_range(o)
+            if mr and OKNAME(o["mobs"][0]): out.append((i, mr))
+        return out
+    def plan_xs(P, x0):
+        """XP of the planned character before each step of a part entered at x0 (grind stops left out)."""
+        xs, x_ = [], x0
+        for st in P["steps"]:
+            xs.append(x_)
+            if not st.get("catch"): x_ += (st.get("xp") or 0) + (st.get("kxp") or 0)
+        return xs
+    def catch_up(segs, D, title, to60=False):
+        """Cut D XP of grinding into stops after kill steps. segs: [(zone, part, x0, offset, from_step)]: the part's planned
+        character starts at x0, the player is `offset` XP off the plan there before any stop (negative: below it), and
+        stops come only after step from_step. Every stop raises the player for the steps after it. -> the stops written."""
+        spots = []                       # (segment, step index, mob range, plan XP before the step)
+        for si, (n, k, x0, off, frm) in enumerate(segs):
+            P = BUILT[n][0]["parts"][k]; xs = plan_xs(P, x0)
+            spots += [(si, i, mr, xs[i] + (P["steps"][i].get("kxp") or 0)) for i, mr in catch_spots(n, P) if i >= frm]
+        if not spots or D <= 0: return []
+        def fits(sp, done):
+            x_me = sp[3] + segs[sp[0]][3] + done
+            Lp = level_of(max(1, x_me))[0]
+            return not (sp[2][1] < Lp - 3 or sp[2][0] > Lp + 3), x_me
+        n_fit = max(1, sum(1 for sp in spots if fits(sp, D / 2)[0]))      # (judged half way through the grind)
+        floor_ = CATCH_MIN / 3 * 60 * grind_rate(level_of(max(1, spots[0][3] + segs[spots[0][0]][3]))[0])
+        cut, done, rem = [], 0, D
+        for j_, sp in enumerate(spots):
+            if rem <= 0: break
+            ok_, x_me = fits(sp, done)
+            if not ok_: continue
+            si, i = sp[0], sp[1]
+            n, k, x0, off, frm = segs[si]; P = BUILT[n][0]["parts"][k]; S = P["steps"]; qs_ = BUILT[n][0]["quests"]
+            # at least what the pickups before the next stop need (their required level)
+            nxt_i = next((sp2[1] for sp2 in spots[j_ + 1:] if sp2[0] == si), len(S))
+            need_ = 0
+            if off < 0:
+                xs = plan_xs(P, x0)
+                for t in range(i + 1, nxt_i):
+                    st_ = S[t]
+                    if st_["kind"] == "A" and st_.get("q") in qs_ and not st_.get("cond"):
+                        need_ = max(need_, XP_AT[min(qs_[st_["q"]]["req"], 60)] - (xs[t] + off + done))
+            p_ = min(rem, max(D / n_fit, floor_, need_))
+            cut.append([si, i, sp[2], p_, x_me]); done += p_; rem -= p_
+        if not cut: return []
+        if rem > 0: cut[-1][3] += rem                       # what the stops could not take: at the last one
+        out = []
+        for c_, (si, i, mr, p_, x_me) in enumerate(cut):
+            n, k = segs[si][0], segs[si][1]; S = BUILT[n][0]["parts"][k]["steps"]
+            Lp = level_of(x_me)[0]; ml = (mr[0] + mr[1]) / 2
+            per = mob_xp(Lp, round(ml)) or mob_xp(Lp, Lp)
+            kills = max(1, math.ceil(p_ / per))
+            Lt, ft = level_of(min(x_me + p_, XP_60))
+            out.append(dict(kind="G", catch=True, q=None, p=S[i]["p"], g=None, o=None, level=Lp, gate=[], inbound=False, xp=0,
+                            kills=kills, kxp=int(p_), need=Lt, need_frac=int(ft * 100) if Lt < 60 else 0, mob=S[i]["o"]["mobs"][0],
+                            moblvl=round(ml), mob_lo=mr[0], mob_hi=mr[1], part=S[i].get("part"), why="", why_req=0, why_lvl=0,
+                            why_mob=0, secs=kills * (KILL_SEC + GRIND_WALK), after=i, seg=si, to60=to60, piece=(c_ + 1, len(cut)), for_title=title))
+        for s_ in sorted(out, key=lambda s_: (s_["seg"], -s_["after"])):
+            S_ = BUILT[segs[s_["seg"]][0]][0]["parts"][segs[s_["seg"]][1]]["steps"]
+            S_[s_["after"]]["stop_after"] = True                 # one stop per kill step: two in a row would be one long block
+            S_.insert(s_["after"] + 1, s_)
+        return out
+    CATCH_MIN = 30            # minutes a grind stop aims at; the grind before a guide is cut into stops when it is longer than 2/3 of this
+    def _stops_of(out, si): return [(round(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60), s_["kxp"]) for s_ in out if s_["seg"] == si]
+    last_ = order[-1] if order else None
+    to60_ = (XP_60 - PI[last_]["x_out"]) if last_ and grind_secs(PI[last_]["x_out"], XP_60) > CATCH_MIN * 2 / 3 * 60 else 0
+    for pos_, (n, k) in enumerate(order):
+        r = PI[(n, k)]
+        if n not in BUILT or not r["gap"] or r["grind_secs"] <= CATCH_MIN * 2 / 3 * 60: continue
+        segs = [(n, k, XP_AT[r["arrive"]], -r["gap"], 0)]
+        # the guide before as well, and the one before that when the two have too few kill steps for stops of CATCH_MIN
+        want_ = r["gap"] / (CATCH_MIN * 60 * grind_rate(level_of(r["x_before"])[0]))
+        for back_ in (1, 2):
+            have_ = sum(len(catch_spots(s_[0], BUILT[s_[0]][0]["parts"][s_[1]])) for s_ in segs)
+            if back_ == 2 and have_ >= want_: break
+            if pos_ - back_ < 0 or order[pos_ - back_][0] not in BUILT: break
+            pn, pk = order[pos_ - back_]; pr = PI[(pn, pk)]
+            # after that guide's own stops (until then the player is still below its plan)
+            frm_ = max([i_ + 1 for i_, st_ in enumerate(BUILT[pn][0]["parts"][pk]["steps"]) if st_.get("catch")] or [0])
+            segs.insert(0, (pn, pk, max(pr["x_before"], XP_AT[pr["arrive"]]), 0, frm_))
+        # the last guide: one series of stops for its gap and the grind to 60 after it
+        D_ = r["gap"] + (to60_ if (n, k) == last_ else 0)
+        out = catch_up(segs, D_, r["title"] if D_ == r["gap"] else "level 60", to60=D_ != r["gap"])
+        if not out: continue
+        P2 = BUILT[n][0]["parts"][k]
+        P2["catch"] = _stops_of(out, len(segs) - 1)
+        if D_ != r["gap"]: P2["to60"] = True; to60_ = 0
+        for si_ in range(len(segs) - 1):
+            PA_ = BUILT[segs[si_][0]][0]["parts"][segs[si_][1]]
+            PA_["catch_next"] = PA_.get("catch_next", []) + _stops_of(out, si_)
+        P2["catch_before"] = sum(x_ for si_ in range(len(segs) - 1) for _, x_ in _stops_of(out, si_))
+        P2["enter_at"] = min(P2.get("enter_at", 99), max(min(r.get("need", r["arrive"]), r["arrive"]),
+                                                         level_of(r["x_before"] + P2["catch_before"])[0]))
+    if order and order[-1][0] in BUILT and to60_:
+        n, k = order[-1]; r = PI[(n, k)]
+        if XP_60 - r["x_out"] > 0:
+            out = catch_up([(n, k, max(r["x_before"], XP_AT[r["arrive"]]), 0, 0)], XP_60 - r["x_out"], "level 60", to60=True)
+            if out: BUILT[n][0]["parts"][k]["catch60"] = _stops_of(out, 0)
     built = [BUILT[n] for n in names]          # the finished guides as a list (never_picked_up() reads it by this name)
     emit_order = [(n, k) for n in sorted(STARTERS & set(names)) for k in range(len(BUILT[n][0]["parts"]))] + \
                  [t for t in order if t[0] in BUILT] + [t for t in SIDE if t[0] in BUILT]
@@ -6152,6 +6310,22 @@ end
                end_level=lvl_text(x_end), xp_short_of_60=max(0, XP_60 - x_end), grind_hours_to_60_after=round(grind_secs(x_end, XP_60) / 3600, 2),
                total_hours=round((t_guides + t_grind + t_travel + grind_secs(x_end, XP_60)) / 3600, 2),
                pure_grind_hours=round(grind_secs(x_ref, XP_60) / 3600, 2))
+    # grinding with no quest in it: the largest gap of the plan, and the longest block left once gaps are cut into grind stops
+    _gaps, _blocks = [], []
+    for t in order:
+        P_ = BUILT[t[0]][0]["parts"][t[1]] if t[0] in BUILT else {}
+        if PI[t]["gap"]:
+            _gaps.append(PI[t]["grind_secs"] / 60)
+            _blocks.append(max(m_ for m_, _ in P_["catch"]) if P_.get("catch") else PI[t]["grind_secs"] / 60)
+        _blocks += [m_ for m_, _ in P_.get("catch_next", [])]
+        _blocks += [s_["kills"] * (KILL_SEC + GRIND_WALK) / 60 for s_ in P_.get("steps", []) if s_["kind"] == "G" and not s_.get("catch")]
+    if order and x_end < XP_60:
+        _gaps.append(grind_secs(x_end, XP_60) / 60)
+        P_ = BUILT[order[-1][0]][0]["parts"][order[-1][1]] if order[-1][0] in BUILT else {}
+        _blocks.append(max(m_ for m_, _ in P_["catch60"]) if P_.get("catch60") else
+                       0 if P_.get("to60") else grind_secs(x_end, XP_60) / 60)
+    run.update(largest_gap_min=round(max(_gaps or [0])), largest_grind_block_min=round(max(_blocks or [0])),
+               grind_stops=sum(len(BUILT[t[0]][0]["parts"][t[1]].get(c_, [])) for t in order if t[0] in BUILT for c_ in ("catch", "catch_next", "catch60")))
     model = dict(travel_same_min=TRAVEL_SAME_MIN, travel_sea_min=TRAVEL_SEA_MIN, grind_eff=GRIND_EFF, kill_sec=KILL_SEC, grind_walk=GRIND_WALK,
                  min_gain_minutes=CHAIN_MIN_GAIN_MIN, named_two_visits=sorted(TWO_VISITS), one_visit=sorted(ONE_VISIT))
     json.dump(dict(model=model, inputs=inputs, start=dict(zone=ref, x=x_ref, continent=cont_ref), starters=sorted(STARTERS),
@@ -6176,5 +6350,7 @@ end
             f"guide {r['xp']:>7,} XP {r['secs'] / 3600:4.1f} h | out {lvl_text(r['x_out'])}")
     say(f"  total {run['total_hours']} h: guides {run['guide_hours']}, gaps {run['gap_grind_hours']} ({run['gap_grind_xp']:,} XP), travel {run['travel_hours']}, "
         f"to 60 after the last guide {run['grind_hours_to_60_after']} ({run['xp_short_of_60']:,} XP). Grinding everything: {run['pure_grind_hours']} h.")
+    say(f"  largest single gap {run['largest_gap_min']} min; with {run['grind_stops']} grind stops at quest mobs, the longest grinding with no quest "
+        f"in it is {run['largest_grind_block_min']} min.")
     for t in SIDE: say(f"  outside the chain: {PI[t]['title']}")
     _cache_summary()
