@@ -4044,14 +4044,17 @@ def emit_part(z, P, k, suggestions):
             merged_side.setdefault((gj, names), []).append(t)
         for (gj, names), ts in merged_side.items():
             what = "Kill " + join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
+            def _theirs(x_): return bool(set(x_.get("mobs") or ()) & set(names))       # an objective these mobs serve (a kill or a drop)
+            # only what these mobs drop: an object pickup, a vendor item or a critter the data marks friendly has no mobs
             items = list(dict.fromkeys(item_tag(x_) for t in ts for x_ in (t["o"].get("subs") or [t["o"]]) if x_["kind"] == "item" and x_.get("item")
-                                       and (not x_.get("mobs") or set(x_["mobs"]) & set(names))))      # only what these mobs drop
+                                       and _theirs(x_)))
             if items: what += " for " + join_and(items)
             L += ["step", "    #completewith " + labels[gj],
                   f"    >>|cRXP_WARN_On the way:|r {what} as you pass. Its own step comes later, so do not stop to finish it here."]
             for t in ts:      # each objective line with its own label (a mixed step's parts differ)
                 sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
-                L += [f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}" for ix in (t["o"].get("idxs") or [t["o"]["idx"]])]
+                ixs_ = [x_["idx"] for x_ in t["o"]["subs"] if _theirs(x_)] if t["o"].get("subs") else []     # a mixed step: only these mobs' parts
+                L += [f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}" for ix in (ixs_ or t["o"].get("idxs") or [t["o"]["idx"]])]
             L += [f"    .mob {n}" for n in names if OKNAME(n)]
         if s["kind"] in "AT":   # the guide says so before a pickup needs a level
             gl_ = max(guard_lv, guard_by.get(WHO(s), 0))
