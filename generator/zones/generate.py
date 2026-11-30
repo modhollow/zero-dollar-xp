@@ -6008,18 +6008,32 @@ do
 end
 """ % (stamp, lua_first, lua_names)
     # What this file was built from, so that a build can be told apart from a build of other inputs.
-    def sha(paths):
+    # Every file the build has read is listed with its hash (report.json, chain.json), as <folder>/<path inside it>.
+    def sha(paths, text=False):
         h = hashlib.sha1()
-        for f in paths: h.update(open(f, "rb").read())
+        for f in paths:
+            b = _open0(f, "rb").read()
+            h.update(b.replace(b"\r\n", b"\n") if text else b)      # the generator's own files: the same on a CRLF checkout
         return h.hexdigest()[:12]
-    src_files = [os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua")] + CONFIG_FILES
-    data_files = [f"{DATA}/{nm}.json" for nm in ("quest", "npc", "object", "item")] + \
-                 [f"{QDB}/support/Forever/Zones/{nm}" for nm in ("areaIdToUiMapId.lua", "subZoneToParentZone.lua", "dungeons.lua")] + \
-                 [f"{QDB}/support/Forever/QuestXP/{nm}" for nm in ("xpDB-classic.lua", "xpDB-traces.lua")] + \
-                 [f"{QDB}/src/corrections/Forever/foreverQuestFixes.lua", f"{QDB}/src/corrections/Forever/legacy/classicQuestFixes.lua",
-                  f"{QDB}/support/Forever/DropTables/classicItemDrops.lua", f"{QUESTIE}/Database/Corrections/QuestieQuestBlacklist.lua",
-                  f"{RXP_DIR}/DB/forever/flightData.lua"]
-    inputs = dict(generator=sha(src_files), data=sha(data_files), python=sys.version.split()[0],
+    def role(p):
+        p = os.path.abspath(p)
+        for name, root in (("generator", _HERE), ("db", DATA), ("QuestieDB", QDB), ("Questie", QUESTIE), ("RXPGuides", RXP_DIR)):
+            r = os.path.abspath(root)
+            try:
+                if os.path.commonpath([p, r]) == r: return name + "/" + os.path.relpath(p, r).replace(os.sep, "/")
+            except ValueError: pass                                      # another drive
+        return os.path.basename(p)
+    def toc_version(p):
+        try:
+            with _open0(p, encoding="utf-8", errors="replace") as f_:
+                return next((m_.group(1) for m_ in (re.match(r"##\s*Version:\s*(\S+)", l_) for l_ in f_) if m_), None)
+        except OSError: return None
+    read = sorted({os.path.abspath(p) for p in _READ_FILES} | {os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua")}, key=role)
+    own = [p for p in read if role(p).startswith("generator/")]
+    inputs = dict(generator=sha(own, text=True), data=sha([p for p in read if p not in own]), python=sys.version.split()[0],
+                  files={role(p): sha([p], text=p in own) for p in read},
+                  versions=dict(QuestieDB=toc_version(f"{QDB}/QuestieDB_Forever.toc"), Questie=toc_version(f"{QUESTIE}/Questie_Forever.toc"),
+                                RXPGuides=toc_version(f"{RXP_DIR}/RXPGuides.toc")),
                   settings={k: os.environ.get(k, "") for k in ("PYTHONHASHSEED", "BATCH", "OPTIMIZE", "SERVICES", "DROP_FRAC", "DROP_LOW", "HUB_YD",
                                                                "CZG_EXCLUDE", "CZG_ONLY", "CZG_PLAN", "CZG_TRAVEL_SAME", "CZG_TRAVEL_SEA", "CZG_GRIND_EFF",
                                                                "CZG_BEAM")})
