@@ -109,6 +109,9 @@ OBJ_NOTES = {
     2952: "This second Sparklematic quest needs another Grime-Encrusted Object and 3 silver.",
     3520: "Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.",
     4743: "Emberstrife is an elite dragon in the Wyrmbog (Dustwallow Marsh): bring a group.",
+    1654: "Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes "
+          "the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in "
+          "Blackfathom Deeps (Classic behaviour, not checked on Forever).",
 }
 # item id -> where it comes from, for items the database has no source for
 ITEM_SOURCE = {

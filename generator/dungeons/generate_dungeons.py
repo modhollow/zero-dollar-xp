@@ -99,16 +99,19 @@ def drop_sources(iid, limit=4):
     """Names of what drops or holds an item, best first: [(kind, id, name, rate or None)]"""
     it = D.I.get(iid) or {}
     rates = D.DROP.get(iid, {})
-    out = []
+    out, givers = [], []
     for n in it.get("2") or []:
         if n in CFG.DROP_EXCLUDE.get(iid, ()): continue
         rec = D.N.get(n)
         # "AH" in the data marks many neutral and scripted mobs (grubs, Sergeant Bly, Pusillin): they do drop the item
         if rec and rec.get("1") and rec.get("13") != "A":
             out.append(("npc", n, re.sub(r" Shapeshift$", "", lua_safe(rec["1"])), rates.get(n)))
+        elif rec and rec.get("1"):
+            givers.append(("giver", n, lua_safe(rec["1"]), None))   # a friendly NPC hands it over (Bailor Stonehand)
     placed = [t for t in out if D.N[t[1]].get("7")]
     if placed: out = placed                                 # a source with no spawn on record is named only when nothing else is
     out.sort(key=lambda t: (-(t[3] or 0), -((D.N[t[1]].get("6") or 0) == 3), t[2]))
+    if not out: out = givers                                # nobody drops it: the friendly NPCs who give it are the source
     for o in it.get("3") or []:
         rec = D.O.get(o)
         if rec and rec.get("1"): out.append(("object", o, lua_safe(rec["1"]), None))
@@ -116,6 +119,8 @@ def drop_sources(iid, limit=4):
     for t in out:
         if t[2] not in seen: seen.add(t[2]); uniq.append(t)
     return uniq[:limit], len(uniq)
+
+SRC_COLOR = {"npc": "|cRXP_ENEMY_%s|r", "giver": "|cRXP_FRIENDLY_%s|r", "object": "|cRXP_PICK_%s|r"}
 
 def item_loc(iid):
     """Where a quest-starting item is found."""
@@ -125,7 +130,7 @@ def item_loc(iid):
     if ds and not out: return Loc("inside", "item", iid, name, dungeon=sorted(ds)[0])
     pins, area_count = [], collections.Counter()
     for kind, sid, _n, _r in drop_sources(iid, 6)[0]:
-        l = npc_loc(sid) if kind == "npc" else obj_loc(sid)
+        l = npc_loc(sid) if kind in ("npc", "giver") else obj_loc(sid)
         if l.cls == "world":
             for p in l.pins: area_count[p[0]] += 1; pins.append(p)
     if pins:
@@ -222,14 +227,14 @@ def objective_parts(qid, did, core):
             srcs, total = drop_sources(o["ids"][0], 4)
             o["srcs"], o["src_total"] = srcs, total
             for kind, sid, _n, _r in srcs:
-                l = npc_loc(sid) if kind == "npc" else obj_loc(sid)
+                l = npc_loc(sid) if kind in ("npc", "giver") else obj_loc(sid)
                 if l.cls == "world": pins += l.pins
             it = D.I.get(o["ids"][0]) or {}
             for v in (it.get("14") or [])[:6]:
                 l = npc_loc(v)
                 if l.cls == "world" and friendly(v): vendor = l; break
             o["vendor"] = vendor
-            npc_srcs = [t_ for t_ in srcs if t_[0] == "npc"]
+            npc_srcs = [t_ for t_ in srcs if t_[0] in ("npc", "giver")]
             cls_ = it.get("12")
             n_vend = len(it.get("14") or [])
             generic = cls_ == 7 and (not npc_srcs or total > 8 or any(t_[0] == "object" for t_ in srcs))   # herbs, bars, cloth, leather
@@ -347,6 +352,7 @@ def describe(o, inside=False):
             if kind == "npc":
                 r = RANK.get((D.N.get(sid) or {}).get("6") or 0)
                 names.append("|cRXP_ENEMY_%s|r%s" % (nm, " (%s)" % r if r in ("boss", "rare", "rare elite") else ""))
+            elif kind == "giver": names.append("|cRXP_FRIENDLY_%s|r (talk to them)" % nm)
             else: names.append("|cRXP_PICK_%s|r" % nm)
         more = " and %d more" % (o["src_total"] - 3) if o.get("src_total", 0) > 3 else ""
         return "Get %s from %s%s" % (item, ", ".join(names), more)
@@ -1217,7 +1223,7 @@ class Writer:
                              (" or ".join("|cRXP_PICK_%s|r" % s_[2] for s_ in srcs), loc.id, loc.name))
             else:
                 lines.append(">>Get {icon:%d}[|cRXP_LOOT_%s|r] from %s, then use it to start the quest" %
-                             (loc.id, loc.name, ", ".join(("|cRXP_ENEMY_%s|r" if s_[0] == "npc" else "|cRXP_PICK_%s|r") % s_[2] for s_ in srcs) or "its source"))
+                             (loc.id, loc.name, ", ".join(SRC_COLOR[s_[0]] % s_[2] for s_ in srcs) or "its source"))
             lines += self.cond_lines([a]) + self.level_gate(q) + [".collect %d,1,%d" % (loc.id, q), ".accept %d >>Accept %s" % (q, qname(q)), ".use %d" % loc.id]
         else:
             where = " (it should be in %s)" % D.area_name(loc.area) if loc.area and loc.area > 0 else ""
@@ -1320,7 +1326,7 @@ class Writer:
                 loc = acc.loc
                 if loc.kind == "item":
                     srcs = drop_sources(loc.id, 3)[0] if loc.id else []
-                    frm = ", ".join("|cRXP_ENEMY_%s|r" % s[2] if s[0] == "npc" else "|cRXP_PICK_%s|r" % s[2] for s in srcs)
+                    frm = ", ".join(SRC_COLOR[s[0]] % s[2] for s in srcs)
                     guess = " |cRXP_WARN_(source not on record: presumed inside)|r" if not frm else ""
                     if not frm: info["gaps"].append((q, "starts from an item with no source on record; presumed to drop inside"))
                     lines.append(">>|cRXP_WARN_Inside:|r get {icon:%d}[|cRXP_LOOT_%s|r]%s%s, then use it to start the quest" % (loc.id, loc.name, " from " + frm if frm else "", guess))
