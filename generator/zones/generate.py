@@ -100,6 +100,7 @@ ACCEPT_NOTES = {int(k): str(v) for k, v in _CFG.get("accept_notes", {}).items()}
 HANDIN_USE = {int(k): (int(v[0]), str(v[1])) for k, v in _CFG.get("handin_use", {}).items()}   # quest id -> [item, what it does]: item button on its hand-in step
 QUEST_USE = {int(k): int(v) for k, v in _CFG.get("quest_use", {}).items()}         # quest id -> item to use during its work (item button on its objective steps)
 ARRIVE = {str(k): str(v) for k, v in _CFG.get("arrive", {}).items()}               # zone name -> how to get there (first step)
+FP_WAY_IN = {str(k): dict(v) for k, v in _CFG.get("fp_on_way_in", {}).items()}     # zone name -> {fp, npc, from}: a flight point the way in passes
 OBJECTIVE_AREAS = {n: frozenset(int(x) for x in v) for n, v in _CFG.get("objective_areas", {}).items()}
 # items that drop beyond what one quest needs, so two quests wanting them are collected in one sweep
 # (config "stack_items"; the step asks for the summed count with .collect). Every other shared quest item keeps the
@@ -3943,6 +3944,18 @@ def emit_part(z, P, k, suggestions):
         L += [f"    .accept {i} >>Accept {quests[i]['name']} in {quests[i]['city']}" for i in lead_ids]
     if ah_emitted and _first_real is not None: labels[_first_real] = "czgah" + str(k)
     elif ah_emitted: L[:] = [x.replace("#completewith czgah" + str(k), "#completewith next") for x in L]
+    # A flight point the way in passes (config "fp_on_way_in"): a side step before the first stop. It closes with the next
+    # step, so a character who comes another way is never held up.
+    wi_ = FP_WAY_IN.get(z["name"]) if k == 1 else None
+    wn_ = NPC.get(int(wi_["npc"])) if wi_ else None
+    wp_ = next(((p_[0], p_[1], zone_of(int(a_))) for a_, ps_ in area_map(wn_.get("7")).items() for p_ in ps_ if len(p_) >= 2), None) if wn_ else None
+    if wp_ and AREA2MAP.get(wp_[2]):
+        who_ = clean(wn_.get("1"))
+        L += ["step", "    #completewith next", f"    .goto {AREA2MAP[wp_[2]]},{wp_[0]:.1f},{wp_[1]:.1f}",
+              f"    >>|cRXP_WARN_On the way from {wi_['from']}: the road passes {wi_['fp']}. Learn its flight path there, later guides fly to it. "
+              "If you come another way, carry on: this step closes with the next one.|r",
+              f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{who_}|r", f"    .fp {wi_['fp']} >>Get the {wi_['fp']} flight path"] + \
+             ([f"    .target {who_}"] if OKTARGET(who_) else [])
     # the travel note goes on the first step every player sees, whatever its kind
     # ("every player sees": not gated, no condition lines)
     _first_any = next((j for j, g_ in enumerate(groups) if not GATED(g_[0]) and not WHO(g_[0]) and not info[id(g_)]["lines"] and g_[0]["kind"] not in "SB"

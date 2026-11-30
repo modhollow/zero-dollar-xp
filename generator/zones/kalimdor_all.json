@@ -241,6 +241,10 @@
   "Burning Steppes": "fly to Thorium Point (Searing Gorge) and ride east through Blackrock Mountain into the Burning Steppes; the first stop is at Flame Crest. Morgan's Vigil (flight path) is in the south-east, also reached from Lakeshire (Redridge Mountains) by the road north. (Classic routes; not checked on Forever.)",
   "Eastern Plaguelands": "fly to Chillwind Camp (Western Plaguelands) and ride north-east along the road into the Eastern Plaguelands; the first stops are just over the Thondroril River. Light's Hope Chapel (flight path) is in the far east. (Classic route; not checked on Forever.)"
  },
+ "fp_on_way_in": {
+  "The Barrens": {"fp": "Astranaar", "npc": 4267, "from": "Darkshore"}
+ },
+ "_fp_on_way_in_why": "The chain rides from Darkshore to The Barrens through Ashenvale past Astranaar. Its flight path, learned on that ride, lets the later Ashenvale, Azshara and Felwood legs fly instead of ride (the Ashenvale guide's own flight path step comes later).",
  "stack_items": [
   8391,
   8392,
