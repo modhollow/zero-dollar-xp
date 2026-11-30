@@ -2373,7 +2373,8 @@ XP.Setup = function()
     end
 
     -- An informational line appended to an element's text (kept apart from the red notes of v3).
-    local function SetXPNote(el, msg, poor)
+    -- quiet: change the text only; the addon's own rolling refresh redraws the step a few seconds later
+    local function SetXPNote(el, msg, poor, quiet)
         if type(el) ~= "table" then return end
         local new = msg and ((poor and XP_POOR or XP_COLOR) .. msg .. "|r") or nil
         local text = type(el.text) == "string" and el.text or ""
@@ -2389,7 +2390,7 @@ XP.Setup = function()
         end
         el.aqXP = new
         el.text = text
-        if el.step then addon.UpdateStepText(el) end
+        if el.step and not quiet then addon.UpdateStepText(el) end
     end
 
     -- Quests of the guide's optional elite pickups ("#czgtry elite"): their mobs are counted as normal mobs.
@@ -2637,26 +2638,30 @@ XP.Setup = function()
         return fmt("You are level %d; %s is planned for %d", L, ng.g.t, a), false
     end
 
-    local function XPLines(p, guide, step, L)
+    local function XPLines(p, guide, step, L, quiet)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
         local line, poor = KillLine(p, guide, step, L)
-        SetXPNote(KillHolder(step), line, poor)
+        SetXPNote(KillHolder(step), line, poor, quiet)
         for _, el in ipairs(step.elements or {}) do
             local id, q = QuestEntry(p, el)
-            if id then SetXPNote(el, HandInLine(q, L)) end
+            if id then
+                local msg, low = HandInLine(q, L)
+                SetXPNote(el, msg, low, quiet)
+            end
             local xid, xq = ExtraHandIn(p, el)
             if xid then
                 if Scalable(xq) then
-                    SetXPNote(el, HandInLine(xq, L))
+                    local msg, low = HandInLine(xq, L)
+                    SetXPNote(el, msg, low, quiet)
                 else
                     SetXPNote(el, fmt("Your race or class quest: planned +%s XP at the plan's level; the plan data has no XP level for it, so it is not worked out for level %d",
-                                      Comma(xq.x), L))
+                                      Comma(xq.x), L), nil, quiet)
                 end
             end
         end
         if step.index == #guide.steps then
             local cl, cpoor = ClosingLine(p, guide, step, L)
-            if cl then SetXPNote(Holder(step) or KillHolder(step), cl, cpoor) end
+            if cl then SetXPNote(Holder(step) or KillHolder(step), cl, cpoor, quiet) end
         end
     end
 
@@ -2693,7 +2698,12 @@ XP.Setup = function()
         end
         if L <= 0 then return end
         if force or xpState.annotated ~= guide or xpState.level ~= L then
-            for _, step in ipairs(guide.steps) do XPLines(p, guide, step, L) end
+            -- every step gets its lines; only the steps near the current one are redrawn at once, so a level-up
+            -- does not redraw a hundred steps in one frame
+            local cur = addon.GetGuideProgress(guide) or 1
+            for i, step in ipairs(guide.steps) do
+                XPLines(p, guide, step, L, not step.active and (i < cur - 1 or i > cur + 15))
+            end
             xpState.annotated, xpState.level = guide, L
         else
             for _, step in ipairs(ActiveSteps()) do
