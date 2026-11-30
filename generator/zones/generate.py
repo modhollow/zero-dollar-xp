@@ -5020,7 +5020,15 @@ if __name__ == "__main__":
                 with multiprocessing.get_context("fork").Pool(JOBS) as pool:
                     for k, v in zip(left, pool.imap(fn, left, chunksize=1)): got(k, v)
             else:
-                for k in left: got(k, fn(k))
+                # A batch that worker processes would build: what each build adds to UNIQUE_NAMES and BUY_FROM stays out
+                # of this process, as it does with workers, so the guides are the same for any CZG_JOBS.
+                alone = len(left) > 3
+                for k in left:
+                    if alone: names0, buy0 = set(UNIQUE_NAMES), dict(BUY_FROM)
+                    v = fn(k)
+                    if alone:
+                        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(names0); BUY_FROM.clear(); BUY_FROM.update(buy0)
+                    got(k, v)
             if f: f.close()
         return [res[tag(k)] for k in keys]
     SUM = {}                              # (zone, e1, e2) -> summary of that build
