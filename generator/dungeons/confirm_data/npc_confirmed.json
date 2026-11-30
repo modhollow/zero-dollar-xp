@@ -1,0 +1,372 @@
+{
+ "_about": "Talk-step NPCs that the quest database does not mark friendly to the Alliance, with a verdict for each: friendly, needs-reputation, needs-condition, drop or unconfirmed. guide_line is the sentence the guide step prints. The verdicts come from the faction tables of the database, Classic and Forever wiki pages, and play.",
+ "npcs": [
+  {
+   "id": 269577,
+   "npc": "Dorgaron",
+   "verdict": "friendly",
+   "guide_line": "Talk to Dorgaron (Explorers' League)."
+  },
+  {
+   "id": 266593,
+   "npc": "Sergeant Danneth",
+   "verdict": "friendly",
+   "guide_line": "Talk to Sergeant Danneth."
+  },
+  {
+   "id": 262031,
+   "npc": "Sister Rowland",
+   "verdict": "friendly",
+   "guide_line": "Talk to Sister Rowland in the Farholde Keep chapel."
+  },
+  {
+   "id": 263613,
+   "npc": "Brother Lowley",
+   "verdict": "friendly",
+   "guide_line": "Talk to Brother Lowley in Farholde Keep."
+  },
+  {
+   "id": 259287,
+   "npc": "Melanie Sable",
+   "verdict": "friendly",
+   "guide_line": "Talk to Melanie Sable (Expert Enchanter) in Farholde Keep."
+  },
+  {
+   "id": 263089,
+   "npc": "Tessa Dawnbright",
+   "verdict": "friendly",
+   "guide_line": "Talk to Tessa Dawnbright in Farholde Keep."
+  },
+  {
+   "id": 263367,
+   "npc": "Sleebo Fizzlespout",
+   "verdict": "friendly",
+   "guide_line": "Talk to Sleebo Fizzlespout (a goblin, friendly to both sides)."
+  },
+  {
+   "id": 259057,
+   "npc": "Dunston Willis",
+   "verdict": "friendly",
+   "guide_line": "Talk to Dunston Willis, the prisoner inside the Bolder'ok ogre camp. Dunston is friendly, the ogres around are not: clear the camp first."
+  },
+  {
+   "id": 260391,
+   "npc": "Captain Haynes",
+   "verdict": "friendly",
+   "guide_line": "Talk to Captain Haynes, who stands with Captain Bentcoin where you just handed in Smuggler's Special."
+  },
+  {
+   "id": 270054,
+   "npc": "Tove Redstone",
+   "verdict": "friendly",
+   "guide_line": "Talk to Tove Redstone (Ambassador)."
+  },
+  {
+   "id": 1842,
+   "npc": "Highlord Taelan Fordring",
+   "verdict": "needs-condition",
+   "guide_line": "Highlord Taelan Fordring only talks to you under the Scarlet Illusion that Myranda the Hag casts for Scarlet Subterfuge; without it he and all of Hearthglen are hostile. Go straight to him inside Mardenholde Keep. The illusion ends after a short time or if you leave the area; if you lost it, go back to Myranda.",
+   "requirement": {}
+  },
+  {
+   "id": 270844,
+   "npc": "Sylessa Duskwhisper",
+   "verdict": "friendly",
+   "guide_line": "Talk to Sylessa Duskwhisper."
+  },
+  {
+   "id": 271481,
+   "npc": "Renegade Fire Elemental",
+   "verdict": "friendly",
+   "guide_line": "Talk to the Captive Fire Elemental at Dun Modr. It is friendly and starts the escort Spark of Freedom."
+  },
+  {
+   "id": 3897,
+   "npc": "Krolg",
+   "verdict": "needs-condition",
+   "guide_line": "Krolg only talks to you in furbolg form. Stand next to him, use Dartol's Rod of Transformation from your bags, then talk to him. Without the form he is hostile.",
+   "requirement": {}
+  },
+  {
+   "id": 235909,
+   "npc": "Furze",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. Furze stands outside the hold; the one quest given there ends at Elder Bramblesnap inside it.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 236573,
+   "npc": "Gatekeeper Rageroar",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 235906,
+   "npc": "Elder Bramblesnap",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 236770,
+   "npc": "Korsa",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. Korsa stands at 63.0, 21.4 outside Legashi Stronghold; Gatekeeper Rageroar sends you there.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 239831,
+   "npc": "Saria Fairmoon",
+   "verdict": "friendly",
+   "guide_line": "Talk to Saria Fairmoon."
+  },
+  {
+   "id": 271167,
+   "npc": "Guard Jameson",
+   "verdict": "friendly",
+   "guide_line": "Talk to Guard Jameson."
+  },
+  {
+   "id": 270727,
+   "npc": "Gizzix Grimegurgle",
+   "verdict": "unconfirmed",
+   "guide_line": "Not confirmed yet, probably friendly: Gizzix Grimegurgle stands beside Drazzit Dripvalve, who is friendly to both sides. Look at the name before you walk up: green or yellow, talk; red, turn back and carry on."
+  },
+  {
+   "id": 5089,
+   "npc": "Balos Jacken",
+   "verdict": "needs-condition",
+   "guide_line": "Balos Jacken is hostile. With The Deserters in your log, fight him until he gives up; then he talks to you. Do not expect to kill him.",
+   "requirement": {}
+  },
+  {
+   "id": 256627,
+   "npc": "Elder Mistpaw",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after you accept Meet the Elders from Osi Mistpaw. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 256650,
+   "npc": "Elder Pinespeaker",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after you accept Meet the Elders from Osi Mistpaw. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 256629,
+   "npc": "Dala Fairmaw",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after Meet the Elders is handed in. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 254131,
+   "npc": "Skylord Omnuron",
+   "verdict": "friendly",
+   "guide_line": "Talk to Skylord Omnuron at the Shrine of Aviana."
+  },
+  {
+   "id": 256646,
+   "npc": "Osi Mistpaw",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after you accept Of Friend and Fur from Brerufa. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 256660,
+   "npc": "Thobon Sapclaw",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after Meet the Elders is handed in. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 260661,
+   "npc": "Suma Mossmane",
+   "verdict": "needs-reputation",
+   "guide_line": "Only after Meet the Elders is handed in. The Barkskin furbolgs are hostile until Brerufa's Balance Through Strength is handed in (outside the burrow at 20.6, 71.7); after it they talk to you.",
+   "requirement": {
+    "faction": "Barkskin Burrow",
+    "faction_id": 2747,
+    "standing": "Unfriendly (anything above Hostile)",
+    "how_the_guides_get_there": "Brerufa stands outside the burrow at 20.6, 71.7 and is friendly to both factions. Brerufa's quest Balance Through Strength (93952) pays 400, exactly the step from Hostile 2,600/3,000 to Unfriendly. The next quest, Of Friend and Fur (92111), sends you into the burrow to Osi Mistpaw; Sweetpaw Jam (93831) and Meet the Elders (91697) then lead to the elders. The Mount Hyjal guide already takes all of these; it only has to take them in this order."
+   }
+  },
+  {
+   "id": 267097,
+   "npc": "Maerion Thaelemaches",
+   "verdict": "friendly",
+   "guide_line": "Talk to Maerion Thaelemaches (night elf demon hunter, friendly to both sides)."
+  },
+  {
+   "id": 263406,
+   "npc": "Elaena Moonwhisper",
+   "verdict": "friendly",
+   "guide_line": "Talk to Elaena Moonwhisper at Dae'gun."
+  },
+  {
+   "id": 253851,
+   "npc": "Hagiak",
+   "verdict": "needs-reputation",
+   "guide_line": "Not for a leveling character: Hagiak's quests need Honored with the Magram clan and Orgrul's quests before them. Skip unless your reputation panel says Honored with Magram Clan Centaur.",
+   "requirement": {
+    "faction": "Magram Clan Centaur",
+    "faction_id": 93,
+    "standing": "Honored (9,000)",
+    "how_the_guides_get_there": "They do not: no guide earns Magram reputation. See faction_rules.json, factions 92 and 93."
+   }
+  },
+  {
+   "id": 253527,
+   "npc": "Kog'thug the Brave",
+   "verdict": "needs-condition",
+   "guide_line": "Kog'thug the Brave is an elite quilboar chief; the quilboar around are not friendly. Go there only with Passing the Blame in your log (from Woodwyrd, after the Maraudon quest Rot and Regret) or with the dropped Corpsefeeder's Carapace. Kog'thug takes both from either faction.",
+   "requirement": {}
+  },
+  {
+   "id": 255678,
+   "npc": "Quolga the Wise",
+   "verdict": "unconfirmed",
+   "guide_line": "Not confirmed yet, probably friendly while you carry Not on Squealing Terms (from Kog'thug the Brave, after the Razorfen Downs quest Agamaggan's Blood). She is an elite quilboar: look at her name first. Red, do not approach; carry on."
+  },
+  {
+   "id": 253177,
+   "npc": "Nerlokh",
+   "verdict": "needs-reputation",
+   "guide_line": "Not for a leveling character: Nerlokh's quests need Honored with the Gelkis clan and Uthek the Wise's quests before them. Skip unless your reputation panel says Honored with Gelkis Clan Centaur.",
+   "requirement": {
+    "faction": "Gelkis Clan Centaur",
+    "faction_id": 92,
+    "standing": "Honored (9,000)",
+    "how_the_guides_get_there": "They do not: no guide earns Gelkis reputation. See faction_rules.json, factions 92 and 93."
+   }
+  },
+  {
+   "id": 254717,
+   "npc": "Vindael",
+   "verdict": "friendly",
+   "guide_line": "Talk to Vindael (Blacksmith) in Shen'dralas."
+  },
+  {
+   "id": 254578,
+   "npc": "Mithera",
+   "verdict": "friendly",
+   "guide_line": "Talk to Mithera at the temple of Shen'dralas."
+  },
+  {
+   "id": 247264,
+   "npc": "Emissary Jacques",
+   "verdict": "friendly",
+   "guide_line": "Talk to Emissary Jacques (Kirin Tor) in Southshore."
+  },
+  {
+   "id": 31439,
+   "npc": "Archmage Timear",
+   "verdict": "friendly",
+   "guide_line": "Talk to Archmage Timear in Dalaran (Alterac Mountains)."
+  },
+  {
+   "id": 20735,
+   "npc": "Archmage Lan'dalock",
+   "verdict": "friendly",
+   "guide_line": "Talk to Archmage Lan'dalock in Dalaran (Alterac Mountains)."
+  },
+  {
+   "id": 260146,
+   "npc": "Sully McCleary",
+   "verdict": "friendly",
+   "guide_line": "Talk to Sully McCleary in Theramore."
+  },
+  {
+   "id": 8929,
+   "npc": "Princess Moira Bronzebeard",
+   "verdict": "needs-condition",
+   "guide_line": "Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.",
+   "requirement": {}
+  },
+  {
+   "id": 249853,
+   "npc": "Lorekeeper Nok",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 249855,
+   "npc": "Unele",
+   "verdict": "needs-reputation",
+   "guide_line": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+   "requirement": {
+    "faction": "Timbermaw Hold",
+    "faction_id": 576,
+    "standing": "Neutral",
+    "how_the_guides_get_there": "They do not. The guides' own quests that can be done below Neutral pay 600 (The Legashi Threat 100, Timbermaw Ally 150, Speak to Nafien 25, Deadwood of the North 150, Speak to Salfa 25, Winterfall Activity 150) plus about 300 from the 60 furbolgs those quests have you kill (5 each, web figure). That leaves about 2,600: roughly 520 more furbolg kills or 260 feathers or beads. See faction_rules.json, faction 576."
+   }
+  },
+  {
+   "id": 10299,
+   "npc": "Scarshield Infiltrator",
+   "verdict": "needs-condition",
+   "guide_line": "Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.",
+   "requirement": {}
+  },
+  {
+   "id": 14325,
+   "npc": "Captain Kromcrush",
+   "verdict": "needs-condition",
+   "guide_line": "Captain Kromcrush is hostile in a normal run. He only turns friendly and offers Unfinished Gordok Business after a tribute run, when you have the King of the Gordok buff. He has to be alive for that, so do not kill him.",
+   "requirement": {}
+  }
+ ]
+}

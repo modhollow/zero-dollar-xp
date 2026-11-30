@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# build output and caches
+build/
+out/
+dist/
+release/
+*.log
+cache.log
+cache.txt
+.cache/
+
+# editors and systems
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

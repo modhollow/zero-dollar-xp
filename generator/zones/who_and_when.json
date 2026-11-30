@@ -1,0 +1,124 @@
+{
+ "_about": "Facts for generate.py that the quest database does not hold: who may be hostile, what was seen in play, quests that need a group. Keys are NPC ids and quest ids, so one file serves both continents. Every entry says where the fact comes from.",
+
+ "hostile_factions": {
+  "576": "Timbermaw Hold",
+  "92": "Gelkis Clan Centaur",
+  "93": "Magram Clan Centaur",
+  "2747": "Barkskin Burrow"
+ },
+ "_hostile_factions": "Factions a new character is not friendly with. 576: hostile in play in Azshara (Blackmaw furbolgs, seen in play) and Hostile at the start in Classic. 92, 93: Classic centaur clans. 2747: new in Forever; two of its quests read 'Raise your reputation with the Barkskin Burrow to Neutral / Friendly' (database), so a character does not start there.",
+
+ "alliance_factions": [47, 54, 69, 72, 469, 471, 509, 730, 890],
+ "_alliance_factions": "Ironforge, Gnomeregan, Darnassus, Stormwind, Alliance, Wildhammer Clan, League of Arathor, Stormpike Guard, Silverwing Sentinels.",
+
+ "npc_notes": {
+  "259254": "The data places the Lost Horse only at Benjy Wheeler's spot. If it is not here, it is out where the horses fled: look around the grange. If you cannot find it, skip this step and Rescue Roundup by hand (not checked in play).",
+  "3897": "Krolg only talks to you in furbolg form. Stand next to him, use Dartol's Rod of Transformation from your bags, then talk to him. Without the form he is hostile.",
+  "5089": "Balos Jacken is hostile. With The Deserters in your log, fight him until he gives up; then he talks to you. Do not expect to kill him.",
+  "1842": "Highlord Taelan Fordring only talks to you under the Scarlet Illusion that Myranda the Hag casts for Scarlet Subterfuge; without it he and all of Hearthglen are hostile. Go straight to him inside Mardenholde Keep. The illusion ends after a short time or if you leave the area; if you lost it, go back to Myranda.",
+  "257065": "Missionary Jasaan only talks to you while you wear the Mark of Akir disguise. If you lost it, go back to Sania Silverstream in Shen'dar Village to get it again (quest text).",
+  "259057": "Dunston Willis is the prisoner inside the Bolder'ok ogre camp. He is friendly, the ogres around him are not: clear the camp first.",
+  "260391": "Captain Haynes stands with Captain Bentcoin, where Smuggler's Special is handed in.",
+  "271481": "The Captive Fire Elemental at Dun Modr is friendly and starts the escort Spark of Freedom. Older data calls it Renegade Fire Elemental."
+ },
+ "_npc_notes": "3897, 1842, 5089: condition confirmed by the NPC check (the faction table marks them hostile to players, Classic pages document the approach); these three are also in npc_condition. 257065: database quest text. 259057, 260391, 271481: confirmed friendly (npc_ok), the line says where they stand.",
+
+ "npc_condition": [3897, 5089, 1842],
+ "_npc_condition": "NPC check, verdict 'needs a condition': the NPC talks once the condition in npc_notes is met. Its steps are ordinary steps, and the note is printed on every step of the quests it gives or takes.",
+ "npc_use": {"3897": 5462},
+ "_npc_use": "Condition NPC -> item the player uses beside him before talking: an item button (.use) on every step at that NPC. Krolg (3897): Dartol's Rod of Transformation (5462), from the quest text of Raene's Cleansing.",
+
+ "npc_ok": [269577, 266593, 262031, 263613, 259287, 263089, 263367, 259057, 260391, 270054, 270844, 271481, 239831, 271167, 254131, 267097, 263406, 254717, 254578, 247264, 31439, 20735, 260146],
+ "_npc_ok": "NPC ids without a faction mark in the database that are confirmed friendly to an Alliance character: ordinary steps, quests counted. The 23 ids are the 'friendly' verdicts of the NPC check (faction tables, Classic and Forever pages, play): Dorgaron, Sergeant Danneth, Sister Rowland, Brother Lowley, Melanie Sable, Tessa Dawnbright, Sleebo Fizzlespout, Dunston Willis, Captain Haynes, Tove Redstone, Sylessa Duskwhisper, the fire elemental at Dun Modr, Saria Fairmoon, Guard Jameson, Skylord Omnuron, Maerion Thaelemaches, Elaena Moonwhisper, Vindael, Mithera, Emissary Jacques, Archmage Timear, Archmage Lan'dalock, Sully McCleary.",
+
+ "npc_req": {
+  "235909": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "236573": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "235906": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "236770": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "249853": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "249855": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "256646": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
+  "256627": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
+  "256650": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
+  "256629": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
+  "256660": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
+  "260661": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack."
+ },
+ "_npc_req": "NPC check, verdict 'needs reputation': the real requirement, printed on the NPC's steps. Timbermaw Hold (Furze, Gatekeeper Rageroar, Elder Bramblesnap, Korsa, Lorekeeper Nok, Unele): Neutral; the guides cannot reach it (about 2,600 points short), so the branch stays optional and uncounted, and npc_gate shows it only after Report to Rageroar is handed in, which the game allows at Neutral. Barkskin Burrow (Osi Mistpaw, Elder Mistpaw, Elder Pinespeaker, Dala Fairmaw, Thobon Sapclaw, Suma Mossmane): Unfriendly, reached by Brerufa's Balance Through Strength (93952); npc_gate and extra_pre put that quest first. The addon's .reputation command is not used to hide these steps: it does arithmetic on the client's answer for the faction and raises an error when the client does not list the faction (functions.lua 3700-3706), and nobody has read these two factions off a Forever character yet.",
+
+ "npc_unconfirmed": {
+  "270727": "Not confirmed yet, probably friendly: Gizzix Grimegurgle stands beside Drazzit Dripvalve, who is friendly to both sides. Look at the name before you walk up: green or yellow, talk; red, turn back and carry on with the guide.",
+  "255678": "Not confirmed yet, probably friendly while you carry Not on Squealing Terms. Quolga the Wise is an elite quilboar: look at her name first. Red, do not approach; carry on with the guide."
+ },
+ "_npc_unconfirmed": "NPC check, verdict 'unconfirmed': Gizzix Grimegurgle (Dustwallow Marsh 41.0, 75.7) and Quolga the Wise (Shen'dralas 58.2, 14.8). Their steps stay side steps that cannot stop the guide and are not counted. Quolga has no step in the zone guide while quest_drop holds 93606.",
+
+ "npc_drop": {
+  "253851": "Hagiak: his quests need Honored with the Magram clan and Orgrul's quests before them",
+  "253177": "Nerlokh: his quests need Honored with the Gelkis clan and Uthek the Wise's quests before them"
+ },
+ "_npc_drop": "NPC check: quests these NPCs give or take are left out of every leveling guide (a level 42 character has neither the standing nor the earlier quests; sources disagree on whether the Alliance may do the chains at all).",
+
+ "quest_drop": {
+  "93601": "Passing the Blame needs Rot and Regret (93404), a Maraudon dungeon quest",
+  "93606": "Not on Squealing Terms needs Agamaggan's Blood (93604), a Razorfen Downs dungeon quest"
+ },
+ "_quest_drop": "NPC check: Kog'thug the Brave's steps in the Shen'dralas zone guide sit behind dungeon quests, so no zone guide offers them.",
+ "quest_disputed": {
+  "691": "classicdb.ch lists Malin's Request (from Archmage Malin in Stormwind) as required first; the Forever data lists it only as a lead-in. If you did not do it, Kryten may not offer this quest"
+ },
+ "_quest_disputed": "Quests whose prerequisite the sources disagree on: the pickup is an optional step that cannot block, the quest and what hangs on it count no XP, and the step says what is not known.",
+
+ "npc_name": {
+  "271481": "Captive Fire Elemental"
+ },
+ "_npc_name": "NPC check: the fire elemental at Dun Modr (Wetlands 45.7, 16.7) is called Captive Fire Elemental in the current game data and on the Forever wiki; the installed data says Renegade Fire Elemental. Steps and the target line use the current name.",
+
+ "npc_seen": {
+  "235906": "Seen in play (28 Nov): hostile, red name, to a level 51-52 Alliance character who had not done The Legashi Threat.",
+  "236573": "Seen in play (28 Nov): nobody stood at this spot for a level 51-52 character who had not done The Legashi Threat."
+ },
+
+ "quest_seen": {
+  "86752": "Seen in play (28 Nov): Ekkal did not offer this to a level 51-52 character who had not done The Legashi Threat."
+ },
+
+ "extra_pre": {
+  "86752": [86746],
+  "93828": [93952],
+  "93830": [93952],
+  "95273": [93952]
+ },
+ "_extra_pre": "Order the guide keeps, not a recorded requirement. 86752 Report to Rageroar is only tried after 86746 The Legashi Threat is handed in. 93828, 93830, 95273: Fennar Mossmane is marked friendly but stands inside Barkskin Burrow, so her quests come after 93952 Balance Through Strength (NPC check).",
+
+ "npc_gate": {
+  "256646": 93952,
+  "236573": 86752,
+  "235909": 86752,
+  "235906": 86752,
+  "236770": 86752,
+  "237007": 86752,
+  "256627": 91697,
+  "256650": 91697,
+  "256629": 91697,
+  "256660": 91697,
+  "260661": 91697
+ },
+ "_npc_gate": "The guide tries these NPCs only after the named quest is handed in; the quest that sends you to them is the proof that they talk to you. Azshara: the Blackmaw furbolgs (Rageroar, Furze, Bramblesnap, Korsa, Graal) after 86752 Report to Rageroar. Mount Hyjal: Osi Mistpaw after 93952 Balance Through Strength, Brerufa's quest outside the burrow that lifts Barkskin Burrow to Unfriendly (NPC check); the Barkskin elders and vendors (Elder Mistpaw, Elder Pinespeaker, Dala Fairmaw, Thobon Sapclaw, Suma Mossmane) after 91697 Meet the Elders, the end of the database's own chain into the Burrow.",
+
+ "group_quests": {
+  "211": 3,
+  "5944": 3,
+  "969": 3,
+  "93444": 3,
+  "92329": 3,
+  "92959": 2
+ },
+ "_group_quests": "No quest-type field exists in the database. 211 Alas, Andorhal: Araj the Summoner is a level 61 elite (database). 5944 In Dreams: elite escort out of Hearthglen (Classic knowledge). 969 Luck Be With You: Frostmaul Shards drop from level 60 elite giants (database). 93444 Bait the Beast and 92329 Drum Up Trouble: Ghansurok is a level 61 elite; 92959 The Dying Ancients: Sunderbark is a level 56 elite (database).",
+
+ "pvp_quests": {
+  "9664": "capturing the four towers is a world PvP objective"
+ },
+ "_pvp_quests": "9664 Establishing New Outposts. Quests whose kill targets are marked Horde in the database are found by the generator itself."
+}

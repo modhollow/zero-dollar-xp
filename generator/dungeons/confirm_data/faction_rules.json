@@ -1,0 +1,260 @@
+{
+ "_about": "Factions a new Alliance character does not start friendly with, and the dungeon quests whose required standing the sources disagree on.",
+ "factions": [
+  {
+   "faction": "Timbermaw Hold",
+   "id": 576,
+   "sources_disagree": "conquestcapped passes on unverified player statements that \"the first Azshara quests need Neutral and the dungeon quests Friendly\"; mobalytics and gfinity state Neutral for the dungeon quests by name. The Legashi Threat, one of the first Azshara quests, was accepted at Hostile in play, so the first half of that statement is not true of every quest.",
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": [
+    {
+     "guide": "52-53 Azshara",
+     "quest": "Report to Rageroar",
+     "id": 86752
+    },
+    {
+     "guide": "52-53 Azshara",
+     "quests": [
+      {
+       "id": 86791,
+       "quest": "Missing Blackmaw Scouts"
+      },
+      {
+       "id": 86797,
+       "quest": "Return to Rageroar"
+      },
+      {
+       "id": 86777,
+       "quest": "Master Feardred"
+      },
+      {
+       "id": 86792,
+       "quest": "Thinning Their Forces"
+      },
+      {
+       "id": 86796,
+       "quest": "Later, Satyr"
+      },
+      {
+       "id": 86799,
+       "quest": "Encroaching Corruption"
+      },
+      {
+       "id": 86804,
+       "quest": "An Unlikely Source"
+      },
+      {
+       "id": 86812,
+       "quest": "Transmuted Tincture"
+      },
+      {
+       "id": 86813,
+       "quest": "Potential Panacea"
+      },
+      {
+       "id": 86925,
+       "quest": "Toil and Trouble"
+      },
+      {
+       "id": 86926,
+       "quest": "Felfire Burn, Cauldron Bubble"
+      },
+      {
+       "id": 86927,
+       "quest": "Running Firewater"
+      }
+     ]
+    },
+    {
+     "guide": "dungeon 55-60 Blackmaw Hold",
+     "quests": [
+      {
+       "id": 92065,
+       "quest": "Blackmaw Reclamation"
+      },
+      {
+       "id": 92066,
+       "quest": "The Twin Bears"
+      },
+      {
+       "id": 92070,
+       "quest": "A Lost Memento"
+      }
+     ]
+    },
+    {
+     "guide": "54-55 Felwood into 57 Winterspring",
+     "quest": "Speak to Salfa",
+     "id": 8465
+    }
+   ]
+  },
+  {
+   "faction": "Barkskin Burrow",
+   "id": 2747,
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": [
+    {
+     "guide": "58-60 Mount Hyjal",
+     "quests": [
+      {
+       "id": 92111,
+       "quest": "Of Friend and Fur"
+      },
+      {
+       "id": 93831,
+       "quest": "Sweetpaw Jam"
+      },
+      {
+       "id": 91697,
+       "quest": "Meet the Elders"
+      },
+      {
+       "id": 93832,
+       "quest": "Shatter the Stonewatchers"
+      },
+      {
+       "id": 94504,
+       "quest": "Barkskin Beginnings"
+      },
+      {
+       "id": 95107,
+       "quest": "Deeproar Down"
+      },
+      {
+       "id": 93826,
+       "quest": "Deal Dread to Deadwood"
+      },
+      {
+       "id": 95108,
+       "quest": "Mystic Mix"
+      },
+      {
+       "id": 93833,
+       "quest": "Wicked Wisdom"
+      },
+      {
+       "id": 96666,
+       "quest": "Burrow Bonding"
+      },
+      {
+       "id": 93834,
+       "quest": "Burrow Beetles"
+      },
+      {
+       "id": 93825,
+       "quest": "Barkbound Blessings"
+      },
+      {
+       "id": 93827,
+       "quest": "Windswept Wards"
+      }
+     ]
+    },
+    {
+     "guide": "58-60 Mount Hyjal",
+     "quests": [
+      {
+       "id": 93828,
+       "quest": "Herbs of the Hollow"
+      },
+      {
+       "id": 93830,
+       "quest": "Water of Hyjal"
+      },
+      {
+       "id": 95273,
+       "quest": "Water of Hyjal"
+      }
+     ]
+    },
+    {
+     "guide": "58-60 Mount Hyjal",
+     "quest": "Burrow Bonding",
+     "id": 96666
+    }
+   ]
+  },
+  {
+   "faction": "Gelkis Clan Centaur and Magram Clan Centaur",
+   "id": [
+    92,
+    93
+   ],
+   "sources_disagree": "Whether an Alliance character may do the Valley of Bones chains at all. The Wowhead-based layer of the public database marks Bristleback Retreat (93066) and four of Nerlokh's quests Horde-only and Orgrul friendly to the Horde only; the Forever wiki marks Hagiak and Orgrul Neutral, and conquestcapped says both clans are open to both sides.",
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": [
+    {
+     "guide": "42 Shen'dralas",
+     "quest": "Saving Our Own",
+     "id": 93058
+    },
+    {
+     "guide": "42 Shen'dralas",
+     "quests": [
+      {
+       "id": 93072,
+       "quest": "Long-Term Solutions"
+      },
+      {
+       "id": 93129,
+       "quest": "Threat of Starvation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "faction": "Brotherhood of the Horse",
+   "id": 2826,
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  },
+  {
+   "faction": "Kirin Tor (Forever)",
+   "id": 2740,
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  },
+  {
+   "faction": "Goblin towns: Booty Bay, Gadgetzan, Ratchet, Everlook, Steamwheedle Cartel, Powderfuse",
+   "id": [
+    21,
+    369,
+    470,
+    577,
+    169,
+    2827
+   ],
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  },
+  {
+   "faction": "Cenarion Circle, Argent Dawn, Wildhammer Clan, Thorium Brotherhood",
+   "id": [
+    609,
+    529,
+    471,
+    59
+   ],
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  },
+  {
+   "faction": "Shen'dralar",
+   "id": 809,
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  },
+  {
+   "faction": "Others met in the guides' quest rewards",
+   "id": {
+    "HIGH_ORDER": 2779,
+    "WINDSHAPERS": 2778,
+    "NIGHTCLAW_DRUIDS": 2758,
+    "GUARDIANS_OF_HYJAL_FOREVER": 2765,
+    "BLOODSAIL_BUCCANEERS": 87,
+    "DARKSPEAR_TROLLS": 530,
+    "HORDE": 67,
+    "STORMWIND": 72,
+    "IRONFORGE": 47,
+    "DARNASSUS": 69,
+    "GNOMEREGAN_EXILES": 54,
+    "ALLIANCE": 469
+   },
+   "quests_in_the_guides_that_need_a_standing_the_data_does_not_record": []
+  }
+ ]
+}

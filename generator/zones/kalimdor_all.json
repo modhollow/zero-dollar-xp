@@ -1,0 +1,320 @@
+{
+ "continent": "Kalimdor",
+ "zones": {
+  "141": "Teldrassil",
+  "1657": "Darnassus",
+  "148": "Darkshore",
+  "16593": "Zephras Isle",
+  "16651": "Shen'dralas",
+  "331": "Ashenvale",
+  "406": "Stonetalon Mountains",
+  "17": "The Barrens",
+  "400": "Thousand Needles",
+  "405": "Desolace",
+  "15": "Dustwallow Marsh",
+  "357": "Feralas",
+  "440": "Tanaris",
+  "16": "Azshara",
+  "490": "Un'Goro Crater",
+  "361": "Felwood",
+  "618": "Winterspring",
+  "1377": "Silithus",
+  "616": "Mount Hyjal"
+ },
+ "groups": {
+  "Teldrassil": [
+   141,
+   1657
+  ]
+ },
+ "cities": {
+  "1637": "Orgrimmar",
+  "1638": "Thunder Bluff",
+  "1519": "Stormwind",
+  "1537": "Ironforge"
+ },
+ "width": {
+  "141": 5091,
+  "1657": 1058,
+  "148": 6550,
+  "16593": 4650,
+  "16651": 3500,
+  "405": 4495,
+  "331": 5766,
+  "406": 4883,
+  "17": 10133,
+  "400": 4400,
+  "15": 5250,
+  "357": 6950,
+  "440": 6900,
+  "16": 5070,
+  "490": 3700,
+  "361": 5750,
+  "618": 7100,
+  "1377": 3483,
+  "493": 2308,
+  "616": 3500
+ },
+ "bind_area": {
+  "Innkeeper Keldamyr": 186,
+  "Auberdine": 442,
+  "Ratchet": 392,
+  "Astranaar": 415,
+  "Stonetalon Peak": 467,
+  "Nijel's Point": 608,
+  "Theramore": 513,
+  "Feathermoon": 1116,
+  "Gadgetzan": 976,
+  "Talrendis Point": 3137,
+  "Marshal's Refuge": 541,
+  "Everlook": 2255,
+  "Cenarion Hold": 3425
+ },
+ "hard_exclude": [
+  9262,
+  994,
+  79192,
+  1070,
+  1056,
+  1017,
+  1177,
+  1203,
+  1206,
+  5561,
+  5821,
+  5943,
+  92743,
+  92754,
+  92755,
+  92814,
+  92817,
+  92818,
+  92841,
+  93034,
+  93041,
+  93044,
+  93128,
+  93226,
+  93227,
+  98166,
+  97540,
+  86798,
+  8286,
+  8301,
+  8305,
+  8519,
+  8320,
+  8321,
+  8745,
+  8800,
+  9023,
+  9419,
+  8470,
+  8471,
+  6603,
+  1258,
+  2939,
+  2972,
+  4267,
+  3022,
+  97536
+ ],
+ "bad_givers": [
+  "Gorn One Eye"
+ ],
+ "flight": {
+  "Thyssiana": "Thalanaar",
+  "Fyldren Moonfeather": "Feathermoon",
+  "Baritanas Skyriver": "Nijel's Point",
+  "Baldruc": "Theramore",
+  "Fayran Elthas": "Summit of Eternity",
+  "Bluebell": "Tainted Foothills"
+ },
+ "band": {
+  "440": [
+   43,
+   50
+  ]
+ },
+ "start": {
+  "Thousand Needles": [
+   89.5,
+   46,
+   357
+  ],
+  "440": [
+   51.0,
+   29.3
+  ],
+  "490": [
+   71.6,
+   76.0
+  ]
+ },
+ "entry_point": {
+  "618": [
+   27.5,
+   34.5
+  ],
+  "1377": [
+   81.5,
+   17.5
+  ],
+  "361": [
+   55.0,
+   92.0
+  ]
+ },
+ "notes": {
+  "1090": "Classic behaviour (not checked on Forever): Piznik mines the ore while attackers come at him; stay beside him and protect him until he finishes, then take the ore from him.",
+  "5321": "Before you accept, take the Horn of Awakening from Kerlonian's Chest right beside him (44.4,76.3). Kerlonian falls asleep on the way: use the horn next to him to wake him (RestedXP's free guide; Classic behaviour).",
+  "6134": "Classic behaviour (not checked on Forever): put down the Crate of Ghost Magnets in the Valley of Bones; Magrami Spectres are drawn to it. Kill them for the Ghost-o-plasm.",
+  "7003": "Use Zorbin's Ultra-Shrinker on a giant first, then kill the zapped giant; only zapped giants drop the residue.",
+  "2845": "Take Shay's Bell from the chest, then walk Shay to Rockbiter. Ring the bell whenever she wanders off.",
+  "5501": "Ghost Walker Post, just north-east of the Kodo Graveyard, is a Horde camp: stay clear of its NPCs.",
+  "6027": "Classic behaviour (not checked on Forever): Lord Kragaru only appears after you click the Serpent Statue on Ranazjar Isle.",
+  "98155": "The drop rate of the pelts is not in the data (35% assumed).",
+  "4740": "Classic behaviour (not checked on Forever): Murkdeep does not stand in the open. Clear the murlocs around the bonfire in the camp; waves of murlocs then come out of the water and Murkdeep is in the last one.",
+  "2078": "Classic behaviour (not checked on Forever): once repaired, the Threshwackonator follows you back to Gelkak and then turns hostile. Kill it there.",
+  "4291": "Classic behaviour (not checked on Forever): Lar'korwi Mates only appear when you walk up to a ravasaur egg nest. Go to the nests at the pins.",
+  "93835": "From RestedXP's free Skyborne guide: click the portal beside Valennia Stormfist, take the windstream round the plateau to Elaadrin Evengale, follow her, and kill Baron Anvillaxx and the Malevolent Storms that attack.",
+  "96301": "The quest needs the Venom-dripping Heart in your bags. It drops from Ghansurok, the level 61 elite chimaera of Bait the Beast, so the pickup shows only while you carry the heart. The data does not say whether handing in Bait the Beast takes the heart: come here before that hand-in.",
+  "1030": "Krolg is hostile until you are transformed: use Dartol's Rod of Transformation beside him before you talk to him (quest text of Raene's Cleansing: 'using the power of Dartol's Rod of Transformation, speak to him').",
+  "92529": "Keep the Mark of Akir on while you deal with Missionary Jasaan. Quest text: 'If you lose your Mark of Akir, speak with Sania Silverstream in Shen'dar Village to regain the effect.'",
+  "92528": "Keep the Mark of Akir on while you deal with Missionary Jasaan. Quest text: 'If you lose your Mark of Akir, speak with Sania Silverstream in Shen'dar Village to regain the effect.'",
+  "1011": "The Bottle of Disease stands in a Forsaken camp: Horde NPCs of level 29 and 30 (Forsaken Assassin, Infiltrator, Dark Stalker, Intruder) are within 120 yards of it. Below level 28 pull them one at a time, or skip this step and come back for it.",
+  "6132": "Escort. Melizza walks out through the Maraudine centaurs (level 36 to 40 in the data); in Classic she is also ambushed on the way (not checked on Forever). Below level 38 this is the hardest step of the guide: bring help, or skip it (Ghost-o-plasm Round Up, picked up when you hand it in, then stays out too).",
+  "564": "From Dun Garok ride back west to Southshore and take the road north into the Alterac Mountains, keeping well west of Tarren Mill (Horde town)."
+ },
+ "accept_notes": {
+  "4281": "Thalanaar is at the far eastern end of the road. The road passes Camp Mojache (Horde town, around 75,44): leave the road and go round it on the south side.",
+  "8465": "Salfa is in Winterspring, through Timbermaw Hold. Not confirmed for Forever: in Classic the furbolgs in the tunnel attack until you are at least Unfriendly with Timbermaw Hold. Check your standing (reputation tab) before you go; if they are hostile (red names), ride straight through without fighting."
+ },
+ "quest_use": {
+  "5321": 13536
+ },
+ "handin_use": {
+  "94374": [6635, "at the Spirit Stone: the Minor Manifestation of Earth appears there. Then talk to it (RestedXP's free Dwarf/Gnome guide)."]
+ },
+ "objective_areas": {
+  "Shen'dralas": [
+   405
+  ]
+ },
+ "extra_races": {
+  "4294967296": "Skyborne"
+ },
+ "arrive": {
+  "Darkshore": "by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.",
+  "Ashenvale": "follow the road south out of Darkshore; Astranaar is on the main road.",
+  "Stonetalon Mountains": "from Ashenvale take the Talondeep Path tunnel in the south (around 42,71 in Ashenvale).",
+  "The Barrens": "Ratchet is a neutral port: boat from Booty Bay, or the road east from the Crossroads area. Stay off the Horde towns.",
+  "Thousand Needles": "take the Barrens road south through the Great Lift (Horde-guarded: ride straight through). The guide starts at the Shimmering Flats at the east end of the zone; Thalanaar is at the far west end, the whole length of the zone away, so flying there is the long way round.",
+  "Desolace": "from Stonetalon ride south through the Charred Vale; Nijel's Point is in the hills at the north edge.",
+  "Dustwallow Marsh": "the guide's first stops are north of Theramore, on the way in from The Barrens (the road from the Barrens into the marsh passes Brackenwall Village, a Horde town: keep off it). From the Eastern Kingdoms the boat from Menethil Harbor (Wetlands) lands at Theramore: then start with the Theramore steps and take the northern ones on the way out. (Classic routes; not checked on Forever.)",
+  "Feralas": "fly to Feathermoon Stronghold if you have it. Overland from Thousand Needles the road passes Camp Mojache (Horde town): go round it on the south side.",
+  "Tanaris": "fly to Gadgetzan if you already have the flight path. Otherwise from Thousand Needles cross the Shimmering Flats south-east to Gadgetzan (neutral); from Feralas, ride east from Thalanaar into Thousand Needles first. (Classic route; not checked on Forever.)",
+  "Un'Goro Crater": "take the ramp down from the west side of Tanaris.",
+  "Azshara": "from Ashenvale follow the road east past Forest Song; Talrendis Point is just over the border.",
+  "Felwood": "from Ashenvale take the road north (around 55,30 in Ashenvale).",
+  "Winterspring": "through Timbermaw Hold at the north end of Felwood. Not confirmed for Forever: in Classic the furbolgs in the tunnel attack until you are at least Unfriendly with Timbermaw Hold, and the Timbermaw quests of the Felwood guide are just enough for that. If they are hostile (red names), ride straight through without fighting (about 3 minutes), or leave this guide for later.",
+  "Silithus": "from Un'Goro Crater take the path out of the north-west corner.",
+  "Redridge Mountains": "from Stormwind ride east through Elwynn Forest to Lakeshire (or fly to Lakeshire once you have it). From Kalimdor: boat from Auberdine (Darkshore) to Menethil Harbor, fly to Stormwind, then ride east. (Classic routes; not checked on Forever.)",
+  "Stranglethorn Vale": "fly to Darkshire (Duskwood) and ride south into Stranglethorn; the guide starts at Nesingwary's camp in the north. (Not checked on Forever.)",
+  "Stranglethorn Vale part 2": "fly to Booty Bay (you have the flight path from the first part); the guide starts there.",
+  "Duskwood part 2": "fly to Darkshire (you have the flight path from the first part); the guide starts there.",
+  "Ashenvale part 2": "fly to Astranaar (you have the flight path from the first part); the guide starts there.",
+  "Swamp of Sorrows": "the Alliance has no flight master here: fly to Darkshire (Duskwood) and ride east through Deadwind Pass; the first stop is at the western entrance. (Not checked on Forever.)",
+  "Riverglades": "Riverglades is new in Forever and the data has no overland way in. Its flight master at Farhold Keep links only to Lakeshire (Redridge), so the zone is reached from the Redridge side; learn the Farhold Keep flight path on arrival.",
+  "Shen'dralas": "the Forever zone tables put the Valley of Bones (south Desolace in Classic) inside Shen'dralas: fly to Nijel's Point (Desolace) and ride south past the Kodo Graveyard. (The way in is not checked in play.)",
+  "Mount Hyjal": "the data records one way in: the flight from Everlook (Winterspring guide, which comes first and takes the Everlook flight path) to Tainted Foothills, about 1.5 minutes. Not in the data: whether the Everlook flight master offers Tainted Foothills before you have been there, and the way in on foot. If the flight is not offered, ask in Everlook or leave this guide for later.",
+  "Westfall": "from Dun Morogh: Ironforge, the Deeprun Tram to Stormwind, then south through Elwynn Forest past Goldshire and west along the road to Westfall (about 12 minutes). From Elwynn Forest: the road west from Goldshire. From Stormwind: the Elwynn road south, then west. From Teldrassil: the boat from Auberdine (Darkshore) to Menethil Harbor, the road east through the Wetlands and Loch Modan into Dun Morogh, then as from Dun Morogh. (Classic routes; not checked on Forever.)",
+  "Searing Gorge": "from Kalimdor take the boat to Menethil Harbor (Wetlands): from Theramore (Dustwallow Marsh; Gadgetzan flies there) or from Auberdine (Darkshore). Fly to Thorium Point if you have the flight path. The data records no way in on foot; in Classic the Alliance comes from Lakeshire (Redridge Mountains) north into the Burning Steppes and west through Blackrock Mountain into the Searing Gorge. (Not checked on Forever.)",
+  "The Hinterlands": "fly to Aerie Peak if you have the flight path. Otherwise fly to Southshore (Hillsbrad Foothills) and ride north-east past Durnholde Keep into the Hinterlands; Aerie Peak is just inside the border. (Classic route; not checked on Forever.)"
+ },
+ "stack_items": [
+  8391,
+  8392,
+  8393,
+  8394,
+  8396
+ ],
+ "_stack_items_why": "The Blasted Lands organs (Snickerfang Jowl, Blasted Boar Lung, Scorpok Pincer, Basilisk Brain, Vulture Gizzard) drop for everyone and are traded on the auction house, so the five Bloodmage quests collect them in one sweep (classic knowledge; the guide's own auction step sells them). Other shared quest items keep the one-quest-at-a-time rule.",
+ "water": {
+  "148": [
+   [
+    37.2,
+    27.8,
+    39.2,
+    29.8
+   ],
+   [
+    39.3,
+    26.5,
+    40.6,
+    28.4
+   ]
+  ],
+  "357": [
+   [
+    20,
+    35,
+    37,
+    58
+   ],
+   [
+    20,
+    60,
+    38,
+    85
+   ]
+  ]
+ },
+ "guide_race": {
+  "Zephras Isle": "Skyborne"
+ },
+ "tail": {
+  "Zephras Isle": [
+   "step",
+   "    .isQuestTurnedIn 93089",
+   "    .goto {map:16593},66.6,79.9",
+   "    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Elaadrin Evengale|r",
+   "    .accept 94946 >>Accept The Magical City of Dalaran",
+   "    .target Elaadrin Evengale",
+   "step",
+   "    #completewith next",
+   "    .isOnQuest 94946",
+   "    .goto {map:16593},65.8,83.4",
+   "    >>|cRXP_WARN_Leaving the island:|r board the skycutter at the dock (65.8, 83.4, as in the addon's own Skyborne guide). It can take a few minutes to come in. It takes you to the Dalaran crater in the Alterac Mountains",
+   "step",
+   "    .isOnQuest 94946",
+   "    .goto {map:36},12.3,56.3",
+   "    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Denaaris Stargale|r when you land at the Dalaran crater",
+   "    .turnin 94946 >>Turn in The Magical City of Dalaran",
+   "    .accept 94947 >>Accept Welcome to Azeroth",
+   "    .target Denaaris Stargale",
+   "step",
+   "    .isOnQuest 94947",
+   "    .goto {map:36},12.3,56.3",
+   "    >>|TInterface/cursor/crosshair/interact.blp:20|tClick on the |cRXP_PICK_Skyborne Portal|r a few yards from Denaaris Stargale: it takes you to Stormwind",
+   "    .complete 94947,1 --Welcome to Azeroth: Take the Skyborne Portal to Stormwind",
+   "step",
+   "    .isOnQuest 94947",
+   "    .goto {map:1519},80.2,38.4",
+   "    >>Report to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r in Stormwind Keep",
+   "    >>|cRXP_WARN_He also offers Exploring the Alliance, a tour of the Alliance capitals for Skyborne; this guide does not do it.|r",
+   "    .turnin 94947 >>Turn in Welcome to Azeroth",
+   "    .accept 98021 >>Accept Journey to Sentinel Hill (handed in at Sentinel Hill by the Westfall guide)",
+   "    .target Highlord Bolvar Fordragon"
+  ]
+ },
+ "chain_after": {
+  "Mount Hyjal": ["Winterspring"]
+ },
+ "chain_exclude": {
+  "Shen'dralas": "it stays out until Powering the Pylons has been played: its counted XP (about 6,000) does not pay for the trip against grinding at this level without that quest."
+ },
+ "shared_hubs": [
+  "Zephras Isle"
+ ]
+}
