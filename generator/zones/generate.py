@@ -1557,6 +1557,7 @@ for _i, _q in Q.items():
 # whether a quest it hands in was ever offered by an earlier one. Until a zone has been noted (first pass, or a build
 # with no table) the old rules apply.
 GUIDE_LEVEL, GUIDE_HANDS, GUIDE_TAKES = {}, collections.defaultdict(set), collections.defaultdict(set)
+GUIDE_TAKES_SURE = collections.defaultdict(set)    # the same, counted pickups only: what a character following that guide always has
 GUIDE_LAST = {}           # guide -> chain position of its last part (set by the planner for zones visited twice)
 GUIDE_PARTS = {}          # guide -> {part number (1-based): chain position}, set with GUIDE_LAST
 GUIDE_AREAS, EXTERNAL = {}, set()        # guide -> area ids of its zone; guides known only from another build's table
@@ -1574,6 +1575,7 @@ def _merge_index(d):
         GUIDE_LEVEL[name] = e["level"]; GUIDE_AREAS[name] = frozenset(e.get("areas", []))
         for i in e.get("hands", []): GUIDE_HANDS[int(i)].add(name)
         for i in e.get("takes", []): GUIDE_TAKES[int(i)].add(name)
+        for i in e.get("takes_sure", []): GUIDE_TAKES_SURE[int(i)].add(name)
 if _os.environ.get("CZG_OTHER_INDEX") and _os.path.exists(_os.environ["CZG_OTHER_INDEX"]):
     _other = json.load(open(_os.environ["CZG_OTHER_INDEX"], encoding="utf-8"))
     _merge_index(_other); EXTERNAL |= set(_other)
@@ -1583,12 +1585,16 @@ def note_guide(zname, z):
     if not z: return
     e = dict(level=z["parts"][0]["arrive"], areas=sorted(z["zone"]),
              hands=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"}),
-             takes=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"}))
+             takes=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"}),
+             takes_sure=sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]}))
     # the tables used while building stay those of the first pass; a guide the planner has already entered (the planner
     # fills the table from its first pass and then writes the chain position into GUIDE_LEVEL) is not entered again
     if zname not in _OWN_INDEX and zname not in GUIDE_LEVEL: _merge_index({zname: e})
     _OWN_INDEX[zname] = e                                        # the file carries the final guides (emit_part calls this again)
     json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w", encoding="utf-8", newline="\n"), indent=0, sort_keys=True)
+def _starters():
+    """The starting zones, once the planner has named them (main block)."""
+    return globals().get("STARTERS", ())
 def guide_order(name):
     """Where a guide stands in the chain: by the level it is entered at, then by name (the planner may replace this)."""
     return (GUIDE_LEVEL.get(name, 99), name)
@@ -1794,6 +1800,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                            who=char_tag(char_combos(qid)), charq=not (char_combos(qid) >= start_combos(zname)),
                            races=[RACE_NAMES[b] for b in RACE_NAMES if any(r_ == b for r_, _ in char_combos(qid))] if char_tag(char_combos(qid)) else [],
                            timed=timed_, tmin=tmin_, escort=escort_, uncertain=uncertain_, unplaced=unplaced_, hand_text=hand_text_,
+                           # work the data does not list but the guide can place (an escort or event at the giver, places the
+                           # quest text names, a spot checked by hand) and no chance or sourceless item: counted like any quest
+                           unc_plain=uncertain_ and all(o.get("located") for o in objs if o["kind"] == "blind")
+                                     and not any(o.get("chance_any") or o.get("unknown_src") for o in objs),
                            rare_item=(starts[0].id, starts[0].droppers) if starts and starts[0].rare else carried_item(qid, q) if starts else None,
                            city=next((CITIES[c] for c in CITIES if givers(q, "2", {c})[0]), None) if not starts else None)
     home = {i: v for i, v in quests.items() if not v["inbound"]}
@@ -1883,32 +1893,43 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         if r_ is None or r_[0] is not q:
             r_ = _PRE[id(q)] = (q, ((q.get("13") or []), [abs(g) for g in (q.get("12") or [])], q.get("25")))
         return r_[1]
-    cond = {i: bool(v["inbound"] or v["charq"] or v["ah_items"] or v["uncounted"] or v["uncertain"] or v["rare_item"]) for i, v in quests.items()}
+    def carried_sure(i):
+        """A quest picked up elsewhere that the planned character always has: a guide earlier in the chain picks it up as a
+        counted step (not a starting zone: a character plays only one of them). Its steps stay gated on having it."""
+        return any(b not in _starters() and guide_order(b) < me for b in sorted(GUIDE_TAKES_SURE.get(i, ())) if b != zname)
+    for i, v in quests.items(): v["carried_sure"] = bool(v["inbound"] and carried_sure(i))
+    cond = {i: bool((v["inbound"] and not v["carried_sure"]) or v["charq"] or v["ah_items"] or v["uncounted"] or (v["uncertain"] and not v["unc_plain"])
+                    or v["rare_item"]) for i, v in quests.items()}
     for i, v in quests.items():                 # an optional elite quest is not counted either (see the elite rule)
         if any(o.get("elite_opt") or any(x.get("elite_opt") for x in o.get("subs", ())) for o in v["objs"]): v["elite_opt"] = cond[i] = True
     changed = True
     while changed:
         changed = False
         for i, v in quests.items():
-            if cond[i]: continue
+            if cond[i] or v["carried_sure"]: continue          # (its lead-ins were done where it was picked up)
             single, group, parent = pre_lists(v["q"])
-            if (single and not any(p in quests and not cond[p] for p in single)) or \
-               any(p not in quests or cond[p] for p in group) or (parent and (parent not in quests or cond[parent])) or \
-               (v["q"].get("34") in quests and cond[v["q"]["34"]]):          # field 34: optional with its quest
+            # a lead-in whose work the data does not list is handed in only once the game marks it complete (that step
+            # never waits), so what follows it stays optional even when the lead-in itself is counted
+            wk = lambda p: cond[p] or quests[p]["uncertain"]
+            if (single and not any(p in quests and not wk(p) for p in single)) or \
+               any(p not in quests or wk(p) for p in group) or (parent and (parent not in quests or wk(parent))) or \
+               (v["q"].get("34") in quests and wk(v["q"]["34"])):          # field 34: optional with its quest
                 cond[i] = True; changed = True
     for i, v in quests.items(): v["cond"] = cond[i]
     # the same without the race and class reason: a quest that is conditional only because of who can take it is
     # "extra" for the characters who can (their XP is exported per race and class), not optional for everyone
-    cond_o = {i: bool(v["inbound"] or v["ah_items"] or v["uncounted"] or v["uncertain"] or v["rare_item"] or v.get("elite_opt")) for i, v in quests.items()}
+    cond_o = {i: bool((v["inbound"] and not v["carried_sure"]) or v["ah_items"] or v["uncounted"] or (v["uncertain"] and not v["unc_plain"])
+                      or v["rare_item"] or v.get("elite_opt")) for i, v in quests.items()}
     changed = True
     while changed:
         changed = False
         for i, v in quests.items():
-            if cond_o[i]: continue
+            if cond_o[i] or v["carried_sure"]: continue
             single, group, parent = pre_lists(v["q"])
-            if (single and not any(p in quests and not cond_o[p] for p in single)) or \
-               any(p not in quests or cond_o[p] for p in group) or (parent and (parent not in quests or cond_o[parent])) or \
-               (v["q"].get("34") in quests and cond_o[v["q"]["34"]]):
+            wk = lambda p: cond_o[p] or quests[p]["uncertain"]
+            if (single and not any(p in quests and not wk(p) for p in single)) or \
+               any(p not in quests or wk(p) for p in group) or (parent and (parent not in quests or wk(parent))) or \
+               (v["q"].get("34") in quests and wk(v["q"]["34"])):
                 cond_o[i] = True; changed = True
     for i, v in quests.items(): v["extra"] = v["charq"] and not cond_o[i]
     stats["conditional_quests"] = sum(1 for i, v in quests.items() if cond[i] and not v["inbound"])
@@ -3091,11 +3112,12 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         elif v["id"] >= 10000 and not v["q"].get("4"): v["soft"] = "lvl"
         elif v["id"] >= 10000 and v["lvl"] > s["level"]: v["soft"] = "new"
         v["soft_pick"] = bool(v["soft"])
-    gated = {i: bool(v["cond"] or v["soft_pick"]) for i, v in quests.items()}
+    gated = {i: bool(v["cond"] or v["soft_pick"] or v["inbound"]) for i, v in quests.items()}
     def lead_open(i, p):      # is prerequisite p something the character may not have done when quest i is offered?
         # or p is carried over a part break: its hand-in in the later part is shown only to a character who has it
         # (Scaring Shaky picked up in Stranglethorn part 1 now that quests 5 levels above you open, Return to MacKinley in part 2)
-        return p not in quests or gated[p] or quests[p]["soft_end"] or tur_part.get(p, 99) < acc_part.get(i, 0) or \
+        # (a counted lead-in whose work the data does not list is handed in only once the game marks it complete)
+        return p not in quests or gated[p] or quests[p]["soft_end"] or quests[p]["uncertain"] or tur_part.get(p, 99) < acc_part.get(i, 0) or \
             acc_part.get(p, 0) < tur_part.get(p, 0)
     changed = True
     while changed:
@@ -4782,7 +4804,7 @@ def lvl_text(x):
 # A log of every unit and build call goes to <out>/cache.log, a summary to <out>/cache.txt (not part of the guides).
 import pickle as _pk, hashlib as _hl, types as _ty, dis as _dis, time as _time, io as _io
 _CACHE_DIR = _os.environ.get("CZG_CACHE", "")
-_CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
+_CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_TAKES_SURE", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
 _CACHE_RECORDED = ("UNIQUE_NAMES", "BUY_FROM")
 _CACHE_PURE = ("_YC", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
 _CACHE = dict(on=bool(_CACHE_DIR) and not any(_os.environ.get(v_) for v_ in ("CZG_DEBUG", "CZG_DEBUG_MV", "CZG_ROUTE")),
@@ -5050,6 +5072,7 @@ def summary(z, stats, excl=(), dropped=(), accepts=False):
                          secs=P["secs"], n=len(P["home"])) for P in z["parts"]])
     if accepts:
         s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
+        s["sure"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A" and not z["quests"][st["q"]]["cond"]})
         s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
     return s
 def task_first(zname):
@@ -5272,7 +5295,7 @@ if __name__ == "__main__":
         if "_merge_index" in globals():
             for n in names:
                 globals()["_merge_index"]({n: dict(level=first[n]["parts"][0]["arrive"], areas=sorted(AREAS[n]), hands=first[n]["hands"],
-                                               takes=sorted(set(first[n]["accepts"])))})
+                                               takes=sorted(set(first[n]["accepts"])), takes_sure=first[n]["sure"])})
         # ---- what every zone gives at every arrival level it could have (with its drop rounds done) ----
         keys = [(n, 0, 0) for n in names if n in STARTERS] + \
                [(n, e, 0) for n in names if n not in STARTERS for e in range(nat[n], min(60, nat[n] + ENTRY_SPAN) + 1)]
@@ -5661,6 +5684,18 @@ if __name__ == "__main__":
         z["dropped"] = [tuple(d) for d in summ(n, *REQ[n])["dropped"]] + (DROPS[n][1] if c["ex"] != EX0[n] else [])
         return z, stats
     BUILT = {n: full(n) for n in names}
+    if not _only:
+        # carried quests counted because an earlier guide picks them up as a counted step (in the planning builds): the
+        # same held against the final builds
+        sure_ = collections.defaultdict(set)
+        for m, (zm, _s) in BUILT.items():
+            for P in (zm or {}).get("parts", []):
+                for st in P["steps"]:
+                    if st["kind"] == "A" and not zm["quests"][st["q"]]["cond"]: sure_[st["q"]].add(m)
+        miss_ = [(n, i, v["name"]) for n, (z, _s) in sorted(BUILT.items()) if z for i, v in sorted(z["quests"].items())
+                 if v.get("carried_sure") and not v["cond"] and not any(b not in STARTERS and guide_order(b) < guide_order(n) for b in sure_[i])]
+        say(f"carried quests counted: {sum(1 for z, _s in BUILT.values() if z for v in z['quests'].values() if v.get('carried_sure') and not v['cond'])}; "
+            f"without a counted pickup earlier in the final guides: {len(miss_)}" + (f" {miss_[:6]}" if miss_ else ""))
     if PLAN_IN and _only:          # a single zone built at an earlier plan's levels may have fewer parts than that plan
         order = [t for t in order if t[0] not in BUILT or t[1] < len((BUILT[t[0]][0] or {}).get("parts") or [])]
     chain_zones = list(dict.fromkeys(n for n, _ in order))
