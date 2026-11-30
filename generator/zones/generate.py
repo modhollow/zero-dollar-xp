@@ -5388,6 +5388,9 @@ if __name__ == "__main__":
             for n in names:
                 z = BUILT[n][0]
                 for k, P in enumerate(z["parts"]):
+                    # a side guide's hand-in does not keep another guide's pickup: the chain may never go there
+                    # (Elwynn Forest's Report to Gryan Stoutmantle would stay in the log)
+                    if not (n in STARTERS or (n, k) in order): continue
                     for st in P["steps"]:
                         if st["kind"] == "T" and z["quests"][st["q"]]["inbound"] and position(n, k) is not None:
                             hand_in.setdefault(st["q"], []).append(position(n, k))
