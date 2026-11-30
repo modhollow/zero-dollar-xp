@@ -33,12 +33,12 @@
  "_npc_ok": "NPC ids without a faction mark in the database that are confirmed friendly to an Alliance character: ordinary steps, quests counted. The 23 ids are the 'friendly' verdicts of the NPC check (faction tables, Classic and Forever pages, play): Dorgaron, Sergeant Danneth, Sister Rowland, Brother Lowley, Melanie Sable, Tessa Dawnbright, Sleebo Fizzlespout, Dunston Willis, Captain Haynes, Tove Redstone, Sylessa Duskwhisper, the fire elemental at Dun Modr, Saria Fairmoon, Guard Jameson, Skylord Omnuron, Maerion Thaelemaches, Elaena Moonwhisper, Vindael, Mithera, Emissary Jacques, Archmage Timear, Archmage Lan'dalock, Sully McCleary.",
 
  "npc_req": {
-  "235909": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
-  "236573": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
-  "235906": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
-  "236770": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
-  "249853": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
-  "249855": "Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.",
+  "235909": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
+  "236573": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
+  "235906": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
+  "236770": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
+  "249853": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
+  "249855": "Not confirmed on Forever: the Blackmaw furbolgs probably need Neutral with Timbermaw Hold, and the guides do not get a new character there by this point. If the name is red, skip this step; yellow or green, talk.",
   "256646": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
   "256627": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
   "256650": "Needs Unfriendly with Barkskin Burrow; you start Hostile. Balance Through Strength, from Brerufa outside the burrow (20.6, 71.7), pays exactly that; before it the Barkskin furbolgs are red and attack.",
@@ -76,12 +76,12 @@
  "_npc_name": "NPC check: the fire elemental at Dun Modr (Wetlands 45.7, 16.7) is called Captive Fire Elemental in the current game data and on the Forever wiki; the installed data says Renegade Fire Elemental. Steps and the target line use the current name.",
 
  "npc_seen": {
-  "235906": "Seen in play (28 Nov): hostile, red name, to a level 51-52 Alliance character who had not done The Legashi Threat.",
-  "236573": "Seen in play (28 Nov): nobody stood at this spot for a level 51-52 character who had not done The Legashi Threat."
+  "235906": "Seen in play: before The Legashi Threat was handed in, Elder Bramblesnap was hostile (red name) to a level 51-52 character.",
+  "236573": "Seen in play: before The Legashi Threat was handed in, nobody stood here."
  },
 
  "quest_seen": {
-  "86752": "Seen in play (28 Nov): Ekkal did not offer this to a level 51-52 character who had not done The Legashi Threat."
+  "86752": "Seen in play: not offered before The Legashi Threat was handed in."
  },
 
  "extra_pre": {
