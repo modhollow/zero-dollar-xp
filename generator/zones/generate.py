@@ -4722,12 +4722,21 @@ def _cenc(o, out):
 def _cenc_hash(o):
     out = []; _cenc(o, out)
     return _hl.sha256("\x00".join(out).encode("utf-8", "surrogatepass")).hexdigest()
+_CODE_ONLY = {}
+def _code_only(src):
+    """The source as tokens without comments and blank lines (nothing in the generator reads its own comments)."""
+    if src not in _CODE_ONLY:
+        import tokenize as _tok
+        _CODE_ONLY.clear()
+        _CODE_ONLY[src] = repr([(t_.type, t_.string) for t_ in _tok.tokenize(_io.BytesIO(src).readline)
+                                if t_.type not in (_tok.COMMENT, _tok.NL)]).encode("utf-8")
+    return _CODE_ONLY[src]
 def _cache_static():
     """Hash of the inputs: source, every file opened for reading so far, the environment variables named in the source."""
     if _CACHE["static"] is not None and _CACHE["static_files"] == len(_READ_FILES): return _CACHE["static"]
     h = _hl.sha256(b"czg-cache-1\x00" + sys.version.encode() + b"\x00")
     src = _open0(_os.path.abspath(__file__), "rb").read()
-    h.update(_hl.sha256(src).digest())
+    h.update(_hl.sha256(_code_only(src)).digest())        # an edit to a comment, or other line ends, keeps the cache
     for p_ in sorted(set(_READ_FILES)):                 # by file name and contents (a copy elsewhere gives the same key)
         try: h.update(_os.path.basename(p_).encode() + b"\x00" + _hl.sha256(_open0(p_, "rb").read()).digest())
         except OSError: h.update(p_.encode() + b"\x00missing")
@@ -4758,7 +4767,7 @@ def _code_globals(fn_names):
                     if isinstance(g.get(n_), (_ty.FunctionType, type)): todo.append(n_)
                     elif n_ in g: out.add(n_)
     return out
-_CACHE_OWN = ("_READ_FILES", "_CACHE", "_CACHE_DIR", "_CACHE_KEYED", "_CACHE_RECORDED", "_CACHE_PURE", "_CACHE_OWN", "_PIDS", "_LOW_NOT_STORED", "_HOLDS_SET", "_SPAWN_OK", "_SPAWN_TABLES")
+_CACHE_OWN = ("_READ_FILES", "_CACHE", "_CACHE_DIR", "_CACHE_KEYED", "_CACHE_RECORDED", "_CACHE_PURE", "_CACHE_OWN", "_PIDS", "_LOW_NOT_STORED", "_HOLDS_SET", "_SPAWN_OK", "_SPAWN_TABLES", "_CODE_ONLY")
 def _top_and_main_names():
     """Names bound at module level outside / inside the `if __name__ == "__main__"` block (not inside functions)."""
     import ast as _ast
