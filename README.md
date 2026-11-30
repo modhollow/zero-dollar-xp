@@ -49,9 +49,11 @@ version is on the bottom bar of the guide window). Questie is recommended but no
      backs up your current files, copies the three guide files in and tells the addon to load them.
    - If Windows asks for administrator rights, say Yes (the game is usually under Program Files).
    - If you skipped step 2 and Windows shows "Windows protected your PC": **More info** > **Run anyway**.
+   - To see what it would change without changing anything, run `Install.bat -WhatIf` from a command prompt in
+     that folder.
 5. Start the game (a `/reload` is not enough the first time) and pick a guide from the two groups above.
 
-To remove everything again, double-click **Uninstall.bat**: it puts your original files back.
+To remove everything again, double-click **Uninstall.bat**: it takes the guides out of RXPGuides again.
 
 When RXPGuides updates, it replaces its `.toc` files and the guides vanish from the list: run Install.bat again.
 
@@ -117,7 +119,9 @@ The files in `addon/` are generated. You only need this section if you want to c
 
 ### Requirements
 
-- Python 3 (built with Python 3.13). The zone data decoder also needs `cbor2` (`pip install cbor2`).
+- Python 3.12 or newer (the files were built with Python 3.13; older versions add up floating-point numbers
+  differently and give other guides). The zone data decoder also needs `cbor2` (`pip install cbor2`), and the
+  dungeon check needs `lupa` (`pip install lupa`) for its Lua compile step.
 - For the zone guides: the **installed addon data**, that is the `QuestieDB`, `Questie` and `RXPGuides`
   folders from `World of Warcraft/_forever_/Interface/AddOns` (copies are fine; nothing in them is run).
 - For the dungeon guides: a **QuestieDB source checkout** (`git clone https://github.com/Questie/QuestieDB`;
@@ -131,11 +135,12 @@ In the commands below, `ADDONS` is your `_forever_/Interface/AddOns` folder (or 
 ```sh
 ADDONS="/path/to/World of Warcraft/_forever_/Interface/AddOns"
 
-# 1. Decode the database that ships inside the QuestieDB addon into JSON (about 2 minutes)
+# 1. Decode the database that ships inside the QuestieDB addon into JSON (a few seconds)
 mkdir -p build/db
 python3 generator/zones/decode.py "$ADDONS/QuestieDB/QuestieDB_Forever.toc" build/db
 
-# 2. Plan and write the guides of both continents (deterministic; roughly 20-40 minutes)
+# 2. Plan and write the guides of both continents (deterministic; about 15 minutes with one worker process
+#    per core, about 40 minutes with CZG_JOBS=1)
 bash generator/zones/build.sh build/db "$ADDONS/QuestieDB" "$ADDONS/Questie" "$ADDONS/RXPGuides" build/zones
 ```
 
@@ -148,15 +153,33 @@ Settings (environment variables):
 |---|---|
 | `CZG_CACHE=<dir>` | Keep every planning and zone build on disk, so a rerun with unchanged inputs is fast. Unset or empty: no cache |
 | `CZG_ONLY="Zone A,Zone B"` | Build only these zones (a quick test; the cross-guide rules are off). Run `generate.py` directly for this, as `build.sh` clears it |
-| `CZG_JOBS=<n>` | Worker processes for the planning builds (default 2) |
+| `CZG_JOBS=<n>` | Worker processes for the planning builds (default: one per core; 1 = none). The guides are the same for any value |
 | `CZG_CONFIG=<files>` | Zone configuration files to use instead of `kalimdor_all.json` |
 | `RXP_DIR=<dir>` | The RXPGuides folder, when running `generate.py` directly (`build.sh` sets it from its fourth argument) |
 
-Running the generator directly: `python3 generator/zones/generate.py <data-dir> <questiedb-dir> <questie-dir> <out-dir>`.
+Running the generator directly: `PYTHONHASHSEED=0 python3 generator/zones/generate.py <data-dir> <questiedb-dir> <questie-dir> <out-dir>`
+(`build.sh` sets `PYTHONHASHSEED=0` and clears the other settings; set `RXP_DIR` yourself).
+
+`report.json` and `chain.json` list every file a build read, with its SHA-1, and the QuestieDB, Questie and
+RXPGuides versions; line 4 of the guide file carries two hashes over those files.
 
 Data the quest database does not hold lives in two files next to the generator: `kalimdor_all.json` (Kalimdor
 zones, flight points, hand-written notes, chain rules) and `who_and_when.json` (which NPCs may be hostile and when
 the game gives a quest; every entry says where the fact comes from). `xp_tracker.lua` is copied into the guide file.
+
+### Reproducing a release
+
+`generator/zones/inputs.lock` lists every file the zone guides of a release were built from, with its SHA-1, and
+the addon versions. QuestieDB can change its data without changing its version number, so the hashes decide.
+Check your copies before a build (`build.sh` does this too, before and after the build, and warns):
+
+```sh
+python3 generator/zones/inputs_lock.py check generator/zones/inputs.lock build/db "$ADDONS/QuestieDB" "$ADDONS/Questie" "$ADDONS/RXPGuides"
+```
+
+If it lists differences, the guides you build will differ from the release. The QuestieDB and Questie files of a
+release, and the decoded database, are attached to that release as `zone-inputs-vX.Y.zip`. After a release build,
+`inputs_lock.py write generator/zones/inputs.lock <build-out-dir> "$ADDONS/QuestieDB"` writes the lock.
 
 ### Dungeon guides
 
@@ -168,6 +191,10 @@ python3 -I generator/dungeons/verify_dungeons.py build/dungeons/CustomDungeonGui
     /path/to/QuestieDB "$ADDONS/Questie" "$ADDONS/RXPGuides"
 ```
 
+The check compiles the guide file only when `lupa` is installed for that Python; `-I` ignores packages installed
+with `pip install --user`, so install `lupa` for all users or leave out `-I`. Without it the summary says the file
+was not compiled.
+
 `build.sh` first converts the QuestieDB checkout to JSON with `qdb_static.py` (it reads the Lua files as text and
 runs none of them), then writes `CustomDungeonGuides.lua`, `DUNGEON-GUIDES.md` (an overview of every guide and
 what it leaves out) and `dungeon_plan.json`. Settings per dungeon and quest are in `dq_config.py`; NPC verdicts
@@ -177,13 +204,17 @@ from another folder).
 ### Release zip
 
 `installer/` holds `Install.bat`, `Uninstall.bat`, `install.ps1` and the `README.txt` that goes into the zip.
-The release zip is that folder plus a `files/` folder with the three files from `addon/`:
+The release zip is that folder, the two licence texts and a `files/` folder with the three files from `addon/`:
 
 ```
 ZeroDollarXP/
-  Install.bat  Uninstall.bat  install.ps1  README.txt
+  Install.bat  Uninstall.bat  install.ps1  README.txt  LICENSE.txt  LICENSE-AdaptiveQuests.txt
   files/  CustomZoneGuides.lua  CustomDungeonGuides.lua  AdaptiveQuests.lua
 ```
+
+`python3 tools/make_release.py --date YYYY-MM-DD` builds `ZeroDollarXP.zip` from the checkout, the same bytes
+every time, and prints its SHA-256. It refuses files with the wrong line endings and a `README.txt` whose
+"This build is from" date is not the given date, so set that line first.
 
 Run from a clone of this repository, `installer/Install.bat` installs straight from `addon/` when there is no
 `files/` folder next to it.
@@ -194,8 +225,9 @@ Run from a clone of this repository, `installer/Install.bat` installs straight f
 addon/                 the three files that go into the RXPGuides folder
   LICENSE-AdaptiveQuests.md
 installer/             Windows installer and the README of the release zip
-generator/zones/       zone guide generator (generate.py, build.sh, decode.py, flowsim.py, xp_tracker.lua, data files)
+generator/zones/       zone guide generator (generate.py, build.sh, decode.py, flowsim.py, inputs_lock.py, xp_tracker.lua, data files)
 generator/dungeons/    dungeon guide generator (generate_dungeons.py, dq_*.py, qdb_static.py, verify_dungeons.py, ...)
+tools/                 make_release.py (the release zip)
 LICENSE                GPLv3
 NOTICE.md              credits and licences in detail
 ```

@@ -134,7 +134,8 @@ def main():
     side = sorted(t for t in guides if t not in used)
     result["not_in_any_chain"] = side
     if side: print("\nGuides no chain reaches: " + ", ".join(side))
-    if out_json: json.dump(result, open(out_json, "w"), indent=1)
+    if out_json:
+        with open(out_json, "w", encoding="utf-8", newline="\n") as f: json.dump(result, f, indent=1)
 
 if __name__ == "__main__":
     main()

@@ -1570,7 +1570,7 @@ def note_guide(zname, z):
     # fills the table from its first pass and then writes the chain position into GUIDE_LEVEL) is not entered again
     if zname not in _OWN_INDEX and zname not in GUIDE_LEVEL: _merge_index({zname: e})
     _OWN_INDEX[zname] = e                                        # the file carries the final guides (emit_part calls this again)
-    json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w"), indent=0, sort_keys=True)
+    json.dump(_OWN_INDEX, open(f"{OUT}/guide_index.json", "w", encoding="utf-8", newline="\n"), indent=0, sort_keys=True)
 def guide_order(name):
     """Where a guide stands in the chain: by the level it is entered at, then by name (the planner may replace this)."""
     return (GUIDE_LEVEL.get(name, 99), name)
@@ -4722,16 +4722,25 @@ def _cenc(o, out):
 def _cenc_hash(o):
     out = []; _cenc(o, out)
     return _hl.sha256("\x00".join(out).encode("utf-8", "surrogatepass")).hexdigest()
+_CODE_ONLY = {}
+def _code_only(src):
+    """The source as tokens without comments and blank lines (nothing in the generator reads its own comments)."""
+    if src not in _CODE_ONLY:
+        import tokenize as _tok
+        _CODE_ONLY.clear()
+        _CODE_ONLY[src] = repr([(t_.type, t_.string) for t_ in _tok.tokenize(_io.BytesIO(src).readline)
+                                if t_.type not in (_tok.COMMENT, _tok.NL)]).encode("utf-8")
+    return _CODE_ONLY[src]
 def _cache_static():
     """Hash of the inputs: source, every file opened for reading so far, the environment variables named in the source."""
     if _CACHE["static"] is not None and _CACHE["static_files"] == len(_READ_FILES): return _CACHE["static"]
     h = _hl.sha256(b"czg-cache-1\x00" + sys.version.encode() + b"\x00")
     src = _open0(_os.path.abspath(__file__), "rb").read()
-    h.update(_hl.sha256(src).digest())
+    h.update(_hl.sha256(_code_only(src)).digest())        # an edit to a comment, or other line ends, keeps the cache
     for p_ in sorted(set(_READ_FILES)):                 # by file name and contents (a copy elsewhere gives the same key)
         try: h.update(_os.path.basename(p_).encode() + b"\x00" + _hl.sha256(_open0(p_, "rb").read()).digest())
         except OSError: h.update(p_.encode() + b"\x00missing")
-    names_ = sorted((set(re.findall(r"[\"']([A-Z][A-Z0-9_]{2,})[\"']", src.decode("utf-8"))) | {"PYTHONHASHSEED"}) - {"CZG_CACHE"})
+    names_ = sorted((set(re.findall(r"[\"']([A-Z][A-Z0-9_]{2,})[\"']", src.decode("utf-8"))) | {"PYTHONHASHSEED"}) - {"CZG_CACHE", "CZG_JOBS"})
     h.update(repr([(k_, _os.environ[k_]) for k_ in names_ if k_ in _os.environ]).encode())
     h.update(repr(sys.argv[1:4]).encode())
     _CACHE["static"], _CACHE["static_files"] = h.hexdigest(), len(_READ_FILES)
@@ -4758,7 +4767,7 @@ def _code_globals(fn_names):
                     if isinstance(g.get(n_), (_ty.FunctionType, type)): todo.append(n_)
                     elif n_ in g: out.add(n_)
     return out
-_CACHE_OWN = ("_READ_FILES", "_CACHE", "_CACHE_DIR", "_CACHE_KEYED", "_CACHE_RECORDED", "_CACHE_PURE", "_CACHE_OWN", "_PIDS", "_LOW_NOT_STORED")
+_CACHE_OWN = ("_READ_FILES", "_CACHE", "_CACHE_DIR", "_CACHE_KEYED", "_CACHE_RECORDED", "_CACHE_PURE", "_CACHE_OWN", "_PIDS", "_LOW_NOT_STORED", "_HOLDS_SET", "_SPAWN_OK", "_SPAWN_TABLES", "_CODE_ONLY")
 def _top_and_main_names():
     """Names bound at module level outside / inside the `if __name__ == "__main__"` block (not inside functions)."""
     import ast as _ast
@@ -4776,8 +4785,7 @@ def _top_and_main_names():
     is_main = lambda n_: isinstance(n_, _ast.If) and "__main__" in _ast.unparse(n_.test)
     return bound([n_ for n_ in T_.body if not is_main(n_)]), bound([n_ for n_ in T_.body if is_main(n_)])
 def _cache_guard_hash():
-    g = globals()
-    return _hl.sha256(_pk.dumps([(n_, g.get(n_)) for n_ in _CACHE["names"]], 4)).hexdigest()
+    return _state_hash(_CACHE["names"])          # sets compared without their order (see _canon)
 def _cache_start():
     """In the main process, before the first unit: the globals to guard and their state (inherited by the workers)."""
     if _CACHE["started"] or not _CACHE["on"]: return
@@ -4930,6 +4938,115 @@ def _cache_summary():
 _build_zone_inner = build_zone
 if _CACHE["on"]: build_zone = _cache_wrap_build()
 
+
+# ---- Planning tasks (module level, so that worker processes started with "spawn" can run them) ----
+# They read the planner's tables AREAS, CLAIMS, STARTERS and EXTRA_EXCL, which the main block fills.
+
+def claims_view(zname):
+    """Fill EXCLUSIVE_TAKEN for a build of `zname`. The starting zones are alternatives (a character does one of them),
+    so one starting zone never takes a quest away from another."""
+    EXCLUSIVE_TAKEN.clear()
+    for q, owners in CLAIMS.items():
+        for o in owners:
+            if zname in STARTERS and o in STARTERS and o != zname: continue
+            EXCLUSIVE_TAKEN[q] = o; break
+def summary(z, stats, excl=(), dropped=(), accepts=False):
+    """What the planner needs from a build (small enough to pass between processes)."""
+    if not z: return dict(parts=[], stats=dict(stats))
+    s = dict(lo=z["lo"], hi=z["hi"], excluded=sorted(excl), dropped=[list(d) for d in dropped], stats=dict(stats),
+             parts=[dict(arrive=P["arrive"], end=P["end"], pct=P.get("pct", 0), xp=P["xp"] + P["kill_xp"] + P["grind_xp"],
+                         secs=P["secs"], n=len(P["home"])) for P in z["parts"]])
+    if accepts:
+        s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
+        s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
+    return s
+def task_first(zname):
+    EXCLUSIVE_TAKEN.clear()
+    return cached_unit("first", (zname, AREAS[zname]), lambda: summary(*build_zone(AREAS[zname], zname), accepts=True))
+def totals(z): return (sum(P["secs"] for P in z["parts"]), sum(P["xp"] + P["kill_xp"] + P["grind_xp"] for P in z["parts"]))
+def plan_zone(zname, e1=0, e2=0):
+    """Build a zone for arrival at e1 (second visit not before e2), then the drop rounds: rebuild without the quests
+    the efficiency test marks as slower than grinding (z["low"]), and keep the shorter guide only if the whole run
+    gets faster: the XP it gives up has to be ground instead, at the level the guide ends, and that time is charged."""
+    zone = AREAS[zname]; claims_view(zname)
+    excl, dropped = frozenset(EXTRA_EXCL.get(zname, ())), []
+    z, stats = build_zone(zone, zname, excl, entry=e1, entry2=e2)
+    for _round in range(3):                       # dropping one quest changes the route, so look again
+        if not (z and DROP_LOW and z["low"]): break
+        cand = frozenset(excl | set(z["low"]))
+        z2, stats2 = build_zone(zone, zname, cand, entry=e1, entry2=e2)
+        if not z2 or len(z2["parts"]) > len(z["parts"]): break
+        (sa, xa), (sb, xb) = totals(z), totals(z2)
+        end_b = xp_pos(z2["parts"][-1]["end"], z2["parts"][-1].get("pct", 0))
+        charge = grind_secs(end_b, end_b + (xa - xb)) if xa > xb else 0.0
+        if sb + charge < sa:
+            dropped += [(i, z["quests"][i]["name"]) for i in sorted(z["low"])]
+            z, stats, excl = z2, stats2, cand
+        else: break
+    return z, stats, excl, dropped
+def task_plan(key):
+    claims_view(key[0])                   # (what plan_zone does first: the cache key sees the table the builds read)
+    return cached_unit("plan", (tuple(key), AREAS[key[0]], frozenset(EXTRA_EXCL.get(key[0], ()))), lambda: summary(*plan_zone(*key)))
+
+# ---- Worker processes without fork (Windows) ----
+# A spawned worker imports this file afresh, so it has every table the module builds at import, but not what the main
+# block has filled since. _spawn_state() takes that from the main process when a pool starts (what a forked worker
+# would inherit at that moment); _spawn_init() puts it in place in the worker and then checks, with the hash the build
+# cache guards with, that every global a build can read is the same as in the main process. If one differs, the
+# worker builds nothing and the batch is built in the main process instead.
+_SPAWN_TABLES = ("AREAS", "CLAIMS", "STARTERS", "EXTRA_EXCL")
+def _guard_names():
+    if _CACHE.get("names") is not None: return _CACHE["names"]
+    g = globals()
+    roots = [n_ for n_ in ("_build_zone_inner", "build_zone", "plan_zone", "task_first", "task_plan", "summary", "claims_view", "totals") if n_ in g]
+    skip = set(_CACHE_KEYED) | set(_CACHE_RECORDED) | set(_CACHE_PURE) | set(_CACHE_OWN) | set(_SPAWN_TABLES)
+    top_, main_ = _top_and_main_names()
+    return sorted(n_ for n_ in _code_globals(roots) if n_ not in skip and not isinstance(g[n_], (_ty.ModuleType, re.Pattern))
+                  and not (n_ in main_ and n_ not in top_))
+def _holds_set(o, depth=0):
+    if type(o) in (set, frozenset): return True
+    if depth > 3: return False
+    if isinstance(o, dict): return any(_holds_set(k, depth + 1) or _holds_set(v, depth + 1) for k, v in list(o.items())[:2000])
+    if type(o) in (list, tuple): return any(_holds_set(v, depth + 1) for v in o[:2000])
+    return False
+def _canon(o):
+    """o with every set as a sorted list: two equal sets give the same hash whatever order they iterate in. (A set
+    written in the source can iterate in another order in a fresh process, as the compiler builds it, even with
+    PYTHONHASHSEED fixed. The builds only test such sets with `in`, or iterate them into a frozenset or sorted().)"""
+    t = type(o)
+    if t in (set, frozenset): return (t.__name__, sorted((_canon(x) for x in o), key=repr))
+    if t in (list, tuple): return t(_canon(x) for x in o)
+    if isinstance(o, dict): return (t.__name__, [(_canon(k), _canon(v)) for k, v in o.items()])
+    return o
+_HOLDS_SET = {}
+def _state_hash(names):
+    g = globals()
+    for n_ in names:
+        if n_ not in _HOLDS_SET: _HOLDS_SET[n_] = _holds_set(g.get(n_))
+    return _hl.sha256(_pk.dumps([(n_, _canon(g.get(n_)) if _HOLDS_SET[n_] else g.get(n_)) for n_ in names], 4)).hexdigest()
+def _spawn_state():
+    g = globals(); names = _guard_names()
+    return dict(tables={n_: g[n_] for n_ in _SPAWN_TABLES}, keyed={n_: g[n_] for n_ in _CACHE_KEYED + _CACHE_RECORDED},
+                read=list(_READ_FILES), cache={k_: v_ for k_, v_ in _CACHE.items() if k_ != "in_unit"}, names=names,
+                each={n_: _state_hash([n_]) for n_ in names})
+def _spawn_init(st):
+    g = globals()
+    for n_, v_ in st["tables"].items(): g[n_] = v_
+    for n_, v_ in st["keyed"].items():
+        cur = g[n_]
+        if isinstance(cur, (dict, set, list)) and type(cur) is type(v_):
+            cur.clear(); cur.update(v_) if not isinstance(cur, list) else cur.extend(v_)
+        else: g[n_] = v_
+    _READ_FILES[:] = st["read"]
+    _CACHE.update(st["cache"])
+    _SPAWN_OK[0] = [n_ for n_ in st["names"] if _state_hash([n_]) != st["each"][n_]]
+_SPAWN_OK = [None]
+def _spawn_task(job):
+    """One planning build in a spawned worker (an exception from the pool initializer would make the pool restart its
+    workers for ever, so the check made there is acted on here)."""
+    if _SPAWN_OK[0] is None or _SPAWN_OK[0]: raise RuntimeError(f"a spawned worker does not see the main process's tables: {_SPAWN_OK[0]}")
+    return globals()[job[0]](job[1])
+
 if __name__ == "__main__":
     import os, csv, hashlib
     os.makedirs(OUT, exist_ok=True)
@@ -4941,7 +5058,7 @@ if __name__ == "__main__":
     _only = [x.strip() for x in os.environ.get("CZG_ONLY", "").split(",") if x.strip()]      # testing aid: build only these zones
     if _only: todo = [t for t in todo if t[1] in _only]
     AREAS = {n: zone for zone, n in todo}
-    JOBS = max(1, int(os.environ.get("CZG_JOBS", "2")))          # worker processes for the planning builds (1 = none)
+    JOBS = max(1, int(os.environ.get("CZG_JOBS") or os.cpu_count() or 2))    # worker processes for the planning builds (1 = none; default: one per core)
     BEAM = int(os.environ.get("CZG_BEAM", "48"))
     # A plan written by an earlier full build (chain.json): with CZG_ONLY it gives the listed zones the levels, quest
     # ownership and neighbours they have in the full build, without planning again.
@@ -4950,52 +5067,7 @@ if __name__ == "__main__":
 
     # ---- who accepts what: a quest offered in several zones belongs to the guide that comes first by level ----
     CLAIMS, STARTERS = {}, set()          # quest id -> zone names in order of their lowest arrival level; the level 1 zones
-    def claims_view(zname):
-        """Fill EXCLUSIVE_TAKEN for a build of `zname`. The starting zones are alternatives (a character does one of them),
-        so one starting zone never takes a quest away from another."""
-        EXCLUSIVE_TAKEN.clear()
-        for q, owners in CLAIMS.items():
-            for o in owners:
-                if zname in STARTERS and o in STARTERS and o != zname: continue
-                EXCLUSIVE_TAKEN[q] = o; break
-    def summary(z, stats, excl=(), dropped=(), accepts=False):
-        """What the planner needs from a build (small enough to pass between processes)."""
-        if not z: return dict(parts=[], stats=dict(stats))
-        s = dict(lo=z["lo"], hi=z["hi"], excluded=sorted(excl), dropped=[list(d) for d in dropped], stats=dict(stats),
-                 parts=[dict(arrive=P["arrive"], end=P["end"], pct=P.get("pct", 0), xp=P["xp"] + P["kill_xp"] + P["grind_xp"],
-                             secs=P["secs"], n=len(P["home"])) for P in z["parts"]])
-        if accepts:
-            s["accepts"] = [st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "A"]
-            s["hands"] = sorted({st["q"] for P in z["parts"] for st in P["steps"] if st["kind"] == "T"})
-        return s
-    def task_first(zname):
-        EXCLUSIVE_TAKEN.clear()
-        return cached_unit("first", (zname, AREAS[zname]), lambda: summary(*build_zone(AREAS[zname], zname), accepts=True))
     EXTRA_EXCL = {}                       # zone -> quests taken out because no later guide of the chain hands them in
-    def totals(z): return (sum(P["secs"] for P in z["parts"]), sum(P["xp"] + P["kill_xp"] + P["grind_xp"] for P in z["parts"]))
-    def plan_zone(zname, e1=0, e2=0):
-        """Build a zone for arrival at e1 (second visit not before e2), then the drop rounds: rebuild without the quests
-        the efficiency test marks as slower than grinding (z["low"]), and keep the shorter guide only if the whole run
-        gets faster: the XP it gives up has to be ground instead, at the level the guide ends, and that time is charged."""
-        zone = AREAS[zname]; claims_view(zname)
-        excl, dropped = frozenset(EXTRA_EXCL.get(zname, ())), []
-        z, stats = build_zone(zone, zname, excl, entry=e1, entry2=e2)
-        for _round in range(3):                       # dropping one quest changes the route, so look again
-            if not (z and DROP_LOW and z["low"]): break
-            cand = frozenset(excl | set(z["low"]))
-            z2, stats2 = build_zone(zone, zname, cand, entry=e1, entry2=e2)
-            if not z2 or len(z2["parts"]) > len(z["parts"]): break
-            (sa, xa), (sb, xb) = totals(z), totals(z2)
-            end_b = xp_pos(z2["parts"][-1]["end"], z2["parts"][-1].get("pct", 0))
-            charge = grind_secs(end_b, end_b + (xa - xb)) if xa > xb else 0.0
-            if sb + charge < sa:
-                dropped += [(i, z["quests"][i]["name"]) for i in sorted(z["low"])]
-                z, stats, excl = z2, stats2, cand
-            else: break
-        return z, stats, excl, dropped
-    def task_plan(key):
-        claims_view(key[0])                   # (what plan_zone does first: the cache key sees the table the builds read)
-        return cached_unit("plan", (tuple(key), AREAS[key[0]], frozenset(EXTRA_EXCL.get(key[0], ()))), lambda: summary(*plan_zone(*key)))
     # Development aid (never set by build.sh): CZG_TABLE names a file that keeps every planning build as it finishes,
     # so an interrupted run goes on where it stopped and the chain search can be tried again without building.
     # The file is not checked against the generator or the data: delete it when either changes.
@@ -5015,12 +5087,32 @@ if __name__ == "__main__":
                 res[tag(k)] = v
                 if f: f.write(json.dumps([tag(k), v]) + "\n"); f.flush()
                 if len(left) > 20 and len(res) % 20 == 0: say(f"  {len(res)} of {len(keys)} builds")
+            done_ = False
             if JOBS > 1 and len(left) > 3:
                 import multiprocessing
-                with multiprocessing.get_context("fork").Pool(JOBS) as pool:
-                    for k, v in zip(left, pool.imap(fn, left, chunksize=1)): got(k, v)
-            else:
-                for k in left: got(k, fn(k))
+                if "fork" in multiprocessing.get_all_start_methods():
+                    with multiprocessing.get_context("fork").Pool(JOBS) as pool:
+                        for k, v in zip(left, pool.imap(fn, left, chunksize=1)): got(k, v)
+                    done_ = True
+                else:
+                    try:
+                        st_ = _spawn_state()
+                        with multiprocessing.get_context("spawn").Pool(min(JOBS, len(left)), _spawn_init, (st_,)) as pool:
+                            for k, v in zip(left, pool.imap(_spawn_task, [(fn.__name__, k) for k in left], chunksize=1)): got(k, v)
+                        done_ = True
+                    except Exception as e:
+                        say(f"  (worker processes failed: {type(e).__name__}: {e}; building in this process)")
+                        left = [k for k in left if tag(k) not in res]
+            if not done_:
+                # A batch that worker processes would build: what each build adds to UNIQUE_NAMES and BUY_FROM stays out
+                # of this process, as it does with workers, so the guides are the same for any CZG_JOBS.
+                alone = len(left) > 3
+                for k in left:
+                    if alone: names0, buy0 = set(UNIQUE_NAMES), dict(BUY_FROM)
+                    v = fn(k)
+                    if alone:
+                        UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(names0); BUY_FROM.clear(); BUY_FROM.update(buy0)
+                    got(k, v)
             if f: f.close()
         return [res[tag(k)] for k in keys]
     SUM = {}                              # (zone, e1, e2) -> summary of that build
@@ -5916,18 +6008,32 @@ do
 end
 """ % (stamp, lua_first, lua_names)
     # What this file was built from, so that a build can be told apart from a build of other inputs.
-    def sha(paths):
+    # Every file the build has read is listed with its hash (report.json, chain.json), as <folder>/<path inside it>.
+    def sha(paths, text=False):
         h = hashlib.sha1()
-        for f in paths: h.update(open(f, "rb").read())
+        for f in paths:
+            b = _open0(f, "rb").read()
+            h.update(b.replace(b"\r\n", b"\n") if text else b)      # the generator's own files: the same on a CRLF checkout
         return h.hexdigest()[:12]
-    src_files = [os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua")] + CONFIG_FILES
-    data_files = [f"{DATA}/{nm}.json" for nm in ("quest", "npc", "object", "item")] + \
-                 [f"{QDB}/support/Forever/Zones/{nm}" for nm in ("areaIdToUiMapId.lua", "subZoneToParentZone.lua", "dungeons.lua")] + \
-                 [f"{QDB}/support/Forever/QuestXP/{nm}" for nm in ("xpDB-classic.lua", "xpDB-traces.lua")] + \
-                 [f"{QDB}/src/corrections/Forever/foreverQuestFixes.lua", f"{QDB}/src/corrections/Forever/legacy/classicQuestFixes.lua",
-                  f"{QDB}/support/Forever/DropTables/classicItemDrops.lua", f"{QUESTIE}/Database/Corrections/QuestieQuestBlacklist.lua",
-                  f"{RXP_DIR}/DB/forever/flightData.lua"]
-    inputs = dict(generator=sha(src_files), data=sha(data_files), python=sys.version.split()[0],
+    def role(p):
+        p = os.path.abspath(p)
+        for name, root in (("generator", _HERE), ("db", DATA), ("QuestieDB", QDB), ("Questie", QUESTIE), ("RXPGuides", RXP_DIR)):
+            r = os.path.abspath(root)
+            try:
+                if os.path.commonpath([p, r]) == r: return name + "/" + os.path.relpath(p, r).replace(os.sep, "/")
+            except ValueError: pass                                      # another drive
+        return os.path.basename(p)
+    def toc_version(p):
+        try:
+            with _open0(p, encoding="utf-8", errors="replace") as f_:
+                return next((m_.group(1) for m_ in (re.match(r"##\s*Version:\s*(\S+)", l_) for l_ in f_) if m_), None)
+        except OSError: return None
+    read = sorted({os.path.abspath(p) for p in _READ_FILES} | {os.path.abspath(__file__), os.path.join(_HERE, "xp_tracker.lua")}, key=role)
+    own = [p for p in read if role(p).startswith("generator/")]
+    inputs = dict(generator=sha(own, text=True), data=sha([p for p in read if p not in own]), python=sys.version.split()[0],
+                  files={role(p): sha([p], text=p in own) for p in read},
+                  versions=dict(QuestieDB=toc_version(f"{QDB}/QuestieDB_Forever.toc"), Questie=toc_version(f"{QUESTIE}/Questie_Forever.toc"),
+                                RXPGuides=toc_version(f"{RXP_DIR}/RXPGuides.toc")),
                   settings={k: os.environ.get(k, "") for k in ("PYTHONHASHSEED", "BATCH", "OPTIMIZE", "SERVICES", "DROP_FRAC", "DROP_LOW", "HUB_YD",
                                                                "CZG_EXCLUDE", "CZG_ONLY", "CZG_PLAN", "CZG_TRAVEL_SAME", "CZG_TRAVEL_SEA", "CZG_GRIND_EFF",
                                                                "CZG_BEAM")})
@@ -5979,11 +6085,11 @@ end
                    zones={n: dict(req=list(REQ[n]), excluded=sorted(BUILT[n][0]["excluded"]), dropped=BUILT[n][0]["dropped"],
                                   extra_excluded=sorted(EXTRA_EXCL.get(n, ())), tail=TAIL.get(n, [])) for n in names} if not (PLAN_IN and _only) else PLAN_IN["zones"],
                    guides=[PI[t] for t in emit_order] if not (PLAN_IN and _only) else PLAN_IN["guides"]),
-              open(f"{OUT}/chain.json", "w"), indent=1)
+              open(f"{OUT}/chain.json", "w", encoding="utf-8", newline="\n"), indent=1)
     json.dump(dict(report=report, inputs=inputs, run=run, model=model, splits=SPLITS,
                    travel={n: round(BUILT[n][0]["travel"]) for n in names},
                    greedy_travel={n: round(BUILT[n][0]["greedy_travel"]) for n in names},
-                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}), open(f"{OUT}/report.json", "w"), indent=1)
+                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
     for r in report:
         if r["status"] == "ok":
             say(f"{r['title']:<52} q{r['qlo']}-{r['qhi']} quests {r['quests']:>3} qXP {r['xp']:>7,} kXP {r['kill_xp']:>7,} grind {r['grind_xp']:>6,} "
