@@ -1383,6 +1383,9 @@ def standing_lines(info):
         out.append(">>|cRXP_WARN_Needs %s with %s:|r %s" % (standing, fac, lua_safe(t)))
     return out
 
+# reasons for leaving a quest out that the overview names (the rest are listed in DUNGEON-GUIDES.md)
+SHOWN_REJECTS = ("class quest", "needs a profession", "needs reputation", "Dungeon Set 2", "needs level 60")
+
 def write_guide(info):
     did, name, band = info["id"], info["name"], info["band"]
     quests, core = info["quests"], info["core"]
@@ -1433,7 +1436,7 @@ def write_guide(info):
         lines.append(">>|cRXP_WARN_Cannot be done from this guide:|r " + "; ".join("%s (%s)" % (qname(q), lua_safe(why)) for q, why in info["blocked"][:6]) +
                      (" and %d more" % (len(info["blocked"]) - 6) if len(info["blocked"]) > 6 else ""))
     inq = set(quests)
-    cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith("class quest") or r.startswith("needs a profession") or r.startswith("needs reputation") or r.startswith("Dungeon Set 2"))]
+    cls = [(q, r) for q, r in info["rejected"] if q not in inq and r.startswith(SHOWN_REJECTS)]
     if cls:
         lines.append(">>|cRXP_WARN_Not in this guide:|r " + "; ".join("%s (%s)" % (qname(q), r.replace("class quest (", "").rstrip(")") if r.startswith("class quest") else r) for q, r in cls[:8]) +
                      (" and %d more" % (len(cls) - 8) if len(cls) > 8 else ""))

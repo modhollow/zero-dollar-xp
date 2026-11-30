@@ -226,6 +226,8 @@ class Model:
         if r: return r
         D, q = self.D, self.D.Q[qid]
         if (q.get("24") or 0) & 1: return "repeatable"
+        # a quest that needs the level cap pays no experience: not a leveling quest ("In Demand" collections)
+        if (q.get("4") or 1) >= 60: return "needs level 60, pays no XP at the level cap"
         fl = q.get("23") or 0
         if fl & 4096 or fl & 32768: return "daily/weekly"
         if 8900 <= qid <= 9032 or qid in (97447, 97448, 97449): return "Dungeon Set 2 chain (needs your class's dungeon set)"
