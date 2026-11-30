@@ -6052,7 +6052,7 @@ if __name__ == "__main__":
             kills = max(1, math.ceil(p_ / per))
             Lt, ft = level_of(min(x_me + p_, XP_60))
             out.append(dict(kind="G", catch=True, q=None, p=S[i]["p"], g=None, o=None, level=Lp, gate=[], inbound=False, xp=0,
-                            kills=kills, kxp=int(p_), need=Lt, need_frac=int(ft * 100) if Lt < 60 else 0, mob=S[i]["o"]["mobs"][0],
+                            kills=kills, kxp=0, cxp=int(p_), need=Lt, need_frac=int(ft * 100) if Lt < 60 else 0, mob=S[i]["o"]["mobs"][0],
                             moblvl=round(ml), mob_lo=mr[0], mob_hi=mr[1], part=S[i].get("part"), why="", why_req=0, why_lvl=0,
                             why_mob=0, secs=kills * (KILL_SEC + GRIND_WALK), after=i, seg=si, to60=to60, piece=(c_ + 1, len(cut)), for_title=title))
         for s_ in sorted(out, key=lambda s_: (s_["seg"], -s_["after"])):
@@ -6061,7 +6061,9 @@ if __name__ == "__main__":
             S_.insert(s_["after"] + 1, s_)
         return out
     CATCH_MIN = 30            # minutes a grind stop aims at; the grind before a guide is cut into stops when it is longer than 2/3 of this
-    def _stops_of(out, si): return [(round(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60), s_["kxp"]) for s_ in out if s_["seg"] == si]
+    # (a stop's XP is the gap's, already in the chain's numbers: it is kept as cxp, never as the guide's own kxp, so the
+    # guide's XP replay, the quest list's running totals and the plan export are unchanged)
+    def _stops_of(out, si): return [(round(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60), s_["cxp"]) for s_ in out if s_["seg"] == si]
     last_ = order[-1] if order else None
     to60_ = (XP_60 - PI[last_]["x_out"]) if last_ and grind_secs(PI[last_]["x_out"], XP_60) > CATCH_MIN * 2 / 3 * 60 else 0
     for pos_, (n, k) in enumerate(order):
@@ -6127,7 +6129,7 @@ if __name__ == "__main__":
                            hours=round(P["secs"] / 3600, 2), travel_hours=round(P["travel_secs"] / 3600, 2),
                            hearths=P["hearths"], hearth_saved_min=round(P["hearth_saved"] / 60),
                            dropped=z["dropped"] if k == 0 else [],
-                           grinds=[(s["need"], s["kxp"], s["kills"], s["why"]) for s in P["steps"] if s["kind"] == "G"],
+                           grinds=[(s["need"], s["kxp"], s["kills"], s["why"]) for s in P["steps"] if s["kind"] == "G" and not s.get("catch")],
                            brk=[(brk["level"], brk["need"], brk["short"], brk["why"])] if brk else [],
                            stats=dict(stats) if k == 0 else {},
                            continent=r["continent"], kind=r["kind"], chain_pos=r["pos"], next=NEXT_GUIDE.get(P["title"]),
