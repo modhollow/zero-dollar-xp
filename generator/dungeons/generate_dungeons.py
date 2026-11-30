@@ -1480,7 +1480,7 @@ def write_guide(info):
         lines.append(">>|cRXP_WARN_Cannot be done from this guide:|r " + "; ".join("%s (%s)" % (qname(q), lua_safe(why)) for q, why in info["blocked"][:6]) +
                      (" and %d more" % (len(info["blocked"]) - 6) if len(info["blocked"]) > 6 else ""))
     inq = set(quests)
-    cls = [(q, r) for q, r in info["rejected"] if q not in inq and r.startswith(SHOWN_REJECTS)]
+    cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith(SHOWN_REJECTS) or q in CFG.DROP)]
     if cls:
         lines.append(">>|cRXP_WARN_Not in this guide:|r " + "; ".join("%s (%s)" % (qname(q), r.replace("class quest (", "").rstrip(")") if r.startswith("class quest") else r) for q, r in cls[:8]) +
                      (" and %d more" % (len(cls) - 8) if len(cls) > 8 else ""))

@@ -32,6 +32,13 @@ VERDICTS = {
                           "go on without this step. Your standing is the Timbermaw Hold line in the reputation panel."},
 }
 
+# ------------------------------------------------------------------ quests left out
+# quest -> why: not worth a leveling player's time. The two Jeziba armour quests need materials from Upper Blackrock
+# Spire, a 10-player raid (Chromatic Carapace from Gyth, 10 Brilliant Chromatic Scales); the second Blackmaw Pouches
+# needs a whole second run of Blackmaw Hold and has no XP on record.
+DROP = {5166: "needs Upper Blackrock Spire raid materials", 5167: "needs Upper Blackrock Spire raid materials",
+        96246: "needs a second run for no XP on record"}
+
 # ------------------------------------------------------------------ chains the database does not link
 # quest -> quests that have to be handed in first (added to its preQuestSingle list).
 # Blackmaw Counter-Offensive starts with Report to Rageroar (Ekkal) and Timbermaw Reinforcements (Rageroar to
@@ -69,7 +76,8 @@ FOLLOW = {
     1477: {4144: "do"},                        # Bloodpetal Sprouts (3,950 XP)
     2057: {5344: "opt",                        # The Last Barov (8,300 XP, Horde territory)
            5538: "do", 5801: "do", 5803: "do", 5505: "do"},   # the Skeleton Key chain (20,000 XP)
-    2017: {5264: "do"},                        # Lord Maxwell Tyrosus (6,600 XP)
+    2017: {5264: "do"},
+    1583: {5161: "do", 5162: "do", 5164: "do"},   # Haleh and Jeziba deliveries after The Matron Protectorate (7,920 XP)                        # Lord Maxwell Tyrosus (6,600 XP)
 }
 
 # dungeon -> quests whose hand-in has to come before the first run (the dungeon's door needs it).

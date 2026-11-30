@@ -1,7 +1,7 @@
 """Which quests belong to which dungeon, and what has to be done before each can be accepted."""
 import re, collections
 from dq_data import clean, pos
-from dq_config import PREREQ_ADD, TALK, OBJ_IN_DUNGEON
+from dq_config import PREREQ_ADD, TALK, OBJ_IN_DUNGEON, DROP
 
 # Dungeons a guide is written for (5-player dungeons, level 13-60). Raids and battlegrounds are left out.
 # id -> (guide name, level band from Blizzard's dungeon list / Classic, extra area ids that belong to it)
@@ -226,6 +226,7 @@ class Model:
         r = self.hard_reject(qid, allow_class)
         if r: return r
         D, q = self.D, self.D.Q[qid]
+        if qid in DROP: return DROP[qid]
         if (q.get("24") or 0) & 1: return "repeatable"
         # a quest that needs the level cap pays no experience: not a leveling quest ("In Demand" collections)
         if (q.get("4") or 1) >= 60: return "needs level 60, pays no XP at the level cap"
