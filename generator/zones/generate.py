@@ -720,6 +720,11 @@ def unknown_work(qid, q, text, starts, ends, zone, escort):
     otherwise without a place. Such a quest is never treated as done, and never blocks the guide."""
     same_npc = bool(starts and ends and any(a.kind == b.kind and a.id == b.id for a in starts for b in ends))
     if qid < NEW_QUEST_ID and not ((q.get("24") or 0) & 2): return None     # the Classic data is complete: no objectives means none
+    # "Bring the Rough Quartz to Teo Hammerstorm": the quest hands you the item it asks you to deliver (field 11), so
+    # there is nothing to do before the hand-in (Call of Earth, A Friend of the Family)
+    given_ = clean((ITEM.get(q.get("11")) or {}).get("1")) if q.get("11") else ""
+    if given_ and not q.get("10") and re.match(r"\s*(?:bring|take|deliver|carry|return)\s+(?:the\s+|this\s+|your\s+)?" + re.escape(given_) + r"\s+(?:back\s+)?to\b", text, re.I):
+        return None
     if not escort and not ends and _elsewhere_end(q, zone): return None     # a delivery to the zone its text names
     if not escort:
         # handed in to someone else: reaching that NPC or object is the quest, unless the text asks for countable work;
