@@ -5086,6 +5086,31 @@ def task_first(zname):
     EXCLUSIVE_TAKEN.clear()
     return cached_unit("first", (zname, AREAS[zname]), lambda: summary(*build_zone(AREAS[zname], zname), accepts=True))
 def totals(z): return (sum(P["secs"] for P in z["parts"]), sum(P["xp"] + P["kill_xp"] + P["grind_xp"] for P in z["parts"]))
+def passed_givers(z, near=60, far=150):
+    """Pickups the route passes by before it makes them: a step within `near` yards of the giver (the quest's lead-ins
+    handed in, its level reached), then one more than `far` yards away, then the pickup. The guide reads as a mistake there
+    (the escort giver stood beside, left, come back to): a route search with more of them than the plain build is not taken."""
+    out = set()
+    for P in z["parts"]:
+        S = [st for st in P["steps"] if st.get("p") and st["kind"] not in "BS"]
+        for k, st in enumerate(S):
+            if st["kind"] != "A" or st.get("g") is None or not st["g"].pts: continue
+            v = z["quests"][st["q"]]
+            pre = set(v["q"].get("13") or []) | {abs(g_) for g_ in (v["q"].get("12") or [])}
+            ready = max([j for j in range(k) if S[j]["kind"] == "T" and S[j]["q"] in pre] or [0])      # (from the lead-in's hand-in on)
+            def gap(pt): return min(yards0(pt, g_) if pt[2] == g_[2] else 1e9 for g_ in st["g"].pts)
+            for j in range(ready, k):
+                if S[j]["level"] >= v["req"] and gap(S[j]["p"]) <= near and any(gap(S[m]["p"]) > far for m in range(j + 1, k)):
+                    out.add(st["q"]); break
+    return out
+def drop_loses_carried(za, zb, ex):
+    """The rebuild zb (quests ex left out) no longer picks up a quest that za picks up for a later guide to hand in (a
+    follow-up that needs a quest left out): that XP is not in the drop's charge, so such a drop is not made."""
+    if not za or not zb: return False
+    acc_a = {st["q"] for P in za["parts"] for st in P["steps"] if st["kind"] == "A"}
+    tur_a = {st["q"] for P in za["parts"] for st in P["steps"] if st["kind"] == "T"}
+    acc_b = {st["q"] for P in zb["parts"] for st in P["steps"] if st["kind"] == "A"}
+    return bool(acc_a - tur_a - acc_b - set(ex))
 def run_change(za, zb, w=1.0):
     """Seconds the whole run gains (negative) or loses with build zb of a zone instead of za: the guide's time, plus the XP
     zb gives up (or adds), ground at the level the part ends in which it is lost, times w (the grind weight). Builds with
@@ -5112,7 +5137,7 @@ def plan_zone(zname, e1=0, e2=0):
         cand = frozenset(excl | set(z["low"]))
         z2, stats2 = build_zone(zone, zname, cand, entry=e1, entry2=e2)
         d = run_change(z, z2, DROP_GRIND_WEIGHT)
-        if d is None: break
+        if d is None or drop_loses_carried(z, z2, cand): break
         if d < 0:
             dropped += [(i, z["quests"][i]["name"]) for i in sorted(z["low"])]
             z, stats, excl = z2, stats2, cand
@@ -5597,12 +5622,12 @@ if __name__ == "__main__":
             if not u.isdisjoint(base["ex"]): continue
             t = one(n, base["ex"] | u, 0)
             d = run_change(base["z"], t["z"], w)
-            if d is not None and d <= -DROP_MIN_SEC: gain.append((d, ratio, sorted(u), t))
+            if d is not None and d <= -DROP_MIN_SEC and not drop_loses_carried(base["z"], t["z"], t["ex"]): gain.append((d, ratio, sorted(u), t))
         cur, out = base, []
         for d, ratio, u, t in sorted(gain, key=lambda x: (round(x[0], 1), x[2])):
             if cur is not base:
                 t = one(n, cur["ex"] | set(u), 0); d = run_change(cur["z"], t["z"], w)
-            if d is None or d > -DROP_MIN_SEC: continue
+            if d is None or d > -DROP_MIN_SEC or drop_loses_carried(cur["z"], t["z"], t["ex"]): continue
             nm_ = [cur["z"]["quests"][i]["name"] for i in u if i in cur["z"]["quests"]]
             out += [(i, cur["z"]["quests"][i]["name"]) for i in u if i in cur["z"]["quests"]]
             say(f"  drop round, {n}: {', '.join(nm_)} left out (estimate {ratio:.2f} of grinding): the run gains {-d / 60:.1f} min")
@@ -5626,8 +5651,8 @@ if __name__ == "__main__":
         for t in sorted(ok, key=lambda t: (round(cost(t), 1), t["ex"] != base["ex"], t["seed"])):
             if t is base: break
             try:
-                if probs0 is None: probs0 = set(problems_of(base["z"]))
-                if set(problems_of(t["z"])) <= probs0: keep = t; break
+                if probs0 is None: probs0 = (set(problems_of(base["z"])), passed_givers(base["z"]))
+                if set(problems_of(t["z"])) <= probs0[0] and len(passed_givers(t["z"])) <= len(probs0[1]): keep = t; break
             except Exception as e:
                 say(f"  final build, {n}: the trial write failed ({type(e).__name__}: {e}); the plain build stays"); break
             refused += 1
@@ -5684,6 +5709,14 @@ if __name__ == "__main__":
             f"({sum(r[4] for r in FINAL_LOG)} faster builds refused for a new problem)")
     UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(FINAL_PRE[0]); BUY_FROM.clear(); BUY_FROM.update(FINAL_PRE[1])
     def full(n):
+        ex0 = frozenset(summ(n, *REQ[n])["excluded"])
+        if n not in CHOICE or ex0 != EX0[n]:
+            # planned again (pickups no later guide hands in were taken out), or a carried quest no longer counts: the
+            # choice is made again, from the same tables as the first choice
+            state_ = (set(UNIQUE_NAMES), dict(BUY_FROM))
+            EX0[n] = ex0; BASE[n] = one(n, ex0, 0, units=True); DROPS[n] = drop_round(n, BASE[n])
+            CHOICE[n] = pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else []))
+            UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(state_[0]); BUY_FROM.clear(); BUY_FROM.update(state_[1])
         c = CHOICE[n]
         t = one(n, c["ex"], c["seed"], state=(set(UNIQUE_NAMES), dict(BUY_FROM)))
         z, stats = t["z"], t["stats"]
