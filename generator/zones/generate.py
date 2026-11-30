@@ -5967,15 +5967,26 @@ if __name__ == "__main__":
             m_ = re.match(r"\s*\.(?:accept|turnin|complete) -?(\d+)", line) or re.match(r"\s*\.collect \d+,\d+,(\d+)", line)
             return int(m_.group(1)) if m_ else None
         def quests_in(s): return {q_ for q_ in map(quest_of, s.split("\n")) if q_ is not None}
-        # where the zone guides do each quest: chain position (a starting zone counts as before the chain)
-        zpos, side_q = collections.defaultdict(list), set()
+        def pre_of(q_):
+            qq_ = Q.get(q_) or {}
+            return qq_.get("13") or [], [abs(g_) for g_ in (qq_.get("12") or [])], qq_.get("25")
+        def needs(q_, of, seen):
+            """q_ cannot be had while the quests of `of` it needs are missing: all of its single pre-quests that a guide here
+            has (`seen`; the others are for other characters), any of its group, its parent."""
+            single_, group_, parent_ = pre_of(q_)
+            single_ = [x_ for x_ in single_ if x_ in seen]
+            return (bool(single_) and all(x_ in of for x_ in single_)) or any(x_ in of for x_ in group_) or parent_ in of
+        # where the zone guides do each quest, and where they pick it up: chain position (a starting zone counts as before
+        # the chain)
+        zpos, zacc, side_q = collections.defaultdict(list), collections.defaultdict(list), set()
         for (n_, k_), t_ in zip(emit_order, texts):
             r_ = PI[(n_, k_)]
             if r_["kind"] == "side": side_q |= quests_in(t_); continue
             p_ = -1 if r_["kind"] == "start" else order.index((n_, k_))
             for q_ in quests_in(t_): zpos[q_].append(p_)
-        out, done = list(texts), []
-        for c in sorted(conf, key=lambda c_: (c_["level"], c_["dungeon"])):
+            for x_ in re.findall(r"^\s*\.accept (\d+)", t_, re.M): zacc[int(x_)].append(p_)
+        plan_ = []
+        for c in conf:
             if c["dungeon"] not in dg or c["tag"] not in tags:
                 say(f"(dungeon part {c['dungeon']}: " + ("no such dungeon guide" if c["dungeon"] not in dg else f"the addon knows no dungeon {c['tag']}") + "; left out)")
                 continue
@@ -5986,19 +5997,27 @@ if __name__ == "__main__":
             cands = [t_ for t_ in order if order.index(t_) >= need and PI[t_]["x_out"] >= XP_AT[c["level"]]]
             host = next((t_ for t_ in cands if t_[0] in c.get("near", ()) and level_of(PI[t_]["x_out"])[0] <= hi_), None) or \
                    (cands[0] if cands else order[-1])
-            hp = order.index(host)
-            zone_owned = {q_ for q_ in own if any(p_ <= hp for p_ in zpos.get(q_, ()))} | (own & side_q)
+            plan_.append((order.index(host), c["level"], c["dungeon"], c, host, lo_, hi_, blocks, own))
+        out, done, kept_before = list(texts), [], set()
+        for hp, _, _, c, host, lo_, hi_, blocks, own in sorted(plan_, key=lambda x_: x_[:3]):
+            # a quest that a zone guide picks up stays with the zone guides (one that a zone guide only hands in is the part's:
+            # its pickup is in the dungeon)
+            zone_owned = {q_ for q_ in own if any(p_ <= hp for p_ in zacc.get(q_, ()))} | (own & side_q)
+            seen_ = own | set(zpos) | side_q
             # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide
             gone_ = own & side_q
             while True:
-                more_ = set()
-                for q_ in own - zone_owned:
-                    qq_ = Q.get(q_) or {}
-                    single_, group_ = qq_.get("13") or [], [abs(g_) for g_ in (qq_.get("12") or [])]
-                    if (single_ and all(x_ in gone_ for x_ in single_)) or any(x_ in gone_ for x_ in group_) or qq_.get("25") in gone_:
-                        more_.add(q_)
+                more_ = {q_ for q_ in own - zone_owned if needs(q_, gone_, seen_)}
                 if not more_: break
                 zone_owned |= more_; gone_ |= more_
+            # quests of the part that need a zone guide's quest (or one of these): their steps carry the zone guides' own
+            # gates, so they wait for that quest as a step of a later guide does
+            gated = set()
+            while True:
+                more_ = {q_ for q_ in own - zone_owned - gated if needs(q_, zone_owned | gated, seen_)}
+                if not more_: break
+                gated |= more_
+            shared = (own - zone_owned) & kept_before          # an earlier part has them too (when that one is ticked)
             tag, sfx = c["tag"], "_" + c["tag"].lower()
             steps_, relabel, carry = [], {}, None
             for b_ in blocks[1:]:                       # the first block is the dungeon guide's opening step
@@ -6018,9 +6037,40 @@ if __name__ == "__main__":
                     if lab_: relabel[carry] = lab_
                     else: lines.insert(1, f"    #label {carry}")
                     carry = None
-                lines.insert(1, f"    #dungeon {tag}")
-                steps_.append(lines)
+                left = qs - gone
+                # a step that mixes quests an earlier part also has, quests that wait for a zone guide's quest, and the
+                # others is split into one step per kind at the same place, so that each can carry its own gate
+                groups_ = [g_ for g_ in (left & shared, (left & gated) - shared, left - shared - gated) if g_]
+                subs = [lines]
+                if len(groups_) > 1:
+                    nm_ = {q_: clean((Q.get(q_) or {}).get("1")) for q_ in left}
+                    def of_quest(l_):
+                        q_ = quest_of(l_)
+                        if q_ is not None: return q_
+                        return next((x_ for x_, n2_ in nm_.items() if n2_ and l_.startswith("    >>") and
+                                     (f"_{n2_}:|r" in l_ or f"_{n2_} (quest text):|r" in l_)), None)
+                    def last_only(l_): return re.match(r"\s*(#label|#completewith|\.xp)\b", l_)
+                    subs = [[lines[0]] + [l_ for l_ in lines[1:] if of_quest(l_) in g_ or
+                                          (of_quest(l_) is None and (i2_ == len(groups_) - 1 or not last_only(l_)))]
+                            for i2_, g_ in enumerate(groups_)]
+                for sub in subs:
+                    sq = quests_in("\n".join(sub))
+                    gates = []
+                    if sq and sq <= shared:             # closes by itself once the earlier part has handed them in
+                        gates.append("    .isQuestAvailable " + ",".join(map(str, sorted(sq))))
+                    if sq and sq <= gated:
+                        acc_ = {q_ for q_ in sq if any(quest_of(l_) == q_ and re.match(r"\s*\.accept ", l_) for l_ in sub)}
+                        work = {q_ for q_ in sq if any(quest_of(l_) == q_ and not re.match(r"\s*\.accept ", l_) for l_ in sub)} - acc_
+                        if work and acc_:               # hands one in and picks the next up: held or already handed in
+                            gates.append("    .questcount 1," + ",".join(map(str, sorted(work))))
+                        elif work: gates.append("    .isOnQuest " + ",".join(map(str, sorted(work))))
+                        else:
+                            pre_ = sorted({x_ for q_ in sq for x_ in pre_of(q_)[0] + pre_of(q_)[1] if x_ in zone_owned | gated})
+                            if pre_: gates.append("    .isQuestTurnedIn " + ",".join(map(str, pre_)))
+                    sub[1:1] = [f"    #dungeon {tag}"] + gates
+                    steps_.append(sub)
             if not steps_: continue
+            kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
             text_ = re.sub(r"\b(dq\d+_(?:run|s)\d+)\b", lambda m_: m_.group(1) + sfx, text_)     # labels unique in the zone file
@@ -6032,16 +6082,17 @@ if __name__ == "__main__":
                      f"because {c['dungeon']} is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave "
                      f"them out. Alone, skip it.",
                      f"    >>{len(turned)} quests, about {xp_:,} quest XP. Quests that a zone guide does, and quests that need those, are left "
-                     f"out here (the {c['dungeon']} guide in group {DUNGEON_GROUP} has them all)."] + keep_ + ["    +Tick this to start"]
+                     f"out here (the {c['dungeon']} guide in group {DUNGEON_GROUP} has them all); a step whose quests an earlier part also "
+                     f"has closes by itself once they are handed in."] + keep_ + ["    +Tick this to start"]
             part = "\n".join(intro) + "\n" + text_
             i_ = emit_order.index(host)
             t_ = out[i_]
             at = t_.rindex("\nstep")
             out[i_] = t_[:at] + "\n" + part + t_[at:]
             done.append(dict(dungeon=c["dungeon"], tag=tag, host=PI[host]["title"], steps=len(steps_) + 1, quests=len(turned), xp=xp_,
-                             left_to_zone_guides=sorted(zone_owned)))
+                             left_to_zone_guides=sorted(zone_owned), waits_for_zone_guides=sorted(gated), also_in_earlier_part=sorted(shared)))
             say(f"dungeon part {c['dungeon']} ({tag}) in {PI[host]['title']}: {len(steps_) + 1} steps, {len(turned)} quests, {xp_:,} XP; "
-                f"left to the zone guides: {sorted(zone_owned)}")
+                f"left to the zone guides: {sorted(zone_owned)}; waiting for them: {sorted(gated)}; also in an earlier part: {sorted(shared)}")
         return out, done
 
     # Where a closing step lets the character in below the next guide's planned level (the grind to it
