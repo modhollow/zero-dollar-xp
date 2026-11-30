@@ -2978,7 +2978,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     pb = seg[j]["p"] if j < len(seg) else None
                     return (yards(pa, fm[1]) if pa else 0) + (yards(fm[1], pb) if pb else 0) - (yards(pa, pb) if pa and pb else 0)
                 first_visit = next((j for j, t in enumerate(seg) if yards(t["p"], fm[1]) < 300), None)
-                if first_visit is None and fi_ > 0: continue          # a second flight master the route never passes
+                # a second flight master the route never passes is left out, unless it stands on another map of a grouped
+                # guide that the route visits (Nighthaven in Moonglade, for the Mount Hyjal guide)
+                other_map_ = fm[1][2] != fms[0][1][2] and any(not t.get("cond") and t["p"][2] == fm[1][2] for t in seg)
+                if first_visit is None and fi_ > 0 and not other_map_: continue
                 j = first_visit if first_visit is not None else min(range(0, len(seg) + 1), key=added2)
                 inserts.append((a + j, 0, blank("F", fm[1], npc=fm[0], hub=fm[2])))
         # back to front, so that the positions stay right; at one position a bind or flight path comes before a hearth
