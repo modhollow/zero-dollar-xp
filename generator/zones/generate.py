@@ -2807,7 +2807,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0):
                         k2 = k
                         while k2 > jb + 1 and seg[k2 - 1].get("cond") and seg[k2 - 1]["kind"] not in "GBHFS" and \
                                 seg[k2 - 1]["p"][2] == inn[1][2] and yards0(seg[k2 - 1]["p"], inn[1]) < 300: k2 -= 1
-                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or inn[0], last=k == len(seg))))
+                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg))))   # no town name: the inn, as on the .home step
             for fi_, fm in enumerate(fms if (hub and pn == 0) else []):
                 if not fm[2]: continue
                 def added2(j):
@@ -3406,8 +3406,11 @@ def step_notes(v, t, kind, noted):
         # checked NPCs: an NPC who talks only under a condition has it printed on every step of the quest
         # (the talk step at the NPC itself prints it with the NPC's name line)
         here_ = t.get("g").id if kind in "AT" and t.get("g") is not None and t["g"].kind == "npc" else None
-        # a hand-in at another NPC is past the pickup: only the condition of the NPC it is handed in to applies
-        for n_ in dict.fromkeys(g_.id for g_ in (v["ends"] if kind == "T" else v["starts"] + v["ends"]) if g_.kind == "npc" and g_.id in NPC_COND and g_.id in NPC_NOTES):
+        # a hand-in at another NPC is past the pickup: only the condition of the NPC it is handed in to applies;
+        # an objective step only carries it when the objective is that NPC (killing Bloodtooth Guards needs no word on Krolg)
+        own_ = {s_[0] for o_ in ((t.get("o") or {}).get("subs") or [t.get("o") or {}]) for s_ in (o_.get("src") or [])} if kind == "O" else None
+        for n_ in dict.fromkeys(g_.id for g_ in (v["ends"] if kind == "T" else v["starts"] + v["ends"]) if g_.kind == "npc" and g_.id in NPC_COND and g_.id in NPC_NOTES
+                                and (own_ is None or g_.id in own_)):
             if n_ != here_: out.append(f"    >>|cRXP_WARN_{NPC_NOTES[n_]}|r")
     if kind == "A":
         g_ = t.get("g")
@@ -4041,14 +4044,17 @@ def emit_part(z, P, k, suggestions):
             merged_side.setdefault((gj, names), []).append(t)
         for (gj, names), ts in merged_side.items():
             what = "Kill " + join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
+            def _theirs(x_): return bool(set(x_.get("mobs") or ()) & set(names))       # an objective these mobs serve (a kill or a drop)
+            # only what these mobs drop: an object pickup, a vendor item or a critter the data marks friendly has no mobs
             items = list(dict.fromkeys(item_tag(x_) for t in ts for x_ in (t["o"].get("subs") or [t["o"]]) if x_["kind"] == "item" and x_.get("item")
-                                       and (not x_.get("mobs") or set(x_["mobs"]) & set(names))))      # only what these mobs drop
+                                       and _theirs(x_)))
             if items: what += " for " + join_and(items)
             L += ["step", "    #completewith " + labels[gj],
                   f"    >>|cRXP_WARN_On the way:|r {what} as you pass. Its own step comes later, so do not stop to finish it here."]
             for t in ts:      # each objective line with its own label (a mixed step's parts differ)
                 sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
-                L += [f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}" for ix in (t["o"].get("idxs") or [t["o"]["idx"]])]
+                ixs_ = [x_["idx"] for x_ in t["o"]["subs"] if _theirs(x_)] if t["o"].get("subs") else []     # a mixed step: only these mobs' parts
+                L += [f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}" for ix in (ixs_ or t["o"].get("idxs") or [t["o"]["idx"]])]
             L += [f"    .mob {n}" for n in names if OKNAME(n)]
         if s["kind"] in "AT":   # the guide says so before a pickup needs a level
             gl_ = max(guard_lv, guard_by.get(WHO(s), 0))
@@ -4121,7 +4127,7 @@ def emit_part(z, P, k, suggestions):
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}:|r {ARRIVE[z['name'] + ' part ' + str(k)]}")
         elif k == 1 and gi == _first_any and ARRIVE.get(z["name"]):
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}:|r {ARRIVE[z['name']]}")
-        elif k == 1 and gi == _first_any and ARRIVE:
+        elif k == 1 and gi == _first_any and ARRIVE and P["arrive"] > 1:
             L.append(f"    >>|cRXP_WARN_Getting to {z['name']}: the guide has no travel note for this zone. The first stop is the point marked on this step.|r")
         blind = s["kind"] == "O" and s["o"]["kind"] == "blind"
         pins = pins_for(grp, prev_p) if s["kind"] == "O" and not blind else None
@@ -4334,9 +4340,11 @@ def emit_part(z, P, k, suggestions):
             tail = f" (about {est} kills, +{sum(t['kxp'] for t in grp):,} XP)" if est else ""
             L += ["    >>" + ln for ln in objective_lines(grp)]
             for i_ in dict.fromkeys(t["q"] for t in grp): L += step_notes(quests[i_], grp[0], "O", noted)
+            said_one_ = set()              # one line per mob, also when two quests on the step want it
             for t in grp:                  # a drop from one named mob with one spawn: say what to do when he is not there
                 src_ = t["o"].get("src") or []
-                if len(src_) == 1 and spawn_count(NPC[src_[0][0]]) <= 1 and not t["o"].get("talk"):
+                if len(src_) == 1 and spawn_count(NPC[src_[0][0]]) <= 1 and not t["o"].get("talk") and src_[0][0] not in said_one_:
+                    said_one_.add(src_[0][0])
                     if (t["o"].get("count") or 1) <= 1:
                         L.append(f"    >>|cRXP_WARN_{clean(NPC[src_[0][0]].get('1'))} has a single spawn point. If it is not there, it was killed a moment ago: "
                                  "wait, or skip this step by hand and come back.|r")
@@ -4351,6 +4359,8 @@ def emit_part(z, P, k, suggestions):
                 if quests[i_]["q"].get("11") in [e_[0] for e_ in (pos(quests[i_]["q"].get("10"), 2) or [])]: given_ = ""   # unless it is what you bring back
                 if quests[i_]["q"].get("11") in (pos(quests[i_]["q"].get("2"), 2) or []): given_ = ""   # or the item that started the quest (Flute of Xavaric: you carry it back)
                 if given_ and re.search(r"\b(?:bring|return|take|deliver|give)\b[^.]{0,80}\b" + re.escape(given_), txt_, re.I): given_ = ""   # one you hand in (Hildelve's Journal)
+                # or the item an NPC of the quest needs before he talks (Dartol's Rod for Krolg): his own steps carry it
+                if quests[i_]["q"].get("11") in {NPC_USE.get(g_.id) for g_ in quests[i_]["starts"] + quests[i_]["ends"] if g_.kind == "npc"}: given_ = ""
                 # the item the quest handed over gets its button even where the text is already on the step
                 btn_ = (f"    .use {quests[i_]['q'].get('11')} >>|cRXP_WARN_Use|r {{icon:{quests[i_]['q'].get('11')}}}[|cRXP_LOOT_{given_}|r] |cRXP_WARN_where the quest text says|r"
                         if given_ and i_ not in staged_done and not any(t["o"]["kind"] == "blind" or t["o"].get("noobj") for t in grp if t["q"] == i_) else None)
@@ -5765,14 +5775,16 @@ if __name__ == "__main__":
         if r["kind"] != "chain":            # a starting zone or side guide: name the first chain guide that needs no crossing
             Lv = level_of(r["x_out"])[0]
             near = next((PI[t] for t in order if PI[t]["continent"] == here and PI[t]["arrive"] >= Lv and t[0] != n and t != nxt), None)
-            if near and r2["continent"] != here:
-                g2 = max(0, XP_AT[near["arrive"]] - r["x_out"])
+            g2 = max(0, XP_AT[near["arrive"]] - r["x_out"]) if near else 0
+            # (not when the grind there would take longer than half a day's play: then it is no real choice)
+            if near and r2["continent"] != here and grind_secs(r["x_out"], r["x_out"] + g2) <= 4 * 3600:
                 L.append(f"    >>To stay on this continent: the first guide of the chain here is {near['title']}, planned for level {near['arrive']}" +
                          (f" (about {g2:,} XP short: {hours_text(grind_secs(r['x_out'], r['x_out'] + g2))} of grinding at {KILL_SEC + GRIND_WALK} s a kill)." if g2 else "."))
                 if GUIDE_RACE.get(n) == "NightElf":
                     L.append(f"    >>Night Elves: the addon's own guides go on to Darkshore at this level. This chain's {near['title']} is planned "
                              f"for level {near['arrive']} and is not built for an earlier start, so this guide sends you to {r2['zone']}, which fits your level.")
-        if ARRIVE.get(r2["zone"]): L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {ARRIVE[r2['zone']]}")
+        arr_ = (ARRIVE.get(f"{r2['zone']} part {r2['part'] + 1}") if r2["part"] else None) or ARRIVE.get(r2["zone"])
+        if arr_: L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {arr_}")
         if ask: L.append(f"    .xp {ask} >>Reach level {ask}")
         if r2["map_in"] and r2["map_in"] != r["map_out"]: L.append(f"    .zone {r2['map_in']} >>Travel to {r2['zone']}")
         elif not ask: L.append(f"    .xp {min(r2['arrive'], level_of(r['x_out'])[0])} >>Go on with the next guide")
@@ -5850,9 +5862,12 @@ if __name__ == "__main__":
                 # facts and the level the quests need
                 r_ = PI[(n, k)]; nd_ = min(r_.get("need", r_["arrive"]), r_["arrive"])
                 if len(blocks) > 1:
-                    blocks[1:1] = ["\n" + hl + "\n    >>|cRXP_WARN_The steps of this part continue quests of the earlier part of "
-                                   f"{n}: each shows only if you have that quest or its lead-in.|r\n"
-                                   f"    .xp {nd_} >>Its quests need level {nd_}"]
+                    # a later part says why its steps wait; a first part whose every step is optional gets its travel
+                    # note here, since no step carries it (Shen'dralas)
+                    lead_ = (f"\n    >>|cRXP_WARN_The steps of this part continue quests of the earlier part of {n}: each shows only if you have "
+                             "that quest or its lead-in.|r" if k > 0 else
+                             f"\n    >>|cRXP_WARN_Getting to {n}:|r {ARRIVE[n]}" if ARRIVE.get(n) and f"Getting to {n}:" not in text else "")
+                    blocks[1:1] = ["\n" + hl + lead_ + f"\n    .xp {nd_} >>Its quests need level {nd_}"]
         text = "\nstep".join(blocks)
         if PLAN_IN is None and _only: return text                 # a single-zone test build has no chain
         end = text.rindex("]]))")
