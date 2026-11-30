@@ -668,7 +668,10 @@ def route_cost(seq, start, end, who=""):
 
 def optimize(seq, start, end, before):
     """Shorten the walk through one open-world block: move steps (singly or in runs of up to four) and reverse
-    stretches, keeping every step after the steps it depends on."""
+    stretches, keeping every step after the steps it depends on. Then each race or class step is moved to where it
+    costs that character least: the shared walk ignores them, so without this pass a step for one class could stand
+    anywhere (a Mage sent back to Kalimdor for a pickup at the NPC of an earlier hand-in). Moving them does not
+    change the walk of anyone else."""
     n = len(seq)
     if n < 3: return seq
     def valid(order):
@@ -700,6 +703,24 @@ def optimize(seq, start, end, before):
                 c = route_cost(cand, start, end)
                 if c < best - 1.0 and valid(cand):
                     seq, best, improved = cand, c, True
+    for _round in range(6):
+        moved = False
+        for blen in (1, 2, 3, 4):                 # a hand-in and the pickup it unlocks move together
+            i = 0
+            while i + blen <= len(seq):
+                block = seq[i:i + blen]
+                w = act_who(block[0])
+                if not w or any(act_who(b) != w for b in block): i += 1; continue
+                rest = seq[:i] + seq[i + blen:]
+                best_j, best_c = None, route_cost(seq, start, end, w) - 1.0
+                for j in range(len(rest) + 1):
+                    if j == i: continue
+                    cand = rest[:j] + block + rest[j:]
+                    c = route_cost(cand, start, end, w)
+                    if c < best_c and valid(cand): best_j, best_c = j, c
+                if best_j is not None: seq, moved = rest[:best_j] + block + rest[best_j:], True
+                i += 1
+        if not moved: break
     return seq
 
 def tidy(seq, before):
