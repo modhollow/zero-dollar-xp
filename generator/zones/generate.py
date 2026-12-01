@@ -7382,9 +7382,45 @@ if __name__ == "__main__":
           one, the largest gain first, while the run gets shorter. The solo plan is unchanged: parts are not counted in it;
         - the first chain guide's first step names the recommended parts for a group."""
         def short(d_):
+            """what a part is worth at its stop: its XP and time, and what it does to the run to 60 by the plan's numbers (it
+            replaces only the grinding still left in the run: late in the chain that is little, whatever it pays an hour)"""
+            h_ = alone[d_["dungeon"]]
+            verdict_ = (f"by the plan's numbers level 60 comes about {hours_text(h_ * 3600)} sooner with it" if h_ >= 0.05 else
+                        ("more XP an hour than grinding here, but by the plan's numbers not sooner to level 60 (less grinding is "
+                         "left after this point than its run takes): worth it if you have a group anyway") if d_["pays"] else
+                        "less XP an hour than grinding here: worth it if you have a group anyway")
             return (f"{d_['dungeon']} (level {d_['band'][0]}-{d_['band'][1]}): about {d_['quest_xp_at_level']:,} quest XP and "
-                    f"{d_['kill_xp']:,} kill XP in about {hours_text(d_['_minutes'] * 60)}, "
-                    + ("more XP an hour than grinding here" if d_["pays"] else "less XP an hour than grinding here: worth it if you have a group anyway"))
+                    f"{d_['kill_xp']:,} kill XP in about {hours_text(d_['_minutes'] * 60)}, " + verdict_)
+        # the group plan
+        x0 = PI[order[0]]["x_before"]
+        at_gap = collections.defaultdict(list); at_end = collections.defaultdict(list)
+        for d_ in sorted(done, key=lambda d_: d_["_ins"]):
+            if d_["gap"] == "level 60": at_gap[None].append(d_)
+            elif d_["gap"]: at_gap[next(t_ for t_ in order if PI[t_]["title"] == d_["gap"])].append(d_)
+            else: at_end[d_["_host"]].append(d_)
+        def run_secs(sel):
+            x, secs, had = x0, 0.0, set()
+            def take(ds_):
+                nonlocal x, secs, had
+                for d_ in ds_:
+                    if d_["dungeon"] not in sel: continue
+                    q_, k_ = d_["_value"](level_of(x)[0], had)
+                    x = min(XP_60, x + q_ + k_); had |= d_["_quests"]; secs += d_["_minutes"] * 60
+            for t_ in order:
+                take(at_gap.get(t_, ()))
+                gap = max(0, XP_AT[PI[t_]["arrive"]] - x)
+                secs += grind_secs(x, x + gap)
+                x = min(XP_60, x + gap + PI[t_]["xp"])
+                take(at_end.get(t_, ()))
+            take(at_gap.get(None, ()))
+            return secs + grind_secs(x, XP_60)
+        solo = run_secs(set())
+        alone = {d_["dungeon"]: (solo - run_secs({d_["dungeon"]})) / 3600 for d_ in done}
+        chosen = set()
+        for nm_ in sorted((n_ for n_, h_ in alone.items() if h_ > 0), key=lambda n_: -alone[n_]):
+            if run_secs(chosen | {nm_}) < run_secs(chosen): chosen.add(nm_)
+        saved = (solo - run_secs(chosen)) / 3600
+        rec = [d_ for d_ in sorted(done, key=lambda d_: d_["_ins"]) if d_["dungeon"] in chosen]
         by_gap = collections.defaultdict(list)
         for d_ in done:
             if d_["gap"]: by_gap[d_["gap"]].append(d_)
@@ -7419,36 +7455,6 @@ if __name__ == "__main__":
                 j_ = next((j_ for j_, l_ in enumerate(blk_) if j_ > 1 and l_.startswith("    .")), len(blk_) - 1)
                 blk_.insert(j_, line_)
             out[i_] = t_[:cs_] + "\n".join(blk_)
-        # the group plan
-        x0 = PI[order[0]]["x_before"]
-        at_gap = collections.defaultdict(list); at_end = collections.defaultdict(list)
-        for d_ in sorted(done, key=lambda d_: d_["_ins"]):
-            if d_["gap"] == "level 60": at_gap[None].append(d_)
-            elif d_["gap"]: at_gap[next(t_ for t_ in order if PI[t_]["title"] == d_["gap"])].append(d_)
-            else: at_end[d_["_host"]].append(d_)
-        def run_secs(sel):
-            x, secs, had = x0, 0.0, set()
-            def take(ds_):
-                nonlocal x, secs, had
-                for d_ in ds_:
-                    if d_["dungeon"] not in sel: continue
-                    q_, k_ = d_["_value"](level_of(x)[0], had)
-                    x = min(XP_60, x + q_ + k_); had |= d_["_quests"]; secs += d_["_minutes"] * 60
-            for t_ in order:
-                take(at_gap.get(t_, ()))
-                gap = max(0, XP_AT[PI[t_]["arrive"]] - x)
-                secs += grind_secs(x, x + gap)
-                x = min(XP_60, x + gap + PI[t_]["xp"])
-                take(at_end.get(t_, ()))
-            take(at_gap.get(None, ()))
-            return secs + grind_secs(x, XP_60)
-        solo = run_secs(set())
-        alone = {d_["dungeon"]: (solo - run_secs({d_["dungeon"]})) / 3600 for d_ in done}
-        chosen = set()
-        for nm_ in sorted((n_ for n_, h_ in alone.items() if h_ > 0), key=lambda n_: -alone[n_]):
-            if run_secs(chosen | {nm_}) < run_secs(chosen): chosen.add(nm_)
-        saved = (solo - run_secs(chosen)) / 3600
-        rec = [d_ for d_ in sorted(done, key=lambda d_: d_["_ins"]) if d_["dungeon"] in chosen]
         group = dict(recommended=[d_["dungeon"] for d_ in rec], hours_saved=round(saved, 2),
                      check_solo_grind_hours=round(solo / 3600, 2),
                      parts=[dict(dungeon=d_["dungeon"], gap=d_["gap"], level=d_["level"], hours_saved_alone=round(alone[d_["dungeon"]], 2))
