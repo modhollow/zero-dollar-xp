@@ -2935,6 +2935,36 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
             c = min(clusters(t["o"]["pts"], every=True), key=cost)
             old_ = t["p"]; t["p"] = (c[0], c[1], c[2])
             if t["p"] != old_ and replay(best) is None: t["p"] = old_
+    # A kill or collect step the route comes back for (a step within 150 yards of a spot the route left for more than 300
+    # yards) is done on the first visit instead, when the order still replays, nothing foreign enters a timed quest or an
+    # escort, the plan loses no XP, and the planned character's seconds drop (an optional step: they do not grow and the
+    # walk of a player who does the optional steps too gets shorter).
+    def fold_camp_returns(seq):
+        moved, base = 0, plan_cost(seq)
+        for _round in range(40):
+            if base is None: break
+            found, whole_ = None, glued(seq)
+            for j, t in enumerate(seq):
+                if t["kind"] != "O" or t["o"].get("noobj") or quests[t["q"]]["escort"] or quests[t["q"]]["timed"]: continue
+                i = next((m for m in range(j - 1, -1, -1) if seq[m]["kind"] not in "GBHFS" and seq[m]["p"][2] == t["p"][2]
+                          and yards0(seq[m]["p"], t["p"]) <= 150), None)
+                if i is None or any(seq[m]["kind"] in "GB" for m in range(i, j)): continue
+                si = seq[i]["p"]
+                if not any(seq[m]["kind"] not in "HFS" and (seq[m]["p"][2] != si[2] or yards0(seq[m]["p"], si) > 300) for m in range(i + 1, j)):
+                    continue
+                e = i                          # the end of the first visit
+                while e + 1 < j and seq[e + 1]["kind"] not in "GBHFS" and seq[e + 1]["p"][2] == si[2] and yards0(seq[e + 1]["p"], si) <= 150: e += 1
+                cand = seq[:e + 1] + [t] + seq[e + 1:j] + seq[j + 1:]
+                if not whole_ <= glued(cand): continue
+                c_ = plan_cost(cand)
+                if c_ is None or c_[1] < base[1]: continue
+                if c_[0] < base[0] - 1 or (c_[0] <= base[0] + 0.5 and _obj(cand) < _obj(seq) - 1):
+                    found = (c_, cand); break
+            if not found: break
+            base, seq = found; moved += 1
+        return seq, moved
+    if replay(best) is not None and OPTIMIZE:
+        best, stats["camp_returns_folded"] = fold_camp_returns(best)
     def blank(kind, p, **kw):
         d = dict(kind=kind, q=None, p=p, g=None, o=None, gate=[], inbound=False)
         d.update(kw); return d
