@@ -2905,17 +2905,36 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         for j_ in ([stops[-1] + 1] if stops else []) + [len(rest_)]:
             cand = rest_[:j_] + [T_] + rest_[j_:]
             if replay(cand) is not None: best = cand; break
-    # Each objective step goes to whichever of its spawn groups fits best between the stops around it.
+    # Each objective step goes to whichever of its spawn groups costs least: the travel from the step before to the step
+    # after (the planned character's, who skips optional steps) plus the walk inside the camp for its kills and pick-ups
+    # (an objective with no spawn in that camp: the walk to it and back). Every group of two spawns or more is a candidate,
+    # not only the biggest: a dense group a little off the route can save more walking between mobs than it costs to
+    # reach. A spot that would break the order (an unplaced quest's hand-in waits until the route has left) is not taken.
+    def camp_walk(t, c):
+        subs_ = t["o"].get("subs") or [t["o"]]; tot_ = 0.0
+        for sub in subs_:
+            fr_, cen_ = outside_camp(sub["pts"], c) if len(subs_) > 1 else (0.0, c)
+            tot_ += fr_
+            if sub.get("kills"): tot_ += tour(sub["pts"], cen_, sub["kills"])[0]
+            if sub.get("picks"): tot_ += tour(sub["pts"], cen_, sub["picks"])[0]
+        return tot_
     for _ in range(2):
         for k, t in enumerate(best):
             if t["kind"] != "O": continue
-            pa = best[k - 1]["p"] if k > 0 else _HEAD
-            pb = best[k + 1]["p"] if k + 1 < len(best) and best[k + 1]["kind"] != "B" else None
-            def via(c):
+            if t.get("cond"): ka_, kb_ = k - 1, k + 1
+            else:
+                ka_ = next((m for m in range(k - 1, -1, -1) if not best[m].get("cond")), -1)
+                kb_ = next((m for m in range(k + 1, len(best)) if not best[m].get("cond")), len(best))
+            pa = best[ka_]["p"] if ka_ >= 0 else _HEAD
+            pb = best[kb_]["p"] if kb_ < len(best) and best[kb_]["kind"] != "B" else None
+            sp_ = speed(t.get("level") or 1)
+            def cost(c):
                 c = (c[0], c[1], c[2])
-                return (yards(pa, c) if pa else 0) + (yards(c, pb) if pb else 0)
-            c = min(clusters(t["o"]["pts"]), key=via)
-            t["p"] = (c[0], c[1], c[2])
+                return ((yards(pa, c) if pa else 0) + (yards(c, pb) if pb else 0)) / sp_ + \
+                       (0.0 if t["o"].get("noobj") else camp_walk(t, c) / RUN_YPS)
+            c = min(clusters(t["o"]["pts"], every=True), key=cost)
+            old_ = t["p"]; t["p"] = (c[0], c[1], c[2])
+            if t["p"] != old_ and replay(best) is None: t["p"] = old_
     def blank(kind, p, **kw):
         d = dict(kind=kind, q=None, p=p, g=None, o=None, gate=[], inbound=False)
         d.update(kw); return d
