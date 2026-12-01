@@ -80,9 +80,15 @@ Added in v5: steps done out of order, and the chain of guides
   13. The closing step names the guide the addon will really open next: the
       first of the guide's "#next" list it still offers this character
       (a guide above its "#maxlevel" is passed over).
-  14. "Reach level N" steps say how many kills of your level that takes, and
-      how many with your rested XP. /rxpa go <zone | level> opens the guide
-      of a zone, or the chain guide for a level.
+  14. "Reach level N" steps say how many kills fewer your rested XP makes
+      them. /rxpa go <zone | level> opens the guide of a zone, or the chain
+      guide for a level.
+  15. Little on screen: at most one Recovery step at a time, showing its
+      first line and its quest lines; none for a step already on screen or
+      in the block the player is in (a dungeon run, the dungeon part he is
+      in). Chat: one short line when a Recovery step is added or pickups are
+      set aside, never for steps still to come, never twice for a quest.
+      XP lines only where a kill or hand-in pays other than the plan says.
 
 Modes (settings panel, or /rxpa adapt | skip | never)
   adapt  default, described above
@@ -116,7 +122,7 @@ addon.adaptive = A
 local MARK = " |cffff6060[not in quest log]|r"
 local MARK_PATTERN = MARK:gsub("%p", "%%%0")
 local RECOVERY_TITLE = "|cffff9933Recovery|r"
-local MAX_SURFACED = 3    -- never add more than this many extra sticky steps
+local MAX_SURFACED = 1    -- never more than one Recovery box on screen
 local MAX_CHAIN_DEPTH = 6
 local LOOKAHEAD = 8       -- steps ahead of the current one that are checked
 local GRACE = 5           -- seconds after a loading screen before judging
@@ -562,6 +568,28 @@ local stickyBefore = setmetatable({}, {__mode = "k"}) -- step -> whether it was 
 -- taken off while it is on screen: step -> its completewith value.
 local tieBefore = setmetatable({}, {__mode = "k"})
 
+-- A Recovery box shows the step's first line and its quest lines; its other notes are hidden while it is a
+-- Recovery box (they come back with the step itself).
+do
+    local boxText = setmetatable({}, {__mode = "k"})       -- step -> {element -> its hidden text}
+    function A.ShortenBox(step)
+        if boxText[step] then return end
+        local hidden, first = {}, nil
+        for _, el in ipairs(step.elements or {}) do
+            if el.textOnly and not el.tag and type(el.text) == "string" and el.text ~= "" then
+                if first then hidden[el] = el.text el.text = nil else first = el end
+            end
+        end
+        boxText[step] = hidden
+    end
+    function A.RestoreBox(step)
+        local hidden = boxText[step]
+        if not hidden then return end
+        for el, t in pairs(hidden) do if el.text == nil then el.text = t end end
+        boxText[step] = nil
+    end
+end
+
 local function Retie(step)
     if tieBefore[step] ~= nil then
         step.completewith = tieBefore[step]
@@ -587,6 +615,7 @@ local function RestoreStep(step, e)
         origTitle[step] = nil
     end
     Retie(step)
+    A.RestoreBox(step)
     applied[step] = nil
 end
 
@@ -603,6 +632,7 @@ local function ApplyFlags(guide)
                 step.title = origTitle[step] or nil
                 origTitle[step], stickyBefore[step], applied[step] = nil, nil, nil
                 Retie(step)
+                A.RestoreBox(step)
             end
         end
     end
@@ -627,6 +657,7 @@ local function ApplyFlags(guide)
             end
             step.sticky = true
             step.title = fmt("%s (step %d)", RECOVERY_TITLE, idx)
+            A.ShortenBox(step)
             if (e.back or e.kind == "pickup") and step.completewith ~= nil and tieBefore[step] == nil then
                 tieBefore[step] = step.completewith
                 step.completewith = nil
@@ -661,7 +692,24 @@ local function CountSurfaced(entries)
     return n
 end
 
--- Returns true, or false plus a reason ("cap" | "required" | "nostep").
+-- Is step idx on screen, or part of the block the player is in? A side step tied to a step not yet passed shows
+-- with that block (a dungeon run, a hub's optional pickups), and the steps of the dungeon part the player is in
+-- show as that part goes on. Such a step needs no Recovery box: the player has it in front of him.
+function A.InBlock(guide, idx)
+    local step = guide.steps[idx]
+    if not step then return false end
+    if step.active then return true end
+    local cur = addon.GetGuideProgress(guide) or 1
+    local cw = step.completewith
+    if cw then
+        local close = cw == "next" and idx + 1 or (type(guide.labels) == "table" and guide.labels[cw])
+        if close and close >= cur then return true end
+    end
+    local here = guide.steps[cur]
+    return (step.dungeon ~= nil and here ~= nil and here.dungeon == step.dungeon) and true or false
+end
+
+-- Returns true, or false plus a reason ("cap" | "required" | "nostep" | "gated" | "onscreen").
 local function Surface(guide, idx, entry)
     local entries = Entries(guide)
     local step = guide.steps[idx]
@@ -669,6 +717,7 @@ local function Surface(guide, idx, entry)
     local key = StepKey(step)
     local existing = entries[key]
     if existing and existing.surfaced then return true, "already" end
+    if A.InBlock(guide, idx) then return false, "onscreen" end
     if existing and existing.kind ~= "pickup" then return false, "gated" end   -- keep the backlog entry and its condition
     -- v3: the generator marks a pickup the game may refuse "#czgtry" and housekeeping steps "#czgnote".
     -- Such a pickup is optional by design: a missing quest must not pull it back as a Recovery step.
@@ -1169,8 +1218,7 @@ function A.Reevaluate()
                 end
                 entries[key] = nil
                 if target and Surface(guide, target, {kind = "pickup", qid = qid}) then
-                    Print("%s is no longer in your quest log. Its pickup (step %d) is back in your active steps.",
-                          QName(qid), target)
+                    PRE.Tell(guide, qid, "Recovery: step %d (accept %s).", target, QName(qid))
                     changed = true
                 end
             end
@@ -1193,8 +1241,7 @@ function A.Reevaluate()
             local what = Describe(e)
             if BuildIndex(guide).required[idx] then
                 entries[key] = nil
-                Print("Step %d was skipped earlier and is valid now (%s), but other steps depend on it, so it can't be added automatically. Use the step list to go back to it.",
-                      idx, what)
+                Print("Step %d is valid now (%s): go back to it with the step list.", idx, what)
             elseif CountSurfaced(entries) < MAX_SURFACED then
                 -- v3: a step that comes back for another try stays until it is done or set aside again
                 local own = BaseSatisfied(e)
@@ -1221,11 +1268,10 @@ function A.Reevaluate()
     end
 
     if revived[1] then
-        Print("Skipped earlier, valid now, back in your active steps: step %s.", table.concat(revived, ", step "))
+        Print("Back in your steps: step %s.", table.concat(revived, ", step "))
     end
     if retried[1] then
-        Print("Set aside earlier, worth another try now, back in your active steps: step %s. Tick a step off if you do not want to go back for it.",
-              table.concat(retried, ", step "))
+        Print("Worth another try, back in your steps: step %s.", table.concat(retried, ", step "))
     end
     if changed then A.RequestRefresh() end
     if recheck then Later(0.5, function() RecheckActive() end) end
@@ -1259,21 +1305,19 @@ local function Recover(guide, id, needStep, current, ahead)
     local sIdx, action, qid, viaPrereq, lockedBy = Resolve(guide, id, current)
     if not sIdx and lockedBy then
         announced[key] = true
-        if not ahead then
-            Print("%s isn't in your quest log. It needs %s first, which this guide does not cover.", QName(id), QName(lockedBy))
-        end
+        if not ahead then PRE.Tell(guide, id, "%s needs %s first; no step of this guide gives it.", QName(id), QName(lockedBy)) end
         return
     end
 
     if sIdx and sIdx < current then
         -- going back must pay (prerequisites section): otherwise the quest is let go in this guide, said once
-        local worth, w = PRE.Worth(guide, sIdx, viaPrereq or id)
+        local worth = PRE.Worth(guide, sIdx, viaPrereq or id)
         if not worth then
+            if ahead then announced[key] = GetTime() return end      -- decided when its step is reached
             announced[key] = true
             d.dismissed = d.dismissed or {}
             d.dismissed[key] = "worth"     -- let go: not worth going back (a hand skip stores true)
-            Print("%s isn't in your quest log, and going back to step %d for it is not worth it: %s. Its steps pass by themselves; /rxpa rescan offers it again.",
-                  QName(id), sIdx, PRE.WorthText(w))
+            PRE.Tell(guide, id, "%s let go: going back to step %d does not pay. /rxpa rescan offers it again.", QName(id), sIdx)
             return
         end
         local ok, why = Surface(guide, sIdx, {kind = "pickup", qid = id, forKey = StepKey(needStep)})
@@ -1281,42 +1325,27 @@ local function Recover(guide, id, needStep, current, ahead)
             announced[key] = true      -- that step is already back, and its line was given
         elseif ok then
             announced[key] = true
-            local lead = ahead and fmt("Step %d, coming up, needs %s, which", needStep.index, QName(id)) or QName(id)
-            if viaPrereq then
-                Print("%s isn't in your quest log. It needs %s first, so step %d (%s %s) was added to your active steps, marked Recovery.",
-                      lead, QName(viaPrereq), sIdx, action == "turnin" and "turn in" or "accept", QName(qid))
-            else
-                Print("%s isn't in your quest log. Step %d (accept it) was added to your active steps, marked Recovery.",
-                      lead, sIdx)
-            end
-        elseif why == "cap" then
-            if not state then
-                Print("%s isn't in your quest log (pickup is step %d). %d recovery steps are already active; it will be added when one is done.",
-                      QName(id), sIdx, MAX_SURFACED)
-            end
-            announced[key] = GetTime() -- retry quietly
+            PRE.Tell(guide, qid or id, "Recovery: step %d (%s %s)%s.", sIdx, action == "turnin" and "turn in" or "accept",
+                     QName(qid), viaPrereq and fmt(" for %s", QName(id)) or "")
         elseif why == "gated" then
             announced[key] = true    -- that step is waiting on its own condition and will come back by itself
+        elseif why == "cap" or why == "onscreen" or ahead then
+            announced[key] = GetTime() -- on screen already, or a Recovery box is showing: try again quietly later
         else
             announced[key] = true
-            Print("%s isn't in your quest log. Its pickup is step %d, but other steps depend on that step, so it can't be added automatically. Use the step list to go back to it.",
-                  QName(id), sIdx)
+            PRE.Tell(guide, id, "%s: go back to step %d with the step list (other steps depend on it).", QName(id), sIdx)
         end
     elseif ahead then
         return -- nothing useful to say about an upcoming step
     elseif sIdx then
-        announced[key] = true
-        Print("%s isn't in your quest log yet. The guide %s at step %d.", QName(id),
-              action == "turnin" and "turns in its prerequisite" or "picks it up later", sIdx)
+        announced[key] = true      -- the guide does it later: nothing is wrong
     else
         announced[key] = true
         local other = OtherGuidePickup(guide, id)
         if other then
-            Print("%s isn't in your quest log. It is picked up in another guide: %s. Pick it up there, or type /rxpa ignore %d.",
-                  QName(id), tostring(other.name), id)
+            PRE.Tell(guide, id, "%s is picked up in another guide: %s.", QName(id), tostring(other.name))
         else
-            Print("%s isn't in your quest log, and the loaded guides have no pickup step for it. Pick it up manually, or type /rxpa ignore %d.",
-                  QName(id), id)
+            PRE.Tell(guide, id, "%s: no guide here picks it up. /rxpa ignore %d hides this.", QName(id), id)
         end
     end
 end
@@ -2518,7 +2547,8 @@ XP.Setup = function()
         end
         local each = (Round(hi) - Round(lo) >= 5) and fmt("%s-%s", Comma(lo), Comma(hi)) or Comma(here)
         if math.abs(here - planned) <= math.max(1, planned * 0.05) then
-            return fmt("At your level (%d): about %s XP each, as planned%s", L, each, tail), false
+            -- as planned: nothing to add to the step, but for an elite the plan's assumption is said
+            return elite and "Elite, counted as normal mobs: an elite pays double in Classic (not confirmed on Forever)" or nil, false
         end
         local poor = here < planned * 0.5
         return fmt("At your level (%d): about %s XP each (planned %s at %d)%s%s", L, each, Comma(planned), planLevel,
@@ -2527,7 +2557,7 @@ XP.Setup = function()
 
     local function HandInLine(q, L)
         local here, planned = QuestXP(q.b, q.ql, L), PlannedQuestXP(q)
-        if here == planned then return fmt("At your level (%d): +%s XP, as planned", L, Comma(here)), false end
+        if here == planned then return nil, false end      -- as planned: nothing to add to the step
         local why = ""
         local above = L - q.ql
         if here < planned and above >= 6 then
@@ -2806,6 +2836,7 @@ XP.Setup = function()
         local x = tonumber(el.xp) or 0
         local extra = (x > 0 and x < 1) and x * (tonumber(p.xpToNext and p.xpToNext[el.level]) or 0) or x
         local R = Rested()
+        if R <= 0 then return end          -- the step's own text gives the kills; rested XP is what it cannot know
         local kills, sec, plain = KillsTo(p, el.level, R, extra)
         if not kills then return end
         local to = (x > 0 and x < 1) and fmt("level %d (%d%%)", el.level, Round(x * 100)) or fmt("level %d", el.level)
@@ -2824,6 +2855,10 @@ XP.Setup = function()
     end
 
     local function XPLines(p, guide, step, L, quiet)
+        if origTitle[step] ~= nil then          -- a Recovery box stays short: no XP lines in it
+            for _, el in ipairs(step.elements or {}) do if el.aqXP then SetXPNote(el, nil, nil, quiet) end end
+            return
+        end
         GrindLines(p, step, L, quiet)
         if step.czgnote == "level" or step.czgnote == "bridge" then return end
         local line, poor = KillLine(p, guide, step, L)
@@ -3152,7 +3187,6 @@ do
     local info, crumbsOf = PRE.info, PRE.crumbs
     local fromDB = {}               -- quest id -> fields read from Questie's database (false: none)
     local said = {}                 -- "guide:quest" -> true once the chat line about it was given
-    local covered = {}              -- "guide:quest" -> true: a chat line has already named this pickup
     local needers = setmetatable({}, {__mode = "k"})    -- guide -> quest id -> quests of the guide that need it
     -- the generator's time model (running speed from the plan, 38 s a kill) and its rule to keep a quest at 75%
     -- of grinding
@@ -3435,36 +3469,19 @@ do
         if step.active and not el.completed then addon.SetElementComplete(FrameOf(el), true) end
     end
 
-    -- The pickups from here on that wait for pre-quest p ("Name (step n)", at most four named).
-    local function Affected(guide, p, id, at)
-        local idx, current, found, out = BuildIndex(guide), addon.GetGuideProgress(guide), {}, {}
-        local list = Opens(guide, p)
-        if not Has(list, id) then tinsert(list, 1, id) end
-        for _, q in ipairs(list) do
-            if q ~= p then
-                local s
-                for _, i in ipairs(idx.accept[q] or {}) do if i >= math.min(current, at or current) then s = s or i end end
-                if s then
-                    covered[fmt("%s:%d", GuideKey(guide) or "", q)] = true
-                    found[#found + 1] = {s, q}
-                end
-            end
-        end
-        table.sort(found, function(x, y) return x[1] < y[1] end)
-        for i = 1, math.min(#found, 4) do out[i] = fmt("%s (step %d)", QName(found[i][2]), found[i][1]) end
-        if #found > 4 then out[#out + 1] = fmt("%d more", #found - 4) end
-        return table.concat(out, ", ")
-    end
-
-    local function Say(guide, id, msg, ...)
+    -- One short chat line per quest and guide: the same quest is never named twice (Recovery boxes, set-asides).
+    function PRE.Tell(guide, id, msg, ...)
         local k = fmt("%s:%s", GuideKey(guide) or "", tostring(id))
         if said[k] then return end
         said[k] = true
         Print(msg, ...)
     end
+    local Say = PRE.Tell
 
     -- Pre-quest p of pickup el (quest id, on `step`) is missing: say what to do, and do it.
-    -- ahead: the step is still to come (say it, act when it is reached); gated: the engine has passed the step.
+    -- ahead: the step is still to come (a line on the step only; it acts when the step is reached);
+    -- gated: the engine has passed the step. Chat: one short line when something changes (a Recovery box is added,
+    -- a pickup is set aside), never for a step still to come.
     local function Explain(guide, step, el, p, ahead, gated)
         local id = abs(el.questId)
         local d = DB()
@@ -3472,34 +3489,33 @@ do
         local act = not ahead       -- a gated step already has its backlog entry: the set-aside adds to it
         local optional = step.czgtry ~= nil   -- an optional pickup (#czgtry): never a Recovery step for it
         local adapt = Mode() == "adapt"
-        local lead = gated and fmt("Step %d (%s) was skipped: it needs %s", step.index, QName(id), QName(p))
-                   or fmt("%s%s (step %d) needs %s first", ahead and "Coming up: " or "", QName(id), step.index, QName(p))
         local idx = BuildIndex(guide)
         local at = NearestBefore(idx.accept[p], current)
         local gone = d.dismissed and d.dismissed[fmt("%s:%d", GuideKey(guide), p)]
         if gone == "worth" then
             PRE.note[el] = fmt("Needs %s first, which was let go (not worth going back): set aside", QName(p))
-            Say(guide, p, "%s, which was let go as not worth going back for. Set aside with it: %s.", lead, Affected(guide, p, id, step.index))
-            if act then SetAside(guide, step, el, p) end
+            if act then
+                SetAside(guide, step, el, p)
+                Say(guide, p, "Set aside: pickups that need %s, which was let go.", QName(p))
+            end
             return
         elseif gone or d.ignore[p] then
             PRE.note[el] = fmt("Needs %s first, which you skipped%s: set aside", QName(p), at and fmt(" at step %d", at) or "")
-            Say(guide, p, "You skipped %s by hand%s. Set aside until you do it, as they need it: %s. /rxpa rescan offers %s again.",
-                QName(p), at and fmt(" (step %d)", at) or "", Affected(guide, p, id, step.index), QName(p))
-            if act then SetAside(guide, step, el, p) end
+            if act then
+                SetAside(guide, step, el, p)
+                Say(guide, p, "Set aside: pickups that need %s%s, which you skipped. /rxpa rescan offers it again.",
+                    QName(p), at and fmt(" (step %d)", at) or "")
+            end
             return
         end
         if Deferred(guide, p) then
             PRE.note[el] = fmt("Needs %s first, which is set aside: set aside too", QName(p))
-            if not covered[fmt("%s:%d", GuideKey(guide) or "", id)] then
-                Say(guide, p, "%s, which is set aside (/rxpa lists why). It waits for it.", lead)
-            end
             if act then SetAside(guide, step, el, p) end
             return
         end
         local sIdx, action, qid = Resolve(guide, p, current)
         if sIdx and sIdx < current then
-            local worth, w = Worth(guide, sIdx, p)
+            local worth = Worth(guide, sIdx, p)
             if optional then
                 -- optional pickups do not pull anything back: say it on the step only
                 PRE.note[el] = fmt("Needs %s first (step %d): set aside", QName(p), sIdx)
@@ -3510,21 +3526,24 @@ do
                 local ok, why = Surface(guide, sIdx, {kind = "pickup", qid = id, forKey = StepKey(step)})
                 if ok then
                     PRE.note[el] = fmt("Needs %s first: step %d is back as a Recovery step", QName(p), sIdx)
-                    Say(guide, p, "%s, which you have not done. Step %d (%s %s) is back in your active steps, marked Recovery%s. It opens: %s.",
-                        lead, sIdx, action == "turnin" and "turn in" or "accept", QName(qid), w and (": " .. WorthText(w)) or "",
-                        Affected(guide, p, id, step.index))
-                elseif why == "cap" then
+                    if why ~= "already" then
+                        Say(guide, qid or p, "Recovery: step %d (%s %s) for %s.", sIdx, action == "turnin" and "turn in" or "accept",
+                            QName(qid), QName(id))
+                    end
+                elseif why == "onscreen" then
+                    PRE.note[el] = fmt("Needs %s first: do step %d", QName(p), sIdx)
+                elseif why == "cap" or why == "gated" or ahead then
                     PRE.note[el] = fmt("Needs %s first (step %d)", QName(p), sIdx)
-                    Say(guide, p, "%s (step %d). %d Recovery steps are already active; it is added when one is done.", lead, sIdx, MAX_SURFACED)
                 else
                     PRE.note[el] = fmt("Needs %s first (step %d)", QName(p), sIdx)
-                    Say(guide, p, "%s (step %d). Other steps depend on that step, so go back to it with the step list.", lead, sIdx)
+                    Say(guide, p, "%s needs %s first: go back to step %d with the step list.", QName(id), QName(p), sIdx)
                 end
             else
                 PRE.note[el] = fmt("Needs %s first (step %d): not worth going back, set aside", QName(p), sIdx)
-                Say(guide, p, "%s, which you have not done (step %d). Going back for it is not worth it: %s. Set aside until you do it: %s.",
-                    lead, sIdx, WorthText(w), Affected(guide, p, id, step.index))
-                if act then SetAside(guide, step, el, p) end
+                if act then
+                    SetAside(guide, step, el, p)
+                    Say(guide, p, "Set aside: pickups that need %s (step %d); going back for it does not pay.", QName(p), sIdx)
+                end
             end
         elseif sIdx then
             -- the guide does it later on (or on this very step, before the pickup): nothing is wrong
@@ -3535,10 +3554,11 @@ do
             local where = not other and Where(p)
             PRE.note[el] = fmt("Needs %s first%s: set aside", QName(p),
                                other and fmt(" (%s)", other) or where and (": " .. where) or "")
-            Say(guide, p, "%s, which %s. It is set aside and comes back when you have done it.", lead,
-                other and ("is in another guide: " .. other) or
-                where and ("no guide here covers: it starts with " .. where) or "no guide here covers")
-            if act then SetAside(guide, step, el, p) end
+            if act then
+                SetAside(guide, step, el, p)
+                Say(guide, p, "Set aside: pickups that need %s (%s).", QName(p),
+                    other and ("in " .. other) or where and ("from " .. where) or "no guide here gives it")
+            end
         end
     end
 
@@ -3563,16 +3583,16 @@ do
             local by = first.id
             if first.kind == "excl" then
                 PRE.note[el] = fmt("Cannot be done any more: you did %s", QName(by))
-                Say(guide, id, "%s%s (step %d) cannot be done any more: you %s %s, and only one of the two can be done. It is skipped, and so are the steps that need it.",
-                    ahead and "Coming up: " or "", QName(id), step.index, TurnedIn(by) and "did" or "took", QName(by))
+                if not ahead then Say(guide, id, "Skipped: %s (step %d); you %s %s, and only one of the two can be done.",
+                    QName(id), step.index, TurnedIn(by) and "did" or "took", QName(by)) end
             elseif first.kind == "crumb" then
                 PRE.note[el] = fmt("Closed: you already have %s, the quest it leads to", QName(by))
-                Say(guide, id, "%s%s (step %d) is closed: you already have %s, the quest it leads to. It is skipped.",
-                    ahead and "Coming up: " or "", QName(id), step.index, QName(by))
+                if not ahead then Say(guide, id, "Skipped: %s (step %d); you already have %s, the quest it leads to.",
+                    QName(id), step.index, QName(by)) end
             else
                 PRE.note[el] = fmt("Cannot be done any more: it needs %s, which can no longer be done", QName(by))
-                Say(guide, id, "%s%s (step %d) cannot be done any more: it needs %s, which the game no longer offers. It is skipped.",
-                    ahead and "Coming up: " or "", QName(id), step.index, QName(by))
+                if not ahead then Say(guide, id, "Skipped: %s (step %d); it needs %s, which the game no longer offers.",
+                    QName(id), step.index, QName(by)) end
             end
             if act and step.active and not el.completed then addon.SetElementComplete(FrameOf(el), true) end
             return
@@ -3679,7 +3699,6 @@ do
 
     function PRE.Forget()
         for k in pairs(said) do said[k] = nil end
-        for k in pairs(covered) do covered[k] = nil end
     end
 end
 
