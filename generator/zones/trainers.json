@@ -1,0 +1,195 @@
+{
+ "_about": "Made by trainer_data.py. trainers: class -> [npc, name, area, x, y]. The other keys are the numbers the guides use to place class training on the way between and inside guides.",
+ "train_sec": 30,
+ "_train_sec": "talking to the trainer and learning the new ranks",
+ "max_levels_behind": 4,
+ "_max_levels_behind": "a stop is placed so that the character is never more than this many levels past the last training, where the route offers one (new ranks come every 2 levels)",
+ "city_width": {
+  "1519": 1700,
+  "1537": 790.6,
+  "1657": 1058.3
+ },
+ "_city_width": "map widths of Stormwind, Ironforge and Darnassus in yards (height 2/3 of the width), for the walk from the flight master or the portal to a trainer or a quest giver",
+ "portals": {
+  "1657": {
+   "via": "Rut'theran Village, Teldrassil",
+   "sec": 70,
+   "why": "Darnassus has no flight master: from Rut'theran's, the portal up into the city and the walk to its trainers"
+  }
+ },
+ "teleports": {
+  "Mage": {
+   "level": 20,
+   "to": [
+    "Stormwind, Elwynn",
+    "Ironforge, Dun Morogh"
+   ],
+   "cast_sec": 10,
+   "spell": "Teleport: Stormwind or Teleport: Ironforge",
+   "needs": "a Rune of Teleportation"
+  },
+  "Druid": {
+   "level": 10,
+   "to": [
+    "Nighthaven, Moonglade"
+   ],
+   "cast_sec": 10,
+   "spell": "Teleport: Moonglade",
+   "needs": ""
+  }
+ },
+ "_teleports": "class teleports as in Classic (not checked on Forever); 'to' names the flight point the character arrives at",
+ "trainers": {
+  "Warrior": [
+   [911, "Llane Beshere", 12, 50.24, 42.29],
+   [912, "Thran Khorman", 1, 28.83, 67.24],
+   [913, "Lyria Du Lac", 12, 41.09, 65.77],
+   [914, "Ander Germaine", 1519, 80.19, 61.26],
+   [1229, "Granis Swiftaxe", 1, 47.36, 52.65],
+   [1901, "Kelstrum Stonebreaker", 1537, 66.97, 90.15],
+   [3593, "Alyissia", 141, 59.64, 38.44],
+   [3598, "Kyra Windblade", 141, 56.22, 59.2],
+   [4087, "Arias'ta Bladesinger", 1657, 58.71, 34.9],
+   [4089, "Sildanair", 1657, 61.78, 42.22],
+   [5113, "Kelv Sternhammer", 1537, 70.34, 90.65],
+   [5114, "Bilban Tosslespanner", 1537, 65.9, 88.41],
+   [5479, "Wu Shen", 1519, 80.55, 59.87],
+   [5480, "Ilsa Corbin", 1519, 80.41, 59.8],
+   [7315, "Darnath Bladesinger", 1657, 58.94, 35.35],
+   [8141, "Captain Evencane", 15, 67.88, 48.41],
+   [251964, "Blademaster Ren", 16593, 43.65, 24.11],
+   [252377, "Seena Skybreaker", 16593, 59.89, 72.87],
+   [254088, "Corsan Earthrazer", 16593, 44.95, 45.1],
+   [270278, "Bordolf Axegrim", 47, 14.4, 43]
+  ],
+  "Paladin": [
+   [925, "Brother Sammuel", 12, 50.43, 42.12],
+   [926, "Bromos Grummner", 1, 28.83, 68.33],
+   [927, "Brother Wilhelm", 12, 41.1, 66.04],
+   [928, "Lord Grayson Shadowbreaker", 1519, 48.43, 50.22],
+   [1232, "Azar Stronghammer", 1, 47.6, 52.07],
+   [5147, "Valgar Highforge", 1537, 23.7, 5.1],
+   [5148, "Beldruk Doombrow", 1537, 24.55, 4.47],
+   [5149, "Brandur Ironhammer", 1537, 23.13, 6.14],
+   [5491, "Arthur the Faithful", 1519, 49.61, 49.84],
+   [8140, "Brother Karman", 15, 67.4, 47.41]
+  ],
+  "Hunter": [
+   [895, "Thorgas Grimson", 1, 29.18, 67.45],
+   [1231, "Grif Wildheart", 1, 45.81, 53.04],
+   [3596, "Ayanna Everstride", 141, 58.66, 40.45],
+   [3601, "Dazalar", 141, 56.68, 59.49],
+   [3963, "Danlaar Nightstride", 331, 50.14, 67.95],
+   [4138, "Jeen'ra Nightrunner", 1657, 39.72, 5.39],
+   [4146, "Jocaste", 1657, 40.38, 8.55],
+   [4205, "Dorion", 1657, 42.21, 7.27],
+   [5115, "Daera Brightspear", 1537, 70.97, 89.8],
+   [5116, "Olmin Burningbeard", 1537, 70.89, 83.61],
+   [5117, "Regnus Thundergranite", 1537, 69.87, 82.9],
+   [5501, "Kaerbrus", 361, 61.89, 23.58],
+   [5515, "Einris Brightspear", 1519, 67.35, 36.25],
+   [5516, "Ulfir Ironbeard", 1519, 67.59, 35.78],
+   [5517, "Thorfin Stoneshield", 1519, 68, 35.99],
+   [8308, "Alenndaar Lapidaar", 331, 18.01, 59.83],
+   [10930, "Dargh Trueaim", 38, 82.39, 62.4],
+   [248415, "Tordrin Sternblade", 12, 51.21, 40.8],
+   [251376, "Tai'ree Farsight", 16593, 42.49, 23.79],
+   [251507, "Josephine Carson", 12, 41.15, 66.23],
+   [252389, "Quel'ana Quickgale", 16593, 59.56, 72.63],
+   [254084, "Elayaa Easewind", 16593, 45.26, 44.24],
+   [270280, "Torin Treehame", 47, 14.6, 43]
+  ],
+  "Rogue": [
+   [915, "Jorik Kerridan", 12, 50.31, 39.92],
+   [916, "Solm Hargrin", 1, 28.37, 67.51],
+   [917, "Keryn Sylvius", 12, 43.87, 65.94],
+   [918, "Osborne the Night Man", 1519, 77.43, 65.31],
+   [1234, "Hogral Bakkan", 1, 47.56, 52.61],
+   [1411, "Ian Strom", 33, 26.82, 77.15],
+   [3594, "Frahun Shadewhisper", 141, 59.64, 38.66],
+   [3599, "Jannok Breezesong", 141, 56.38, 60.14],
+   [4163, "Syurna", 1657, 36.99, 21.91],
+   [4214, "Erion Shadewhisper", 1657, 34.52, 25.93],
+   [4215, "Anishar", 1657, 37.92, 20.92],
+   [5165, "Hulfdan Blackbeard", 1537, 51.96, 14.84],
+   [5166, "Ormyr Flinteye", 1537, 52.89, 15.01],
+   [5167, "Fenthwick", 1537, 51.5, 15.33],
+   [13283, "Lord Tony Romano", 1519, 80.28, 68.58],
+   [251389, "Akeri Duskblade", 16593, 43.74, 24.36],
+   [252379, "Eltheen Nightbreeze", 16593, 59.9, 72.48],
+   [254087, "Miriaan Mistblade", 16593, 43.15, 43.26]
+  ],
+  "Priest": [
+   [375, "Priestess Anetta", 12, 49.81, 39.49],
+   [376, "High Priestess Laurena", 1519, 49.53, 44.6],
+   [377, "Priestess Josetta", 12, 43.28, 65.72],
+   [837, "Branstock Khalder", 1, 28.6, 66.39],
+   [1226, "Maxan Anvol", 1, 47.34, 52.19],
+   [3595, "Shanda", 141, 59.17, 40.44],
+   [3600, "Laurna Morninglight", 141, 55.56, 56.75],
+   [4090, "Astarii Starseeker", 1657, 38.33, 80.95],
+   [4091, "Jandria", 1657, 37.89, 82.74],
+   [4092, "Lariia", 1657, 40.35, 88.68],
+   [5141, "Theodrus Frostbeard", 1537, 24.08, 8.41],
+   [5142, "Braenna Flintcrag", 1537, 24.42, 9.17],
+   [5143, "Toldren Deepiron", 1537, 25.21, 10.76],
+   [5484, "Brother Benjamin", 1519, 52.28, 47.65],
+   [5489, "Brother Joshua", 1519, 49.5, 45.21],
+   [11397, "Nara Meideros", 1519, 35.68, 63.18],
+   [11401, "Priestess Alathea", 1657, 39.52, 81.2],
+   [11406, "High Priest Rohan", 1537, 24.73, 8.16],
+   [258785, "High Priestess Mims", 1, 55.05, 22.38],
+   [258785, "High Priestess Mims", 1537, 24.59, 10]
+  ],
+  "Shaman": [
+   [257446, "Teo Hammerstorm", 1, 28.79, 66.18],
+   [258098, "Eldrun Stormbreaker", 1537, 47.1, 13.79],
+   [258113, "Ingrid Dunwald", 1, 47.58, 51.95],
+   [270263, "Farseer Maret Firetend", 47, 14.4, 42.6]
+  ],
+  "Mage": [
+   [198, "Khelden Bremen", 12, 49.66, 39.4],
+   [328, "Zaldimar Wefhellt", 12, 43.25, 66.19],
+   [944, "Marryk Nurribit", 1, 28.71, 66.37],
+   [1228, "Magis Sparkmantle", 1, 47.5, 52.08],
+   [5144, "Bink", 1537, 27.25, 8.3],
+   [5145, "Juli Stormkettle", 1537, 26.3, 6.77],
+   [5146, "Nittlebur Sparkfizzle", 1537, 25.93, 6.17],
+   [5497, "Jennea Cannon", 1519, 49.56, 85.8],
+   [5498, "Elsharin", 1519, 48.21, 87.22],
+   [7312, "Dink", 1537, 27.16, 8.57],
+   [246797, "Jessa Weaver", 36, 17.72, 69.53],
+   [251379, "Dorii Brightwhisper", 16593, 41.55, 23.68],
+   [252373, "Anathamaas Aetherwind", 16593, 65.91, 80.57],
+   [254086, "Shenaan Spellwind", 16593, 45.1, 45.87]
+  ],
+  "Warlock": [
+   [459, "Drusilla La Salle", 12, 49.87, 42.65],
+   [460, "Alamar Grimm", 1, 28.65, 66.14],
+   [461, "Demisette Cloyce", 1519, 39.24, 84.96],
+   [906, "Maximillian Crowe", 12, 44.39, 66.24],
+   [5171, "Thistleheart", 1537, 51.09, 6.61],
+   [5172, "Briarthorn", 1537, 50.35, 5.66],
+   [5173, "Alexander Calder", 1537, 50.08, 7.45],
+   [5495, "Ursula Deline", 1519, 39.89, 84.19],
+   [5496, "Sandahl", 1519, 39.66, 85.74],
+   [5612, "Gimrizz Shadowcog", 1, 47.33, 53.69]
+  ],
+  "Druid": [
+   [3597, "Mardant Strongoak", 141, 58.63, 40.29],
+   [3602, "Kal", 141, 55.95, 61.56],
+   [4217, "Mathrengyl Bearwalker", 1657, 35.37, 8.4],
+   [4218, "Denatharion", 1657, 34.77, 7.37],
+   [4219, "Fylerian Nightwing", 1657, 33.51, 8.35],
+   [5504, "Sheldras Moontree", 1519, 35.84, 67.38],
+   [5505, "Theridran", 1519, 36.11, 64.39],
+   [5506, "Maldryn", 1519, 34.44, 65.18],
+   [9465, "Golhine the Hooded", 361, 61.93, 24.54],
+   [12042, "Loganaar", 493, 52.53, 40.57],
+   [251373, "Xyton Silverwind", 16593, 41.66, 23.33],
+   [252359, "Lotheluum Starbreeze", 16593, 63.99, 75.08],
+   [254081, "Naeluna Swiftmend", 16593, 45.16, 44.22],
+   [270459, "Alfina Nightgaze", 36, 11.79, 56.59]
+  ]
+ }
+}

@@ -176,6 +176,9 @@ RXPGuides versions; line 4 of the guide file carries two hashes over those files
 Data the quest database does not hold lives in two files next to the generator: `kalimdor_all.json` (Kalimdor
 zones, flight points, hand-written notes, chain rules) and `who_and_when.json` (which NPCs may be hostile and when
 the game gives a quest; every entry says where the fact comes from). `xp_tracker.lua` is copied into the guide file.
+`trainers.json` (made from the decoded database by `python3 generator/zones/trainer_data.py build/db`) lists the
+Alliance class trainers and the class teleports: the guides place optional class training steps and teleport notes
+on the way, filtered by class. They are not in the plan's numbers, which stay the same for every class.
 
 ### Reproducing a release
 

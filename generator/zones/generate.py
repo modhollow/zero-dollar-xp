@@ -597,6 +597,55 @@ def city_way(town, zname, next_title):
     return f"Optional detour to {town} (not on the direct way to the next guide unless you pass {town} anyway):"
 
 FLIGHT_WORDS = ("Gryphon Master", "Hippogryph Master", "Flight Master", "Flight Mistress")
+
+# ---- Class trainers, class teleports and side trips at guide ends ----
+# trainers.json (written by trainer_data.py) lists the Alliance class trainers of the database, the walk inside the
+# capitals (their map widths), the Darnassus portal and the class teleports. Side trips (a hand-in in a city at the end of
+# a guide, a lead-in picked up in a city before one, a trainer) are priced with the travel model between guides: from the
+# last stop of a part through the trip to the first stop of the part after it, against going straight there.
+_TRAINER_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "trainers.json")
+TRAINER_DATA = json.load(open(_TRAINER_FILE, encoding="utf-8")) if _os.path.exists(_TRAINER_FILE) else {}
+CITY_WIDTH = {int(a): float(w) for a, w in TRAINER_DATA.get("city_width", {}).items()}
+PORTALS = {int(a): v for a, v in TRAINER_DATA.get("portals", {}).items()}
+TRAIN_SEC = float(TRAINER_DATA.get("train_sec", 30))
+TRAIN_BEHIND = int(TRAINER_DATA.get("max_levels_behind", 4))
+_CITY_FM = {}
+def city_fm(a):
+    """The flight master's map point in a capital (Stormwind, Ironforge), or None."""
+    if a not in _CITY_FM:
+        pts = sorted((p_[0], p_[1]) for n_ in NPC.values() if n_.get("13") in FRIENDLY and any(w_ in (n_.get("14") or "") for w_ in FLIGHT_WORDS)
+                     for p_ in (area_map(n_.get("7")).get(str(a)) or []) if len(p_) >= 2 and p_[0] is not None)
+        _CITY_FM[a] = (pts[0][0], pts[0][1], a) if pts else None
+    return _CITY_FM[a]
+def city_yards(p, q):
+    w = CITY_WIDTH.get(p[2], 1000.0)
+    return math.hypot((p[0] - q[0]) * w / 100.0, (p[1] - q[1]) * w / 150.0)
+def trip_secs(pts, known=None, level=60):
+    """Seconds along a list of map points: the travel model between them; a point in Stormwind or Ironforge is walked to
+    from the city's flight master, a point in Darnassus is reached through the portal (config "portals"), two points in
+    one city are walked between. None when the model has no way."""
+    def hop(p):
+        if p[2] in PORTALS:
+            v_ = TRAVEL_FP.get(PORTALS[p[2]]["via"])
+            return ((v_[1], v_[2], int(v_[0])), float(PORTALS[p[2]]["sec"])) if v_ and v_[1] is not None else (None, 0.0)
+        fm_ = city_fm(p[2]) if p[2] in CITY_WIDTH else None
+        return (p, city_yards(fm_, p) / speed(level) if fm_ else 0.0)
+    t = 0.0
+    for a, b in zip(pts, pts[1:]):
+        a, b = tuple(a), tuple(b)
+        if a[2] == b[2] and a[2] in CITY_WIDTH:
+            t += city_yards(a, b) / speed(level); continue
+        (ha, wa), (hb, wb) = hop(a), hop(b)
+        if ha is None or hb is None: return None
+        s = travel_secs(ha, hb, known, level)
+        if s is None: return None
+        t += s + wa + wb
+    return t
+def mins_text(secs): return f"about {max(1, round(secs / 60))} min"
+ERRAND_TRIP = {}        # (zone, part number) -> {town: extra seconds its hand-ins add to the way to the next guide}
+LEAD_TRIP = {}          # zone -> {town: (extra seconds of picking up its lead-ins on the way in, the starts it pays from)}
+CLASS_STOPS = {}        # (zone, part number) -> [(class, trainer npc id, name, point, extra seconds, teleport text)] at its end
+CLASS_NOTES = {}        # (zone, part number) -> [(class, text)]: class teleports on the way to the next guide
 def services(zone, zname):
     """Innkeepers and the flight master in the zone, and the name of the hub they are in."""
     inns, fms = [], []
@@ -3864,6 +3913,75 @@ def stack_needs(z, P):
         if P_ is P or P_.get("title") == P.get("title"): break
     return out
 
+def part_errands(z, P, k):
+    """The city errands at the end of part k (1-based) of a built zone: quests it carries away that end in Stormwind or
+    Ironforge on the way to the next guide. A quest picked up in an earlier part leaves the zone with that part."""
+    parts = z["parts"]
+    acc_here_ = {t["q"] for t in P["steps"] if t["kind"] == "A"}
+    return sorted((v for v in z["carried"] if v.get("city_end") and not v["ends"] and v["city_end"][1].pts[0][2] in AREA2MAP
+                   and (v["id"] in acc_here_ or (k == len(parts) and not any(v["id"] in {t["q"] for t in P_["steps"] if t["kind"] == "A"} for P_ in parts)))),
+                  key=lambda v: (v["city_end"][0], v["city_end"][1].name, v["id"]))
+def errand_way(zname, k, town, next_title):
+    """How a city errand at the end of a guide part is labelled: with the minutes its town adds to the way to the next
+    guide (the travel model, the walk in the city included), else the flight-time estimate of city_way()."""
+    x_ = (ERRAND_TRIP.get((zname, k)) or {}).get(town)
+    if x_ is None: return city_way(town, zname, next_title)
+    if x_ <= 60: return f"On the way to the next guide, in {town}:"
+    return f"Side trip to {town}: {mins_text(x_)} more than going straight on to the next guide, the walk in the city included:"
+def lead_ins(z, P):
+    """Lead-ins of a guide part: quests handed in here that no earlier guide picks up but a city offers.
+    -> ({city: [names with giver and what they need]}, [ids that can be taken with nothing done before], {id: giver point})"""
+    quests = z["quests"]
+    city, lead_ids, at = collections.defaultdict(list), [], {}
+    for i in sorted(set(P["turned"])):
+        qq_ = quests[i]["q"]
+        if not (quests[i]["inbound"] and quests[i]["city"]): continue
+        if any(guide_order(b) < guide_order(z["name"]) for b in sorted(GUIDE_TAKES.get(i, ())) if b != z["name"]): continue
+        g_all_ = [g_ for c in sorted(CITIES) if CITIES[c] == quests[i]["city"] for g_ in givers(qq_, "2", {c})[0]]
+        who_ = g_all_[0].name if g_all_ else ""
+        pre_ = [clean((Q.get(p_) or {}).get("1")) for p_ in (qq_.get("13") or [])[:1] + [abs(g_) for g_ in (qq_.get("12") or [])]]
+        pre_ = [n_ for n_ in dict.fromkeys(pre_) if n_ and n_ != quests[i]["name"]]
+        city[quests[i]["city"]].append(quests[i]["name"] + (f" (from {who_}" if who_ else " (") +
+                                       (("; needs " + join_and(pre_[:2]) + " first") if pre_ else "") + ")")
+        if not pre_ and not qq_.get("25"):
+            lead_ids.append(i)
+            if g_all_ and g_all_[0].pts: at[i] = tuple(g_all_[0].pts[0][:3])
+    return city, lead_ids, at
+def trainer_lines(name, pt, extra, where, via=""):
+    """The lines of a class training side step: where the trainer stands, what the stop costs, and what is not checked."""
+    town_ = CITIES.get(pt[2])
+    unsure_ = "" if town_ else " A trainer outside a capital is taken to teach every rank, as in Classic (not checked on Forever)."
+    cost_ = (f"{via}; " if via else "") + ("on the way" if extra <= 60 else f"{mins_text(extra)} {where}")
+    return [f"    .goto {AREA2MAP[pt[2]]},{pt[0]:.1f},{pt[1]:.1f}",
+            f"    >>|cRXP_WARN_Class training:|r train your new spells with |cRXP_FRIENDLY_{name}|r" + (f" in {town_}" if town_ else "") +
+            f" |cRXP_WARN_({cost_}). Training stops come every few levels, never more than {TRAIN_BEHIND} apart; train more often if you like.{unsure_}|r",
+            f"    .trainer >>Train your class spells"] + ([f"    .target {name}"] if OKTARGET(name) else [])
+VENDOR_GAP_MIN = 60        # a stretch of a guide this many minutes long with no vendor gets a "sell here" note before it
+_VEND = {}
+def _vendors(area):
+    """Alliance vendors (and whether each repairs) with a spawn in this area: [(x, y, name, repairs)]."""
+    if area not in _VEND:
+        _VEND[area] = [(p_[0], p_[1], clean(n_.get("1")), bool((n_.get("15") or 0) & 16384)) for n_ in NPC.values()
+                       if n_.get("13") in FRIENDLY and (n_.get("15") or 0) & (4 | 16384)
+                       for p_ in (area_map(n_.get("7")).get(str(area)) or []) if len(p_) >= 2 and p_[0] is not None]
+    return _VEND[area]
+def vendor_notes(P):
+    """{id(step): (vendor name, its point, minutes, repairs)}: a stop within 60 yards of a vendor after which the part runs
+    VENDOR_GAP_MIN minutes or more (travel and work of the planned steps) before it passes another one."""
+    passes, t = [], 0.0
+    for st in P["steps"]:
+        if st.get("cond"): continue
+        t += st.get("travel_s", 0) + st.get("act_s", 0)
+        if not st.get("p") or st["kind"] in "SB": continue
+        near_ = [(yards0(st["p"], (x_, y_, st["p"][2])), nm_, (x_, y_, st["p"][2]), r_) for x_, y_, nm_, r_ in _vendors(st["p"][2])]
+        near_ = [x_ for x_ in near_ if x_[0] <= 60]
+        if near_: passes.append((t, st, min(near_, key=lambda x_: (not x_[3], x_[0]))))
+    out = {}
+    for j, (t0, st, v) in enumerate(passes):
+        t1 = passes[j + 1][0] if j + 1 < len(passes) else t
+        if t1 - t0 >= VENDOR_GAP_MIN * 60 and v[1] and AREA2MAP.get(v[2][2]):
+            out[id(st)] = (v[1], v[2], int((t1 - t0) // 60), v[3])
+    return out
 def emit_part(z, P, k, suggestions):
     quests, parts = z["quests"], z["parts"]
     _END_NEEDED.discard((z["name"], k))           # set again below if an optional elite step needs the closing label
@@ -3888,18 +4006,17 @@ def emit_part(z, P, k, suggestions):
     has_hs = any(t["kind"] == "S" for t in P["steps"])
     # Lead-ins: quests handed in here that no earlier guide picks up but a city offers. Named with the NPC and what they
     # need, on the first step and (part 1) in an optional step shown before the trip.
-    city, lead_ids = collections.defaultdict(list), []
-    for i in sorted(set(P["turned"])):
-        qq_ = quests[i]["q"]
-        if not (quests[i]["inbound"] and quests[i]["city"]): continue
-        if any(guide_order(b) < guide_order(z["name"]) for b in sorted(GUIDE_TAKES.get(i, ())) if b != z["name"]): continue
-        who_ = next((g_.name for c in sorted(CITIES) if CITIES[c] == quests[i]["city"] for g_ in givers(qq_, "2", {c})[0]), "")
-        pre_ = [clean((Q.get(p_) or {}).get("1")) for p_ in (qq_.get("13") or [])[:1] + [abs(g_) for g_ in (qq_.get("12") or [])]]
-        pre_ = [n_ for n_ in dict.fromkeys(pre_) if n_ and n_ != quests[i]["name"]]
-        city[quests[i]["city"]].append(quests[i]["name"] + (f" (from {who_}" if who_ else " (") +
-                                       (("; needs " + join_and(pre_[:2]) + " first") if pre_ else "") + ")")
-        if not pre_ and not qq_.get("25"): lead_ids.append(i)
-    city_lines = [f"    >>|cRXP_WARN_Optional lead-ins to pick up in {c} before you come: {'; '.join(n[:6])}|r" for c, n in sorted(city.items())]
+    city, lead_ids, _ = lead_ins(z, P)
+    # part 1 of a chain guide: only the cities whose lead-ins pay for the trip (the minutes it adds to the way in)
+    lt_ = LEAD_TRIP.get(z["name"]) if k == 1 else None
+    if lt_ is not None:
+        for c in [c for c in city if c not in lt_]: del city[c]
+        lead_ids = [i for i in lead_ids if quests[i]["city"] in lt_]
+    def _lead_cost(c):
+        if lt_ is None or c not in lt_: return ""
+        x_, from_ = lt_[c]
+        return (" (on the way" if x_ <= 60 else f" ({mins_text(x_)} more than going straight there") + (f" from {join_and(from_)})" if from_ else ")")
+    city_lines = [f"    >>|cRXP_WARN_Optional lead-ins to pick up in {c} before you come{_lead_cost(c)}: {'; '.join(n[:6])}|r" for c, n in sorted(city.items())]
     lead_step = k == 1 and bool(city_lines and lead_ids)
     groups, i, S = [], 0, list(P["steps"])
     # A pickup step "Kill X until one drops <item that starts the quest>" also kills X for a quest already
@@ -4211,6 +4328,7 @@ def emit_part(z, P, k, suggestions):
     # ("every player sees": not gated, no condition lines)
     _first_any = next((j for j, g_ in enumerate(groups) if not GATED(g_[0]) and not WHO(g_[0]) and not info[id(g_)]["lines"] and g_[0]["kind"] not in "SB"
                        and not (g_[0]["kind"] == "O" and g_[0]["o"]["kind"] == "blind")), None)
+    vnotes_ = vendor_notes(P)
     for gi, grp in enumerate(groups):          # a hearth step completes together with the first step after it that is not optional
         if grp[0]["kind"] != "S": continue
         gj = next((j for j in range(gi + 1, len(groups)) if ORD(groups[j])), None)
@@ -4275,6 +4393,20 @@ def emit_part(z, P, k, suggestions):
             L += ["step", f"    #label czgb{k}x{gi}", "    #czgnote bridge"] + [ln[0] for ln in bridge[gi]] + [
                   f"    .goto {AREA2MAP[bp_[2]]},{bp_[0]:.1f},{bp_[1]:.1f},60 >>|cRXP_WARN_Carry on to the next marked spot.|r "
                   "Optional steps above that you could not do close when you get there."]
+        tr_ = [x_ for t in grp for x_ in (t.get("train_here") or [])]
+        vn_ = next((vnotes_[id(t)] for t in grp if id(t) in vnotes_), None)
+        if tr_ or vn_:
+            # side steps shown with this stop and open until the next step every character makes
+            gj_ = next((j for j in range(gi + 1, len(groups)) if ORD(groups[j])), None)
+            lab_ = labels.setdefault(gj_, f"czgtr{k}x{gi}") if gj_ is not None else "next"
+            for cls_, npc_, name_, pt_, extra_, via_ in tr_:
+                L += [f"step << {cls_}", "    #completewith " + lab_] + trainer_lines(name_, pt_, extra_, "from here", via_)
+            if vn_:
+                vname_, vpt_, vmins_, vrep_ = vn_
+                L += ["step", "    #completewith " + lab_, f"    .goto {AREA2MAP[vpt_[2]]},{vpt_[0]:.1f},{vpt_[1]:.1f}",
+                      f"    +|cRXP_WARN_{'Sell and repair' if vrep_ else 'Sell your loot'} here, at|r |cRXP_FRIENDLY_{vname_}|r|cRXP_WARN_: the next "
+                      f"{vmins_} min of this guide pass no vendor.|r Tick this box when done; it also closes when you go on."]
+                if OKTARGET(vname_): L.append(f"    .target {vname_}")
         if s["kind"] == "O" and s["o"]["kind"] == "blind":
             # Work the data cannot follow (no objective list, or an item with no known source). The step says so and can
             # never hold the guide up for good: with a place it is a step the player ticks off himself; without one it
@@ -4730,16 +4862,13 @@ def emit_part(z, P, k, suggestions):
         # taken along if a later guide hands it in. Shown only to a character who carries the quest; counts no XP here.
         # A quest picked up in an earlier part leaves the zone with that part: its errand stands at the end of that
         # part, before the guide that comes next (Seeking Wisdom at the end of Duskwood part 1, The Doomed Fleet for Wetlands).
-        acc_here_ = {t["q"] for t in P["steps"] if t["kind"] == "A"}
-        errands = sorted((v for v in z["carried"] if v.get("city_end") and not v["ends"] and v["city_end"][1].pts[0][2] in AREA2MAP
-                          and (v["id"] in acc_here_ or (k == len(parts) and not any(v["id"] in {t["q"] for t in P_["steps"] if t["kind"] == "A"} for P_ in parts)))),
-                         key=lambda v: (v["city_end"][0], v["city_end"][1].name, v["id"]))
+        errands = part_errands(z, P, k)
         nxt_ = NEXT_GUIDE.get(P["title"]) or (parts[k]["title"] if k < len(parts) else None)
         for v in errands:                     # side steps: they never hold the guide; the closing step below does the waiting
             town, g = v["city_end"]
             xp_ = adjusted_xp(v["id"], P["end"])
             L += ["step", f"    #completewith czgcity{k}", f"    .isOnQuest {v['id']}", f"    .goto {AREA2MAP[g.pts[0][2]]},{g.pts[0][0]:.1f},{g.pts[0][1]:.1f}",
-                  f"    >>|cRXP_WARN_{city_way(town, z['name'], nxt_)}|r " + (TALK_ICON + "Talk to" if g.kind == "npc" else "Click the") + f" |cRXP_FRIENDLY_{g.name}|r",
+                  f"    >>|cRXP_WARN_{errand_way(z['name'], k, town, nxt_)}|r " + (TALK_ICON + "Talk to" if g.kind == "npc" else "Click the") + f" |cRXP_FRIENDLY_{g.name}|r",
                   f"    .turnin {v['id']} >>Turn in {v['name']}" + (f" (+{xp_:,} XP, extra: not counted in the plan)" if xp_ else "")]
             for f_ in sorted(Q):
                 qf = Q[f_]
@@ -4758,6 +4887,11 @@ def emit_part(z, P, k, suggestions):
                   "this step closes by itself when they are done. To leave them out, tick this box.|r"]
     if k == len(parts) and TAIL.get(z["name"]):
         L += [re.sub(r"\{map:(\d+)\}", lambda m: str(AREA2MAP[int(m.group(1))]), ln) for ln in TAIL[z["name"]]]
+    # class training on the way to the next guide: one side step per class, open until the guide's closing tick step (a
+    # side step still open at the end would keep the next guide from loading)
+    for cls_, npc_, name_, pt_, extra_, via_ in CLASS_STOPS.get((z["name"], k), []):
+        L += [f"step << {cls_}", f"    #completewith czgend{k}"] + trainer_lines(name_, pt_, extra_, "on the way to the next guide", via_)
+        _END_NEEDED.add((z["name"], k))
     if tail_open or (z["name"], k) in _END_NEEDED:      # side steps still open at the end close with the step before the last one
         L += ["step", f"    #label czgend{k}", "    #czgnote end",
               f"    +|cRXP_WARN_End of {P['title']}.|r Optional steps are still open above: do the ones you can, then click this line to finish.",
@@ -6134,6 +6268,76 @@ if __name__ == "__main__":
                 for key in [k for k in SUM if k[0] == n]: del SUM[key]
                 BUILT[n] = full(n)
 
+    # ---- side trips at the ends of guide parts ----
+    _plan_rows = {(r_["zone"], r_["part"]): r_ for r_ in (PLAN_IN or {}).get("guides", [])}
+    def part_ends_of(n, k0):
+        """(first, last) point of part k0 of zone n: from this build, else from the plan's guide rows."""
+        z_ = (BUILT.get(n) or [None])[0]
+        if z_ and k0 < len(z_["parts"]): return part_ends(z_["parts"][k0])
+        r_ = _plan_rows.get((n, k0))
+        return (r_.get("first"), r_.get("last")) if r_ else (None, None)
+    def part_leg(n, k0):
+        """The way out of part k0 of zone n to the guide part the chain does next: (its last point, the next part's first
+        point, the flight points known on the way, the level), or None (a side guide, the end of the chain)."""
+        if (n, k0) in order:
+            i_ = order.index((n, k0))
+            if i_ + 1 >= len(order): return None
+            nxt_, done_, start_ = order[i_ + 1], {ref} | {z_ for z_, _ in order[:i_ + 1]}, ref
+        elif n in STARTERS and order and (n, k0 + 1) not in _plan_rows and not ((BUILT.get(n) or [None])[0] and k0 + 1 < len(BUILT[n][0]["parts"])):
+            nxt_, done_, start_ = order[0], {n}, n
+        else: return None
+        last_, first_ = part_ends_of(n, k0)[1], part_ends_of(*nxt_)[0]
+        if not last_ or not first_: return None
+        z_ = (BUILT.get(n) or [None])[0]
+        lvl_ = z_["parts"][k0]["end"] if z_ and k0 < len(z_["parts"]) else _plan_rows.get((n, k0), {}).get("end", 30)
+        return tuple(last_), tuple(first_), known_fps(frozenset(done_), start_), lvl_
+    def errand_extra(errs, towns, leg):
+        """Seconds the hand-ins of these towns add to the way out of a part (each NPC in turn, the walk in the city and a
+        talk each), or None."""
+        last_, first_, kn_, lvl_ = leg
+        via_ = [v_ for v_ in errs if v_["city_end"][0] in towns]
+        a_ = trip_secs([last_] + [v_["city_end"][1].pts[0][:3] for v_ in via_] + [first_], kn_, lvl_)
+        b_ = trip_secs([last_, first_], kn_, lvl_)
+        return None if a_ is None or b_ is None else a_ - b_ + TALK_SEC * len(via_)
+    def price_errands(n, k0):
+        """The towns whose hand-ins pay for the trip at the end of part k0 of zone n -> ({town: seconds it adds}, [ids of
+        the towns that do not pay]); a town is dropped, the worst first, while what it adds to the way is longer than
+        grinding its XP at the part's level."""
+        z_ = BUILT[n][0]; P_ = z_["parts"][k0]
+        errs, leg = part_errands(z_, P_, k0 + 1), part_leg(n, k0)
+        if not errs or not leg: return {}, []
+        towns = list(dict.fromkeys(v_["city_end"][0] for v_ in errs))
+        worth = {t_: sum(adjusted_xp(v_["id"], P_["end"]) for v_ in errs if v_["city_end"][0] == t_) / grind_rate(P_["end"]) for t_ in towns}
+        while towns:
+            all_ = errand_extra(errs, set(towns), leg)
+            if all_ is None: return {}, []
+            add = {t_: all_ - (errand_extra(errs, set(towns) - {t_}, leg) or 0.0) for t_ in towns}
+            worst = max(towns, key=lambda t_: (add[t_] - worth[t_], t_))
+            if add[worst] <= worth[worst]: return add, [v_["id"] for v_ in errs if v_["city_end"][0] not in towns]
+            towns.remove(worst)
+        return {}, [v_["id"] for v_ in errs]
+    if not (PLAN_IN is None and _only):
+        # City errands (quests handed in in Stormwind or Ironforge on the way out of a guide part) cost the way through the
+        # city; a town's hand-ins stay only where they pay more XP than grinding gives in the minutes they add. The pickups
+        # of the others are taken out and the zone is built again.
+        changed = []
+        for n in names:
+            z = BUILT[n][0]
+            if not z: continue
+            gone_ = [i for k0 in range(len(z["parts"])) for i in price_errands(n, k0)[1]]
+            if gone_:
+                EXTRA_EXCL[n] = frozenset(EXTRA_EXCL.get(n, frozenset()) | set(gone_)); changed.append((n, gone_))
+        if changed:
+            say("city errands that do not pay for the trip, removed: " + ", ".join(f"{n} {sorted(g_)}" for n, g_ in changed))
+            for n, _g in changed:
+                for key in [k for k in SUM if k[0] == n]: del SUM[key]
+                BUILT[n] = full(n)
+        for n in names:
+            if not BUILT[n][0]: continue
+            for k0 in range(len(BUILT[n][0]["parts"])):
+                add_ = price_errands(n, k0)[0]
+                if add_: ERRAND_TRIP[(n, k0 + 1)] = add_
+
     if not _only:
         # carried quests counted because an earlier guide picks them up as a counted step (in the planning builds): the
         # same held against the final builds
@@ -6554,6 +6758,7 @@ if __name__ == "__main__":
         # the way into the part that comes next (a later part has its own note: where you land)
         arr_ = (ARRIVE.get(f"{r2['zone']} part {r2['part'] + 1}") if r2["part"] else None) or ARRIVE.get(r2["zone"])
         if arr_: L.append(f"    >>|cRXP_WARN_Getting to {r2['zone']}:|r {arr_}")
+        for c_, t_ in CLASS_NOTES.get((n, k + 1), []): L.append(f"    >>|cRXP_WARN_{t_}|r << {c_}")       # shown to that class only
         if ask: L.append(f"    .xp {ask} >>Reach level {ask}")
         if r2["map_in"] and r2["map_in"] != r["map_out"]: L.append(f"    .zone {r2['map_in']} >>Travel to {r2['zone']}")
         elif not ask: L.append(f"    .xp {min(r2['arrive'], level_of(r['x_out'])[0])} >>Go on with the next guide")
@@ -7012,6 +7217,165 @@ if __name__ == "__main__":
                 PP_["hearths"], PP_["hearth_saved"] = len(used_), sum(st.get("saved", 0) for st in used_)
         if hs_late: say(f"hearths on cooldown from the guide before: {len(hs_late)}, {sum(x_ for _, x_ in hs_late) / 60:.1f} min run instead "
                         f"({', '.join(f'{a_} {b_ / 60:.1f}' for a_, b_ in hs_late)})")
+    # ---- lead-ins, class training and class teleports along the chain ----
+    # The plan stays classless: what follows only adds optional steps and lines; the chain and its numbers do not change.
+    CLASS_SUMMARY = {}
+    if order and not (PLAN_IN is None and _only):
+        def area_set(n): return {a_ for a_, nm_ in ZONES.items() if nm_ == n} | set(GROUPS.get(n, ()))
+        def chain_leg(i_):
+            """(last point of chain part i_, first point of the part after it, known flight points, level), or None."""
+            if i_ + 1 >= len(order): return None
+            a_, b_ = PI[order[i_]], PI[order[i_ + 1]]
+            if not a_.get("last") or not b_.get("first"): return None
+            done_ = frozenset({ref} | {z_ for z_, _ in order[:i_ + 1]})
+            return tuple(a_["last"]), tuple(b_["first"]), known_fps(done_, ref), level_of(a_["x_out"])[0]
+        # Lead-ins of the first part of each chain guide: a city stays when picking its lead-ins up on the way in costs
+        # fewer minutes than grinding their XP takes. The first chain guide is priced from the end of every starting zone.
+        for i_, t in enumerate(order):
+            n, k0 = t
+            if k0 != 0 or n not in BUILT: continue
+            z, P = BUILT[n][0], BUILT[n][0]["parts"][0]
+            city_, ids_, at_ = lead_ins(z, P)
+            if not city_: continue
+            ways_ = ([(chain_leg(i_ - 1), None)] if i_ else
+                     [((tuple(PI[s_]["last"]), tuple(PI[t]["first"]), known_fps(frozenset({s_[0]}), s_[0]), P["arrive"]), s_[0])
+                      for s_ in sorted(PI) if PI[s_].get("kind") == "start" and tuple(PI[s_].get("next") or ()) == t and PI[s_].get("last") and PI[t].get("first")])
+            pay_ = {}
+            turned_ = {st["q"] for P_ in z["parts"] for st in P_["steps"] if st["kind"] == "T"}
+            def opened(ids):
+                """The quests this guide hands in that hang on these lead-ins (their follow-ups, at any depth)."""
+                got_ = set(ids); out_ = set()
+                for _ in range(8):
+                    new_ = {i for i in turned_ - got_ - out_ if set((Q.get(i) or {}).get("13") or []) & (got_ | out_)
+                            or {abs(g_) for g_ in ((Q.get(i) or {}).get("12") or [])} & (got_ | out_) or (Q.get(i) or {}).get("25") in (got_ | out_)}
+                    if not new_: break
+                    out_ |= new_
+                return out_
+            for c_ in city_:
+                cid_ = [i for i in ids_ if z["quests"][i]["city"] == c_ and i in at_]
+                if not cid_: continue
+                # what the lead-ins pay: their own XP and that of the quests of this guide that open only with them
+                worth_ = sum(adjusted_xp(i, P["arrive"]) for i in set(cid_) | opened(cid_)) / grind_rate(P["arrive"])
+                for way_, from_ in ways_:
+                    if not way_: continue
+                    last_, first_, kn_, lvl_ = way_
+                    a_ = trip_secs([last_] + [at_[i] for i in cid_] + [first_], kn_, lvl_)
+                    b_ = trip_secs([last_, first_], kn_, lvl_)
+                    if a_ is None or b_ is None: continue
+                    x_ = a_ - b_ + TALK_SEC * len(cid_)
+                    if x_ < worth_:
+                        old_ = pay_.get(c_)
+                        pay_[c_] = (min(x_, old_[0]) if old_ else x_, (old_[1] if old_ else []) + ([from_] if from_ else []))
+            LEAD_TRIP[n] = pay_
+        # Class trainers and teleports
+        TP = TRAINER_DATA.get("teleports", {})
+        def fp_point(nm):
+            v_ = TRAVEL_FP.get(nm)
+            if not v_: return None
+            return (v_[1], v_[2], int(v_[0])) if v_[1] is not None else city_fm(int(v_[0]))
+        zone_lo = {}
+        for t in order:
+            for a_ in area_set(t[0]): zone_lo.setdefault(zone_of(a_), PI[t]["arrive"])
+        safe_ = set(CITIES) | {zone_of(a_) for s_ in STARTERS for a_ in area_set(s_)}
+        def usable(pt, lvl): return zone_of(pt[2]) in safe_ or lvl >= zone_lo.get(zone_of(pt[2]), 99) - 3
+        trainers = {}
+        for c_, rows_ in sorted(TRAINER_DATA.get("trainers", {}).items()):
+            best_ = {}
+            for npc_, name_, a_, x_, y_ in rows_:
+                pt_ = (float(x_), float(y_), int(a_))
+                if int(a_) in CITY_WIDTH:          # in a capital: the trainer nearest its flight master (or the portal)
+                    fm_ = city_fm(int(a_)); d_ = city_yards(fm_, pt_) if fm_ else 0.0
+                    if int(a_) not in best_ or d_ < best_[int(a_)][0]: best_[int(a_)] = (d_, (npc_, name_, pt_))
+                else: best_[(npc_, int(a_))] = (0.0, (npc_, name_, pt_))
+            trainers[c_] = [v_[1] for _, v_ in sorted(best_.items(), key=lambda kv: str(kv[0]))]
+        def fp_town(d_): return d_.split(",")[0] if int(TRAVEL_FP[d_][0]) in CITIES else d_.split(",")[1].strip()
+        def teleports(c_, lvl, first_, kn_):
+            """[(destination flight point, seconds from the cast to the next part's first point)] for a class at this level."""
+            tp_ = TP.get(c_)
+            if not tp_ or lvl < tp_["level"]: return []
+            out_ = []
+            for d_ in tp_["to"]:
+                dp_ = fp_point(d_)
+                s_ = trip_secs([dp_, first_], kn_ | {d_}, lvl) if dp_ else None
+                if s_ is not None: out_.append((d_, dp_, tp_["cast_sec"] + s_))
+            return out_
+        opps = collections.defaultdict(list)
+        for i_, t in enumerate(order):
+            leg = chain_leg(i_)
+            if leg:
+                last_, first_, kn_, lvl_ = leg
+                direct_ = trip_secs([last_, first_], kn_, lvl_)
+                if direct_ is not None:
+                    for c_ in trainers:
+                        tps_ = teleports(c_, lvl_, first_, kn_)
+                        if tps_:        # a teleport alone beating the way: a line in the closing step
+                            d_, dp_, s_ = min(tps_, key=lambda x_: x_[2])
+                            if direct_ - s_ >= 120:
+                                town_ = fp_town(d_)
+                                CLASS_NOTES.setdefault((t[0], t[1] + 1), []).append((c_,
+                                    f"{c_}: Teleport: {town_}, then on from there: {mins_text(direct_ - s_)} less than the way below"
+                                    + (f" (needs {TP[c_]['needs']})" if TP[c_].get("needs") else "") + ". Class teleports as in Classic; not checked on Forever."))
+                                CLASS_SUMMARY.setdefault(c_, {}).setdefault("teleport_min", 0.0)
+                                CLASS_SUMMARY[c_]["teleport_min"] += (direct_ - s_) / 60
+                        best_ = None
+                        for npc_, name_, pt_ in trainers[c_]:
+                            tpo_ = [(d_, dp_, TP[c_]["cast_sec"]) for d_, dp_, _ in tps_ if dp_ and (dp_[2] == pt_[2] or zone_of(dp_[2]) == zone_of(pt_[2]))]
+                            if not usable(pt_, lvl_) and not tpo_: continue
+                            a_ = trip_secs([last_, pt_, first_], kn_, lvl_) if usable(pt_, lvl_) else None
+                            via_ = ""
+                            for d_, dp_, cast_ in tpo_:
+                                b_ = trip_secs([dp_, pt_, first_], kn_ | {d_}, lvl_)
+                                if b_ is not None and (a_ is None or cast_ + b_ < a_): a_, via_ = cast_ + b_, "Teleport: " + fp_town(d_)
+                            if a_ is None: continue
+                            x_ = max(TRAIN_SEC, a_ + TRAIN_SEC - direct_)
+                            if best_ is None or x_ < best_[0]: best_ = (x_, npc_, name_, pt_, via_)
+                        if best_: opps[c_].append(dict(t=i_ * 10000, lvl=lvl_, at=("end", t), who=best_[1:], cost=best_[0]))
+            if t[0] not in BUILT: continue
+            steps_ = [st for st in BUILT[t[0]][0]["parts"][t[1]]["steps"] if not st.get("cond") and st.get("p") and st["kind"] not in "SB"]
+            for c_ in trainers:
+                for npc_, name_, pt_ in trainers[c_]:
+                    if int(pt_[2]) in CITY_WIDTH: continue
+                    near_ = [(yards(tuple(st["p"]), pt_), j_, st) for j_, st in enumerate(steps_)
+                             if zone_of(st["p"][2]) == zone_of(pt_[2]) and usable(pt_, st["level"])]
+                    if not near_: continue
+                    d_, j_, st = min(near_, key=lambda x_: (x_[0], x_[1]))
+                    x_ = 2 * d_ / speed(st["level"]) + TRAIN_SEC
+                    if x_ <= 120: opps[c_].append(dict(t=i_ * 10000 + 1 + j_, lvl=st["level"], at=("step", st), who=(npc_, name_, pt_, ""), cost=x_))
+        def schedule(ops, lag, start_lvl):
+            """The cheapest set of training stops so that the character is never more than `lag` levels past the last
+            training, where the route offers a stop in time (otherwise the first one after it)."""
+            ops = sorted(ops, key=lambda o_: o_["t"]); lv_ = [o_["lvl"] for o_ in ops]; n_ = len(ops)
+            def reach(l0, j0):
+                if any(l0 + 2 <= lv_[m_] <= l0 + lag for m_ in range(j0 + 1, n_)): return l0 + lag
+                return min([lv_[m_] for m_ in range(j0 + 1, n_) if lv_[m_] > l0 + lag] or [99])
+            INF = float("inf"); dp, back = [INF] * n_, [None] * n_
+            r0 = reach(start_lvl, -1)
+            for k_, o_ in enumerate(ops):
+                if o_["lvl"] < start_lvl + 2: continue
+                if o_["lvl"] <= r0: dp[k_], back[k_] = o_["cost"], -1
+                for j_ in range(k_):
+                    if dp[j_] < INF and lv_[j_] < o_["lvl"] <= reach(lv_[j_], j_) and dp[j_] + o_["cost"] < dp[k_]:
+                        dp[k_], back[k_] = dp[j_] + o_["cost"], j_
+            ends_ = [k_ for k_ in range(n_) if dp[k_] < INF and reach(lv_[k_], k_) >= 60]
+            if not ends_: return []
+            k_ = min(ends_, key=lambda k_: (dp[k_], k_)); out_ = []
+            while k_ is not None and k_ >= 0: out_.append(ops[k_]); k_ = back[k_]
+            return out_[::-1]
+        start_lvl_ = level_of(x_ref)[0] // 2 * 2
+        for c_ in sorted(opps):
+            stops_ = schedule(opps[c_], TRAIN_BEHIND, start_lvl_)
+            for o_ in stops_:
+                npc_, name_, pt_, via_ = o_["who"]
+                stop_ = (c_, npc_, name_, pt_, o_["cost"], via_)
+                if o_["at"][0] == "end": CLASS_STOPS.setdefault((o_["at"][1][0], o_["at"][1][1] + 1), []).append(stop_)
+                else: o_["at"][1].setdefault("train_here", []).append(stop_)
+            CLASS_SUMMARY.setdefault(c_, {}).update(train_stops=len(stops_), train_min=round(sum(o_["cost"] for o_ in stops_) / 60, 1),
+                                                    levels=[o_["lvl"] for o_ in stops_])
+        for c_ in CLASS_SUMMARY:
+            CLASS_SUMMARY[c_]["teleport_min"] = round(CLASS_SUMMARY[c_].get("teleport_min", 0.0), 1)
+        say("class training (optional class steps, not in the plan's numbers): " + "; ".join(
+            f"{c_} {v_.get('train_stops', 0)} stops {v_.get('train_min', 0)} min" + (f", teleports save {v_['teleport_min']} min" if v_.get("teleport_min") else "")
+            for c_, v_ in sorted(CLASS_SUMMARY.items())))
     built = [BUILT[n] for n in names]          # the finished guides as a list (never_picked_up() reads it by this name)
     emit_order = [(n, k) for n in sorted(STARTERS & set(names)) for k in range(len(BUILT[n][0]["parts"]))] + \
                  [t for t in order if t[0] in BUILT] + [t for t in SIDE if t[0] in BUILT]
@@ -7330,7 +7694,8 @@ end
     json.dump(dict(report=report, inputs=inputs, run=run, model=model, splits=SPLITS,
                    travel={n: round(BUILT[n][0]["travel"]) for n in names},
                    greedy_travel={n: round(BUILT[n][0]["greedy_travel"]) for n in names},
-                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}, dungeon_parts=DPARTS), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
+                   done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}, dungeon_parts=DPARTS,
+                   class_steps=CLASS_SUMMARY), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
     for r in report:
         if r["status"] == "ok":
             say(f"{r['title']:<52} q{r['qlo']}-{r['qhi']} quests {r['quests']:>3} qXP {r['xp']:>7,} kXP {r['kill_xp']:>7,} grind {r['grind_xp']:>6,} "
