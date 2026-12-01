@@ -9,7 +9,7 @@
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "8f239ca0ffaf"
+    local BUILD = "e8d23926fbca"
     local GROUP = "Zero Dollar XP Dungeon Quests (A)"
     -- dungeon name -> the guide's full name (its level band is part of it): a guide whose band changed keeps its place
     local NAMES = {["The Hall of Thanes"] = "13-18 The Hall of Thanes", ["The Deadmines"] = "17-26 The Deadmines", ["Ruins of Lordaeron"] = "15-20 Ruins of Lordaeron", ["Wailing Caverns"] = "17-24 Wailing Caverns", ["Shadowfang Keep"] = "22-30 Shadowfang Keep", ["Blackfathom Deeps"] = "24-32 Blackfathom Deeps", ["The Stockade"] = "24-32 The Stockade", ["Excavation Site: Wetlands"] = "24-29 Excavation Site: Wetlands", ["Gnomeregan"] = "29-38 Gnomeregan", ["City of Dalaran"] = "28-33 City of Dalaran", ["Razorfen Kraul"] = "29-38 Razorfen Kraul", ["Scarlet Monastery"] = "34-45 Scarlet Monastery", ["The Drowned City"] = "35-40 The Drowned City", ["Razorfen Downs"] = "37-46 Razorfen Downs", ["Uldaman"] = "41-51 Uldaman", ["Krol'dok Stronghold"] = "40-45 Krol'dok Stronghold", ["Zul'Farrak"] = "44-54 Zul'Farrak", ["Maraudon"] = "46-55 Maraudon", ["Alcaz Prison"] = "48-53 Alcaz Prison", ["The Temple of Atal'Hakkar"] = "50-56 The Temple of Atal'Hakkar", ["Blackrock Depths"] = "52-60 Blackrock Depths", ["Blackmaw Hold"] = "55-60 Blackmaw Hold", ["Blackrock Spire"] = "55-60 Blackrock Spire", ["Dire Maul"] = "56-60 Dire Maul", ["Scholomance"] = "58-60 Scholomance", ["Stratholme"] = "58-60 Stratholme", ["The Shaper's Terrace"] = "58-60 The Shaper's Terrace"}
@@ -53,6 +53,451 @@ local function WithIcons(text)
     end))
 end
 
+-- What the game checks before it offers each quest of these guides, from the quest data they were planned with
+-- (read by AdaptiveQuests.lua): p pre-quests (one is enough), g pre-quests (all), pa a quest that must be in the
+-- log, l required level, x quests only one of which can be done, b the quest a breadcrumb leads to, gd the guide
+-- that hands the quest in, w where a quest no guide here covers starts (giver|zone|x,y|level).
+do
+    local _, addon = ...
+    local PLAN_PRE = {
+    [17] = {p = {2500}, l = 38},
+    [65] = {l = 14},
+    [132] = {p = {65}, l = 14},
+    [135] = {p = {132}, l = 14},
+    [141] = {p = {135}, l = 14},
+    [142] = {p = {141}, l = 14},
+    [155] = {p = {142}, l = 14},
+    [166] = {p = {155}, l = 14},
+    [167] = {l = 15},
+    [168] = {l = 14},
+    [203] = {l = 30},
+    [204] = {l = 30},
+    [205] = {p = {207}, l = 30},
+    [207] = {g = {204, 203}, l = 30},
+    [214] = {p = {155}, l = 14},
+    [261] = {l = 34},
+    [275] = {p = {277}, l = 20},
+    [276] = {l = 20},
+    [277] = {p = {276}, l = 20},
+    [303] = {l = 22},
+    [373] = {l = 16},
+    [377] = {l = 22},
+    [378] = {p = {303}, l = 22},
+    [386] = {l = 22},
+    [387] = {l = 22},
+    [388] = {l = 22},
+    [389] = {p = {373}, l = 16},
+    [391] = {p = {389}, l = 16},
+    [392] = {p = {391}, l = 16},
+    [484] = {l = 18},
+    [704] = {p = {739}, l = 30},
+    [709] = {l = 30},
+    [720] = {l = 35},
+    [721] = {p = {720}, l = 35},
+    [722] = {p = {721}, l = 35},
+    [723] = {p = {722}, l = 35},
+    [724] = {p = {723}, l = 35},
+    [725] = {p = {724}, l = 35},
+    [726] = {p = {725}, l = 35},
+    [738] = {l = 30},
+    [739] = {p = {738}, l = 30},
+    [762] = {p = {726}, l = 35},
+    [865] = {l = 13},
+    [959] = {l = 14},
+    [971] = {l = 18},
+    [1050] = {l = 28},
+    [1052] = {p = {261}, l = 34},
+    [1053] = {p = {1052}, l = 34},
+    [1100] = {l = 29},
+    [1101] = {p = {1100}, l = 29},
+    [1139] = {p = {762}, l = 35},
+    [1142] = {l = 25},
+    [1144] = {l = 23},
+    [1198] = {l = 18},
+    [1199] = {l = 20},
+    [1200] = {l = 18},
+    [1221] = {l = 20},
+    [1275] = {l = 18},
+    [1360] = {l = 33},
+    [1446] = {l = 38},
+    [1448] = {l = 38},
+    [1449] = {p = {1448}, l = 38},
+    [1450] = {p = {1449}, l = 38},
+    [1451] = {p = {1450}, l = 38},
+    [1452] = {p = {1451}, l = 38},
+    [1469] = {p = {1452}, l = 38},
+    [1475] = {p = {1469}, l = 41},
+    [1486] = {l = 13},
+    [1487] = {l = 15},
+    [1491] = {p = {865}, l = 13},
+    [1649] = {l = 20},
+    [1650] = {p = {1649}, l = 20},
+    [1651] = {p = {1650}, l = 20},
+    [1652] = {p = {1651}, l = 20},
+    [1653] = {p = {1652}, l = 20},
+    [1654] = {p = {1653}, l = 20},
+    [1699] = {l = 20},
+    [1701] = {p = {1702}, l = 20},
+    [1702] = {p = {1699}, l = 20},
+    [1740] = {l = 20},
+    [1947] = {l = 30},
+    [1949] = {p = {1947}, l = 30},
+    [1950] = {p = {1949}, l = 30},
+    [1951] = {p = {1950}, l = 30},
+    [1954] = {l = 35},
+    [1955] = {p = {1954}, l = 35},
+    [1956] = {p = {1955}, l = 35},
+    [2040] = {l = 15},
+    [2198] = {l = 37},
+    [2199] = {p = {2198}, l = 37},
+    [2200] = {p = {2199}, l = 37},
+    [2201] = {p = {2200}, l = 37},
+    [2204] = {p = {2201}, l = 37},
+    [2240] = {l = 35},
+    [2278] = {l = 40},
+    [2279] = {p = {2278}, l = 40},
+    [2361] = {p = {2204}, l = 37},
+    [2398] = {l = 35, b = 2240},
+    [2418] = {l = 30},
+    [2500] = {l = 36},
+    [2768] = {l = 40},
+    [2770] = {l = 40},
+    [2846] = {l = 40},
+    [2865] = {l = 40},
+    [2904] = {l = 24},
+    [2922] = {l = 20},
+    [2923] = {l = 20, b = 2922},
+    [2924] = {l = 24},
+    [2926] = {l = 20},
+    [2927] = {l = 20, b = 2926},
+    [2928] = {l = 20},
+    [2929] = {l = 25},
+    [2930] = {l = 25},
+    [2945] = {l = 28},
+    [2947] = {p = {2945}, l = 28},
+    [2948] = {p = {2947}, l = 28},
+    [2951] = {l = 25, x = {4601, 4602}},
+    [2952] = {p = {2951, 4601, 4602}, l = 25, x = {4605, 4606}},
+    [2962] = {p = {2926}, l = 20},
+    [2988] = {l = 40},
+    [2989] = {p = {2988}, l = 40},
+    [2990] = {p = {2989}, l = 40},
+    [2991] = {p = {2990}, l = 40},
+    [2992] = {p = {2991}, l = 40},
+    [2993] = {p = {2992}, l = 40},
+    [2994] = {p = {2993}, l = 40},
+    [3042] = {l = 40},
+    [3370] = {p = {6981}, l = 15},
+    [3373] = {l = 48},
+    [3380] = {w = "Witch Doctor Uzer'i|Feralas|74.4,43.4|46"},
+    [3441] = {l = 40},
+    [3442] = {p = {3441}, l = 40},
+    [3443] = {p = {3442}, l = 40},
+    [3444] = {p = {3380, 3445}, l = 46},
+    [3445] = {l = 46},
+    [3446] = {p = {3444}, l = 46},
+    [3447] = {p = {3444}, l = 46},
+    [3452] = {p = {3443}, l = 40},
+    [3453] = {p = {3452}, l = 40},
+    [3454] = {p = {3453}, l = 40},
+    [3462] = {p = {3454}, l = 40},
+    [3463] = {p = {3462}, l = 40},
+    [3481] = {p = {3463}, l = 40},
+    [3520] = {l = 40},
+    [3523] = {l = 32},
+    [3525] = {p = {3523}, l = 32},
+    [3527] = {p = {3520}, l = 40},
+    [3528] = {p = {4787}, l = 40},
+    [3636] = {l = 39},
+    [3701] = {p = {3702}, l = 50},
+    [3702] = {l = 50},
+    [3801] = {l = 48},
+    [3802] = {p = {3801}, l = 48},
+    [4022] = {p = {3481}, l = 52, x = {4023}},
+    [4023] = {w = "Cyrus Therepentous|Burning Steppes|95.1,31.6|52"},
+    [4024] = {p = {4022, 4023}, l = 52},
+    [4123] = {l = 50},
+    [4126] = {l = 50},
+    [4136] = {l = 48},
+    [4141] = {l = 47},
+    [4142] = {p = {4141}, l = 47},
+    [4143] = {p = {4142}, l = 47},
+    [4144] = {p = {4143}, l = 47},
+    [4182] = {l = 48},
+    [4183] = {p = {4182}, l = 48},
+    [4184] = {p = {4183}, l = 48},
+    [4185] = {p = {4184}, l = 48},
+    [4186] = {p = {4185}, l = 48},
+    [4201] = {l = 50},
+    [4223] = {p = {4186}, l = 48},
+    [4224] = {p = {4223}, l = 48},
+    [4241] = {p = {4224}, l = 48},
+    [4242] = {p = {4241}, l = 48},
+    [4262] = {l = 48},
+    [4263] = {p = {4262}, l = 48},
+    [4264] = {p = {4242}, l = 50},
+    [4282] = {p = {4264}, l = 50},
+    [4286] = {l = 50},
+    [4322] = {p = {4282}, l = 50},
+    [4341] = {p = {3701}, l = 50},
+    [4342] = {p = {4341}, l = 50},
+    [4361] = {p = {4342}, l = 50},
+    [4362] = {p = {4361}, l = 50},
+    [4363] = {p = {4362}, l = 50},
+    [4601] = {w = "The Sparklematic 5200|Gnomeregan|-1.0,-1.0|25"},
+    [4602] = {w = "The Sparklematic 5200|Gnomeregan|-1.0,-1.0|25"},
+    [4701] = {l = 55},
+    [4726] = {l = 50},
+    [4729] = {l = 55},
+    [4734] = {p = {4810}, l = 57},
+    [4735] = {p = {4734}, l = 57},
+    [4742] = {l = 57},
+    [4743] = {p = {4742}, l = 57},
+    [4764] = {l = 57},
+    [4765] = {p = {4764}, l = 57},
+    [4771] = {p = {5531}, l = 57},
+    [4787] = {p = {3527}, l = 40},
+    [4788] = {p = {5065}, l = 40},
+    [4808] = {p = {4726}, l = 50},
+    [4809] = {p = {4808}, l = 50},
+    [4810] = {p = {4809}, l = 50},
+    [4862] = {l = 55},
+    [4866] = {l = 55},
+    [4867] = {l = 55},
+    [5001] = {l = 55},
+    [5002] = {p = {5001}, l = 55},
+    [5047] = {l = 55},
+    [5065] = {p = {3528}, l = 40},
+    [5081] = {p = {5002}, l = 55},
+    [5089] = {l = 55},
+    [5092] = {l = 50},
+    [5097] = {p = {5092}, l = 50},
+    [5102] = {p = {5089}, l = 55},
+    [5122] = {l = 55},
+    [5125] = {p = {5122}, l = 55},
+    [5160] = {l = 57},
+    [5161] = {p = {5160}, l = 57},
+    [5162] = {p = {5161}, l = 57},
+    [5164] = {p = {5162}, l = 57},
+    [5212] = {l = 55},
+    [5213] = {p = {5212}, l = 55},
+    [5214] = {l = 55},
+    [5243] = {l = 55},
+    [5251] = {l = 55},
+    [5262] = {p = {5251}, l = 55},
+    [5263] = {p = {5262}, l = 55},
+    [5264] = {p = {5263}, l = 55},
+    [5281] = {l = 55},
+    [5282] = {p = {5281}, l = 55},
+    [5343] = {l = 52},
+    [5344] = {p = {5343}, l = 52},
+    [5382] = {l = 55},
+    [5384] = {p = {5515}, l = 55},
+    [5461] = {p = {5384}, l = 57},
+    [5462] = {p = {5461}, l = 57},
+    [5463] = {p = {5462}, l = 57},
+    [5464] = {p = {5463}, l = 57},
+    [5465] = {p = {5464}, l = 57},
+    [5466] = {p = {5465}, l = 57},
+    [5505] = {p = {5803}, l = 55},
+    [5515] = {p = {5382}, l = 55},
+    [5518] = {l = 56},
+    [5522] = {p = {4735}, l = 57},
+    [5525] = {l = 57},
+    [5526] = {p = {5527}, l = 56},
+    [5527] = {l = 56},
+    [5529] = {l = 55},
+    [5531] = {p = {5522}, l = 57},
+    [5533] = {p = {5097}, l = 55},
+    [5537] = {p = {5533}, l = 55},
+    [5538] = {p = {5537}, l = 55},
+    [5542] = {l = 52},
+    [5543] = {l = 52},
+    [5544] = {l = 52},
+    [5742] = {g = {5542, 5543, 5544}, l = 52},
+    [5781] = {p = {5742}, l = 52},
+    [5801] = {p = {5538}, l = 55},
+    [5803] = {p = {5801}, l = 55},
+    [5845] = {p = {5781}, l = 52},
+    [5846] = {p = {5845}, l = 52},
+    [5848] = {p = {5846}, l = 52},
+    [6402] = {p = {4322}, l = 50},
+    [6403] = {p = {6402}, l = 50, x = {99435}},
+    [6501] = {p = {6403}, l = 50},
+    [6502] = {p = {6501}, l = 50},
+    [6626] = {l = 28},
+    [6804] = {l = 55},
+    [6805] = {l = 55},
+    [6821] = {g = {6804, 6805}, l = 56},
+    [6981] = {l = 15},
+    [7028] = {l = 41},
+    [7041] = {l = 41, x = {7029}},
+    [7044] = {l = 41},
+    [7046] = {p = {7044}, l = 41},
+    [7065] = {l = 45, x = {7064}},
+    [7066] = {l = 45},
+    [7067] = {l = 39},
+    [7070] = {l = 39, x = {7068}},
+    [7441] = {l = 54},
+    [7461] = {l = 56},
+    [7482] = {l = 54},
+    [7488] = {l = 54},
+    [7498] = {l = 54},
+    [7499] = {l = 54},
+    [7500] = {l = 54},
+    [7501] = {l = 54},
+    [7502] = {l = 54},
+    [7503] = {l = 54},
+    [7504] = {l = 54},
+    [7505] = {l = 54},
+    [7506] = {l = 54},
+    [7703] = {l = 56},
+    [7761] = {l = 55},
+    [7848] = {l = 55},
+    [7877] = {p = {7461}, l = 56},
+    [8151] = {l = 50},
+    [8153] = {p = {8151}, l = 50},
+    [8231] = {p = {8153}, l = 50},
+    [8232] = {p = {8231}, l = 50},
+    [8234] = {l = 50},
+    [8235] = {p = {8234}, l = 50},
+    [8236] = {p = {8235}, l = 50},
+    [8251] = {l = 50},
+    [8252] = {p = {8251}, l = 50},
+    [8253] = {p = {8252}, l = 50},
+    [8254] = {l = 50},
+    [8255] = {p = {8254}, l = 50},
+    [8256] = {p = {8255}, l = 50},
+    [8257] = {p = {8256}, l = 50},
+    [8414] = {l = 50},
+    [8416] = {p = {8414}, l = 50},
+    [8418] = {p = {8416}, l = 50},
+    [8419] = {l = 50, x = {8420}},
+    [8420] = {w = "Impsy|Felwood|41.4,45.0|50"},
+    [8421] = {p = {8419, 8420}, l = 50},
+    [8422] = {p = {8421}, l = 50},
+    [8423] = {l = 50},
+    [8424] = {p = {8423}, l = 50},
+    [8425] = {p = {8424}, l = 50},
+    [9051] = {p = {9052}, l = 50},
+    [9052] = {l = 50},
+    [9053] = {p = {9051}, l = 50},
+    [78261] = {l = 1},
+    [78307] = {p = {78261}, l = 1},
+    [78676] = {p = {78307}, l = 25},
+    [79970] = {l = 35},
+    [80411] = {p = {80526}, l = 45},
+    [80526] = {l = 45},
+    [82084] = {l = 42},
+    [86752] = {l = 47},
+    [86798] = {l = 47},
+    [86814] = {l = 47},
+    [92065] = {p = {86814}, l = 47},
+    [92066] = {l = 47},
+    [92067] = {l = 45},
+    [92069] = {l = 45},
+    [92070] = {l = 47},
+    [92344] = {p = {92345, 92346}, l = 45},
+    [92345] = {l = 45, x = {92346}},
+    [92346] = {w = "Jediga|Azshara|22.6,51.4|45"},
+    [92415] = {l = 15},
+    [92432] = {l = 30},
+    [92456] = {l = 24},
+    [92457] = {p = {92432}, l = 24},
+    [92458] = {p = {92432}, l = 24, x = {96984}},
+    [92459] = {p = {92458, 96984}, l = 24},
+    [92489] = {l = 24},
+    [92742] = {l = 9},
+    [92744] = {l = 9},
+    [92745] = {g = {92742, 92744}, l = 9},
+    [92747] = {p = {92745}, l = 9},
+    [92748] = {p = {92747}, l = 9},
+    [92749] = {p = {92748}, l = 9},
+    [92750] = {p = {92748}, l = 9},
+    [92751] = {p = {92750}, l = 9},
+    [92752] = {g = {92749, 92751}, l = 9},
+    [92753] = {p = {92752}, l = 9},
+    [92819] = {p = {92753}, l = 9},
+    [92914] = {l = 35},
+    [93016] = {p = {96018}, l = 35},
+    [93341] = {p = {93394}, l = 35},
+    [93394] = {p = {93016}, l = 35},
+    [93404] = {p = {93594}, l = 35},
+    [93594] = {p = {93341}, l = 35},
+    [93601] = {p = {93404}, l = 35},
+    [93604] = {p = {93601}, l = 35},
+    [93606] = {p = {93604}, l = 35},
+    [94789] = {l = 30},
+    [94879] = {l = 36},
+    [94881] = {l = 36},
+    [94886] = {p = {94879}, l = 38},
+    [94888] = {p = {94886}, l = 38},
+    [94889] = {p = {94886}, l = 38},
+    [94890] = {g = {94888, 94889}, l = 38},
+    [94891] = {p = {94890}, l = 38},
+    [94907] = {p = {94881}, l = 36},
+    [94980] = {l = 38},
+    [94981] = {p = {94980}, l = 38},
+    [94982] = {l = 40},
+    [94983] = {p = {94890}, l = 38},
+    [94984] = {p = {94907}, l = 39},
+    [94997] = {p = {94983}, l = 38},
+    [94998] = {p = {94997}, l = 38},
+    [95161] = {p = {92415}, l = 15},
+    [95189] = {l = 15, x = {95204}},
+    [95194] = {l = 48},
+    [95195] = {l = 15},
+    [95196] = {p = {95194}, l = 48},
+    [95198] = {p = {95196}, l = 48},
+    [95250] = {l = 15},
+    [95262] = {p = {95198}, l = 48},
+    [95263] = {p = {95262}, l = 48},
+    [95646] = {p = {275}, l = 24},
+    [95647] = {l = 24},
+    [95772] = {l = 24},
+    [95786] = {p = {205}, l = 30},
+    [95787] = {p = {95786}, l = 30},
+    [95788] = {p = {95786}, l = 30},
+    [95789] = {l = 34},
+    [95790] = {l = 55},
+    [95791] = {l = 34},
+    [95795] = {p = {95772}, l = 24},
+    [95798] = {p = {95788}, l = 30},
+    [95799] = {p = {95787}, l = 30},
+    [95809] = {p = {95647}, l = 24},
+    [95810] = {l = 24},
+    [95924] = {l = 55},
+    [95925] = {l = 55},
+    [96010] = {p = {92914}, l = 35},
+    [96018] = {p = {96010}, l = 35},
+    [96264] = {p = {94789}, l = 30},
+    [96335] = {l = 48},
+    [96337] = {p = {96335}, l = 48},
+    [96377] = {l = 48, x = {96376, 96379}},
+    [96381] = {p = {95198}, l = 48},
+    [96391] = {l = 9},
+    [96393] = {p = {96391}, l = 9},
+    [96394] = {l = 10},
+    [96395] = {l = 10},
+    [96403] = {l = 10},
+    [96770] = {l = 39},
+    [96771] = {l = 37},
+    [96772] = {l = 46},
+    [96773] = {l = 34},
+    [96800] = {l = 30},
+    [96984] = {w = "Image of Archmage Modera|Silverpine Forest|68.6,45.1|24"},
+    [97130] = {l = 34},
+    [97169] = {l = 58},
+    [97173] = {l = 52},
+    [97327] = {l = 55},
+    [98423] = {l = 9},
+    [98815] = {p = {484}, l = 24},
+    [98824] = {p = {95810}, l = 24},
+    }
+    local A = type(addon) == "table" and addon.adaptive
+    if type(A) == "table" and type(A.RegisterQuestInfo) == "function" then A.RegisterQuestInfo(PLAN_PRE) end
+end
+
 RXPGuides.RegisterGuide(WithIcons([[
 #forever
 #name 13-18 The Hall of Thanes
@@ -81,59 +526,31 @@ step
 step
     #completewith dq16919_run1
     .goto 1455,27.6,47.8
-    >>|cRXP_WARN_The run: The Hall of Thanes.|r Entrance: Ironforge (28, 48). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Hall of Thanes with your group
-step
-    #completewith dq16919_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Afadra Dunwall|r
-    .accept 96394 >>Accept The Restless Dead
+    >>|cRXP_WARN_The run: The Hall of Thanes|r
+    .accept 96394 >>Accept The Restless Dead (|cRXP_FRIENDLY_Afadra Dunwall|r, at the door: step out, same instance)
     .target Afadra Dunwall
-    >>|cRXP_WARN_The Restless Dead:|r Kill 15 Enraged Apparitions, 10 Tormented Souls and put the spirit of Anvilmar to rest.
-    >>Kill |cRXP_ENEMY_Enraged Apparition|r
-    >>Kill |cRXP_ENEMY_Tormented Soul|r
     .complete 96394,1
     .complete 96394,2
     .mob Enraged Apparition
     .mob Tormented Soul
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Afadra Dunwall|r
-    .turnin 96394 >>Turn in The Restless Dead
-step
-    #completewith dq16919_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ghostly Attendant|r
-    .accept 96395 >>Accept An Ancient Grudge
+    .turnin 96394 >>Turn in The Restless Dead (|cRXP_FRIENDLY_Afadra Dunwall|r, at the door: step out, same instance)
+    .accept 96395 >>Accept An Ancient Grudge (|cRXP_FRIENDLY_Ghostly Attendant|r)
     .target Ghostly Attendant
-    >>|cRXP_WARN_An Ancient Grudge:|r Put the spirit of Faldrim Anvilmar to rest and then return to the Ghostly Attendant in the Hall of Thanes.
-    >>Kill |cRXP_ENEMY_Faldrim Anvilmar|r
     .complete 96395,1
     .mob Faldrim Anvilmar
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ghostly Attendant|r
-    .turnin 96395 >>Turn in An Ancient Grudge
-step
-    #completewith dq16919_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Thom Filch|r
-    .accept 96403 >>Accept Important Heirlooms
+    .turnin 96395 >>Turn in An Ancient Grudge (|cRXP_FRIENDLY_Ghostly Attendant|r)
+    .accept 96403 >>Accept Important Heirlooms (|cRXP_FRIENDLY_Thom Filch|r, at the door: step out, same instance)
     .target Thom Filch
-    >>|cRXP_WARN_Important Heirlooms:|r Collect 8 Dwarven Heirlooms from the Hall of Thanes.
-    >>Get {icon:274289}[|cRXP_LOOT_Dwarven Heirloom|r] from |cRXP_PICK_Dwarven Heirloom|r
     .complete 96403,1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Thom Filch|r
-    .turnin 96403 >>Turn in Important Heirlooms
-step
-    #completewith dq16919_run1
-    >>|cRXP_WARN_Inside:|r get {icon:281030}[|cRXP_LOOT_Treaty of Understanding|r] from |cRXP_PICK_Treaty of Understanding|r, then use it to start the quest
+    .turnin 96403 >>Turn in Important Heirlooms (|cRXP_FRIENDLY_Thom Filch|r, at the door: step out, same instance)
     .collect 281030,1,98423
-    .accept 98423 >>Accept The Treaty of Understanding
+    .accept 98423 >>Accept The Treaty of Understanding (use the item; from |cRXP_PICK_Treaty of Understanding|r)
     .use 281030
-step
-    #completewith dq16919_run1
-    >>|cRXP_WARN_Old Ironforge Incursion:|r Enter the Hall of Thanes beneath Old Ironforge and claim the Head of Durgen Dirgehammer.
-    >>Get {icon:274286}[|cRXP_LOOT_Durgen Dirgehammer's Head|r] from |cRXP_ENEMY_Durgen Dirgehammer|r
     .complete 96393,1
     .mob Durgen Dirgehammer
 step
     #label dq16919_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Hall of Thanes
+    +Tick this when you are finished inside The Hall of Thanes; what is not done stays in your quest log
 step
     .goto 1455,39.1,56.2
     >>|cRXP_WARN_Travel to Ironforge|r
@@ -176,8 +593,7 @@ step
     .accept 65 >>Accept The Defias Brotherhood
     .target Gryan Stoutmantle
 step << Paladin
-    >>|cRXP_WARN_The database has no starting place for this quest. Its text:|r
-    >>|cRXP_WARN_The Tome of Valor:|r Speak to Duthorian Rall in Stormwind.
+    >>|cRXP_WARN_The database has no starting place for this quest.|r
     .xp 20 >>|cRXP_WARN_Needs level 20:|r The Tome of Valor cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 1649 >>Accept The Tome of Valor
 step << Paladin
@@ -207,8 +623,6 @@ step << Paladin
     .target Daphne Stilwell
 step << Paladin
     .goto 1436,42.1,88.4
-    >>|cRXP_WARN_The Tome of Valor:|r Defend Daphne Stilwell from the Defias attack. Neither of your spirits must be released from their mortal coils if you wish to succeed. After you are successful, speak to Daphne Stilwell again.
-    >>|cRXP_WARN_Event:|r Protect Daphne Stilwell
     .complete 1651,1
 step << Paladin
     .goto 1436,41.7,89.2
@@ -222,9 +636,6 @@ step
     .goto 1436,56.6,18.7
     .goto 1436,46.1,38.1,0
     >>|cRXP_WARN_Travel to Westfall|r
-    >>|cRXP_WARN_Testing the Wells:|r Use the Well Water Sample Kit to collect samples from the wells at the Jansen Stead and the Molsen Farm.
-    >>Get {icon:254546}[|cRXP_LOOT_Jansen Stead Water Sample|r] from |cRXP_PICK_Jansen Stead Water Well|r
-    >>Get {icon:254547}[|cRXP_LOOT_Molsen Farm Water Sample|r] from |cRXP_PICK_Molsen Farm Water Well|r
     .complete 92742,1
     .complete 92742,2
 step
@@ -233,8 +644,6 @@ step
     .goto 1436,36.3,15.4,0
     .goto 1436,26.1,51.6,0
     .goto 1436,53.9,9.6,0
-    >>|cRXP_WARN_Murloc Gills:|r Alba Fairmoon wants you to collect 7 Longshore Murloc Gills along the shoreline of Westfall.
-    >>Get {icon:254548}[|cRXP_LOOT_Longshore Murloc Gill|r] from |cRXP_ENEMY_Murloc Coastrunner|r, |cRXP_ENEMY_Murloc Hunter|r, |cRXP_ENEMY_Murloc Minor Oracle|r and 5 more
     .complete 92744,1
     .mob Murloc Coastrunner
     .mob Murloc Hunter
@@ -248,15 +657,11 @@ step
     .target Alba Fairmoon
 step
     .goto 1436,45.3,20.0
-    >>|cRXP_WARN_The State of the Mines:|r Slay 4 Kobold Diggers in the Jangolode Mine and 6 Riverpaw Miners in the Gold Coast Quarry.
-    >>Kill |cRXP_ENEMY_Kobold Digger|r
     .complete 92745,1
     .mob Kobold Digger
 step
     .goto 1436,29.4,49.9
     .goto 1436,30.2,46.3,0
-    >>|cRXP_WARN_The State of the Mines:|r Slay 4 Kobold Diggers in the Jangolode Mine and 6 Riverpaw Miners in the Gold Coast Quarry.
-    >>Kill |cRXP_ENEMY_Riverpaw Miner|r
     .complete 92745,2
     .mob Riverpaw Miner
 step
@@ -267,8 +672,6 @@ step
     .target Alba Fairmoon
 step
     .goto 1436,43.2,68.8
-    >>|cRXP_WARN_Moonbrook Espionage:|r Collect 8 Suspicious Industrial Supplies from Moonbrook.
-    >>Get {icon:254676}[|cRXP_LOOT_Suspicious Industrial Supplies|r] from |cRXP_PICK_Suspicious Crate|r
     .complete 92747,1
 step
     .goto 1436,52.5,53.0
@@ -343,16 +746,12 @@ step << Paladin
 step << Paladin
     .goto 1432,36.0,44.9
     >>|cRXP_WARN_Travel to Loch Modan|r
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
     >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] from |cRXP_FRIENDLY_Bailor Stonehand|r (talk to them)
     .complete 1654,2
 step << Paladin
     .goto 1439,37.4,40.1
     >>|cRXP_WARN_Travel to Darkshore (Kalimdor)|r
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
     >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] from |cRXP_FRIENDLY_Thundris Windweaver|r (talk to them)
     .complete 1654,4
 step
     .goto 1436,56.3,47.5
@@ -363,8 +762,6 @@ step
     .target Gryan Stoutmantle
 step
     .goto 1436,45.1,69.3
-    >>|cRXP_WARN_The Defias Brotherhood:|r Track down the Defias Messenger in Westfall and bring his message to Stoutmantle.
-    >>Get {icon:1381}[|cRXP_LOOT_A Mysterious Message|r] from |cRXP_ENEMY_Defias Messenger|r
     .complete 142,1
     .mob Defias Messenger
 step
@@ -385,8 +782,6 @@ step
     .target Alba Fairmoon
 step
     .goto 1436,42.5,71.5
-    >>|cRXP_WARN_The Defias Brotherhood:|r Escort the Defias Traitor to the secret hideout of the Defias Brotherhood. Once the Defias Traitor shows you where VanCleef and his men are hiding out, return to Gryan Stoutmantle with the information.
-    >>|cRXP_WARN_Event:|r Escort The Defias Traitor to discover where VanCleef is hiding
     .complete 155,1
 step
     .goto 1436,56.3,47.5
@@ -401,16 +796,12 @@ step
     .target Scout Riell
 step
     .goto 1436,42.2,82.6
-    >>|cRXP_WARN_Oh Brother. . .:|r Bring Foreman Thistlenettle's Explorers' League Badge to Wilder Thistlenettle in Stormwind.
-    >>Get {icon:1875}[|cRXP_LOOT_Thistlenettle's Badge|r] from |cRXP_ENEMY_Foreman Thistlenettle|r
     >>|cRXP_WARN_Foreman Thistlenettle is elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 167,1
     .mob Foreman Thistlenettle
 step
     .goto 1436,41.3,82.1
-    >>|cRXP_WARN_Collecting Memories:|r Retrieve 4 Miners' Union Cards and return them to Wilder Thistlenettle in Stormwind.
-    >>Get {icon:1894}[|cRXP_LOOT_Miners' Union Card|r] from |cRXP_ENEMY_Skeletal Miner|r, |cRXP_ENEMY_Undead Dynamiter|r, |cRXP_ENEMY_Undead Excavator|r
     >>|cRXP_WARN_Skeletal Miner and Undead Dynamiter and Undead Excavator are elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 168,1
@@ -420,49 +811,27 @@ step
 step
     #completewith dq1581_run1
     .goto 1436,42.5,71.7
-    >>|cRXP_WARN_The run: The Deadmines.|r Entrance: Westfall (42, 72). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Deadmines with your group
-step
-    #completewith dq1581_run1
-    >>|cRXP_WARN_Inside:|r get {icon:2874}[|cRXP_LOOT_An Unsent Letter|r] from |cRXP_ENEMY_Edwin VanCleef|r, then use it to start the quest
+    >>|cRXP_WARN_The run: The Deadmines|r
     .collect 2874,1,373
-    .accept 373 >>Accept The Unsent Letter
+    .accept 373 >>Accept The Unsent Letter (use the item; from |cRXP_ENEMY_Edwin VanCleef|r)
     .use 2874
-step
-    #completewith dq1581_run1
-    >>|cRXP_WARN_The Defias Brotherhood:|r Kill Edwin VanCleef and bring his head to Gryan Stoutmantle.
-    >>Get {icon:3637}[|cRXP_LOOT_Head of VanCleef|r] from |cRXP_ENEMY_Edwin VanCleef|r
     .complete 166,1
     .mob Edwin VanCleef
-step
-    #completewith dq1581_run1
-    >>|cRXP_WARN_Red Silk Bandanas:|r Scout Riell at the Sentinel Hill Tower wants you to bring her 10 Red Silk Bandanas.
-    >>Get {icon:915}[|cRXP_LOOT_Red Silk Bandana|r] from |cRXP_ENEMY_Defias Blackguard|r, |cRXP_ENEMY_Defias Conjurer|r, |cRXP_ENEMY_Defias Digger|r and 12 more
     .complete 214,1
     .mob Defias Blackguard
     .mob Defias Conjurer
     .mob Defias Digger
+    .complete 2040,1
+    .mob Sneed's Shredder
+    .complete 92753,1
 step << Paladin
     #completewith dq1581_run1
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
-    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:6994}[|cRXP_LOOT_Whitestone Oak Lumber|r] from |cRXP_ENEMY_Goblin Woodcarver|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).
     .complete 1654,1
     .mob Goblin Woodcarver
 step
-    #completewith dq1581_run1
-    >>|cRXP_WARN_Underground Assault:|r Retrieve the Gnoam Sprecklesprocket from the Deadmines and return it to Shoni the Shilent in Stormwind.
-    >>Get {icon:7365}[|cRXP_LOOT_Gnoam Sprecklesprocket|r] from |cRXP_ENEMY_Sneed's Shredder|r
-    .complete 2040,1
-    .mob Sneed's Shredder
-step
-    #completewith dq1581_run1
-    >>|cRXP_WARN_Destruction in Deadmines:|r Find the forge hidden in the Deadmines, and plant the Extra-Destructive Explosives nearby. Then, meet up with Alba Fairmoon at the Deadmines exit.
-    .complete 92753,1
-step
     #label dq1581_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Deadmines
+    +Tick this when you are finished inside The Deadmines; what is not done stays in your quest log
 step
     .goto 1436,38.7,83.7
     >>|cRXP_WARN_Travel to Westfall|r
@@ -473,8 +842,6 @@ step
     .target Alba Fairmoon
 step
     .goto 1436,38.7,83.6
-    >>|cRXP_WARN_Destruction in Deadmines:|r Use the detonator.
-    >>Use |cRXP_PICK_Detonator|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 92819,1
 step
@@ -532,54 +899,35 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Ruins of Lordaeron quests (Alliance). Dungeon level 15-20.|r 4 quests for the dungeon, 1 follow-up after the dungeon. Known quest XP: 175 (4 quests have no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. From Menethil Harbor take the road north over the Thandol Span and through Arathi Highlands to Southshore, then the road through Silverpine Forest and Tirisfal Glades (the Classic route; a quicker boat on Forever was not checked). On a PvP realm expect Horde players and Undercity guards at the gate.
     +Tick this to start
 step
     .xp 15 >>Reach level 15: the lowest level at which every quest here can be taken
 step
     #completewith dq16611_run1
     .goto 1458,72.4,11.4
-    >>|cRXP_WARN_The run: Ruins of Lordaeron.|r Entrance: Undercity (72, 11). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Horde territory: the entrance is at the Ruins of Lordaeron in front of the Undercity gate. From Menethil Harbor take the road north over the Thandol Span and through Arathi Highlands to Southshore, then the road through Silverpine Forest and Tirisfal Glades (the Classic route; a quicker boat on Forever was not checked). On a PvP realm expect Horde players and Undercity guards at the gate.|r
-    +Go to the entrance of Ruins of Lordaeron with your group
-step
-    #completewith dq16611_run1
-    >>|cRXP_WARN_Inside:|r get {icon:251270}[|cRXP_LOOT_Blood-Stained Parchment|r] |cRXP_WARN_(source not on record: presumed inside)|r, then use it to start the quest
+    >>|cRXP_WARN_The run: Ruins of Lordaeron|r
     .collect 251270,1,92415
-    .accept 92415 >>Accept Remember That I Love You
+    .accept 92415 >>Accept Remember That I Love You (use the item; from a source not on record (presumed inside))
     .use 251270
-step
-    #completewith dq16611_run1
-    >>|cRXP_WARN_Inside:|r get {icon:268579}[|cRXP_LOOT_Crest of Lordaeron|r] from |cRXP_PICK_Crest of Lordaeron|r, then use it to start the quest
     .collect 268579,1,95189
-    .accept 95189 >>Accept Crest of Lordaeron
+    .accept 95189 >>Accept Crest of Lordaeron (use the item; from |cRXP_PICK_Crest of Lordaeron|r)
     .use 268579
-step
-    #completewith dq16611_run1
-    >>|cRXP_WARN_Inside:|r get {icon:268535}[|cRXP_LOOT_Bloodied Insignia|r] from |cRXP_ENEMY_Fallen Berserker|r, |cRXP_ENEMY_Fallen Necromancer|r, |cRXP_ENEMY_Flesh Golem|r, then use it to start the quest
     .collect 268535,1,95195
-    .accept 95195 >>Accept Bloodied Insignia
+    .accept 95195 >>Accept Bloodied Insignia (use the item; from |cRXP_ENEMY_Fallen Berserker|r or |cRXP_ENEMY_Fallen Necromancer|r)
     .use 268535
-    >>|cRXP_WARN_Bloodied Insignia:|r Collect 10 Bloodied Insignias and take them to General Marcus Jonathan in Stormwind City.
-    >>Get {icon:268540}[|cRXP_LOOT_Bloodied Insignia|r] from |cRXP_ENEMY_Fallen Berserker|r, |cRXP_ENEMY_Fallen Necromancer|r, |cRXP_ENEMY_Flesh Golem|r and 8 more
     .complete 95195,1
     .mob Fallen Berserker
     .mob Fallen Necromancer
     .mob Flesh Golem
-step
-    #completewith dq16611_run1
-    >>|cRXP_WARN_Inside (presumed): the database has no starting place for this quest.|r
-    >>|cRXP_WARN_Abominable Creatures:|r Collect the Head of the Baron in the Ruins of Lordaeron and bring it back to Captain Truman.
-    >>|cRXP_WARN_Captain Truman stands inside Ruins of Lordaeron, on your left as you enter (warcraft.wiki.gg).|r
-    .accept 95250 >>Accept Abominable Creatures
-    >>Get {icon:268518}[|cRXP_LOOT_Head of the Baron|r] from |cRXP_ENEMY_The Baron|r
+    >>|cRXP_WARN_Abominable Creatures:|r Captain Truman stands inside Ruins of Lordaeron, on your left as you enter (warcraft.wiki.gg).
+    .accept 95250 >>Accept Abominable Creatures (starting place not on record: presumed inside)
     .complete 95250,1
     .mob The Baron
-    >>|cRXP_WARN_Hand-in place not on record (presumed inside).|r
-    .turnin 95250 >>Turn in Abominable Creatures
+    .turnin 95250 >>Turn in Abominable Creatures (hand-in place not on record: presumed inside)
 step
     #label dq16611_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Ruins of Lordaeron
+    +Tick this when you are finished inside Ruins of Lordaeron; what is not done stays in your quest log
 step
     .goto 1453,68.0,28.9
     >>|cRXP_WARN_Travel to Stormwind City|r
@@ -656,8 +1004,6 @@ step
     .goto 1413,45.7,43.9,0
     .goto 1413,51.0,46.4,0
     .goto 1413,45.1,14.7,0
-    >>|cRXP_WARN_Raptor Horns:|r Gather 5 Intact Raptor Horns from Sunscale Scytheclaws, and bring them to Mebok Mizzyrix in Ratchet.
-    >>Get {icon:5055}[|cRXP_LOOT_Intact Raptor Horn|r] from |cRXP_ENEMY_Ishamuhale|r, |cRXP_ENEMY_Sunscale Scytheclaw|r, |cRXP_ENEMY_Takk the Leaper|r (rare elite)
     >>|cRXP_WARN_Takk the Leaper is elite: bring your group|r
     .complete 865,1
     .mob Ishamuhale
@@ -671,8 +1017,6 @@ step
     .target Mebok Mizzyrix
 step
     .goto 1413,46.3,34.6
-    >>|cRXP_WARN_Trouble at the Docks:|r Crane Operator Bigglefuzz in Ratchet wants you to retrieve the bottle of 99-Year-Old Port from Mad Magglish who is hiding in the Wailing Caverns.
-    >>Get {icon:5334}[|cRXP_LOOT_99-Year-Old Port|r] from |cRXP_ENEMY_Mad Magglish|r
     >>|cRXP_WARN_Mad Magglish is elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 959,1
@@ -680,31 +1024,16 @@ step
 step
     #completewith dq718_run1
     .goto 1413,46.0,36.5
-    >>|cRXP_WARN_The run: Wailing Caverns.|r Entrance: The Barrens (46, 36). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Wailing Caverns with your group
-step
-    #completewith dq718_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nalpak|r
-    .accept 1486 >>Accept Deviate Hides
+    >>|cRXP_WARN_The run: Wailing Caverns|r
+    .accept 1486 >>Accept Deviate Hides (|cRXP_FRIENDLY_Nalpak|r, at the door: step out, same instance)
     .target Nalpak
-    >>|cRXP_WARN_Deviate Hides:|r Nalpak in the Wailing Caverns wants 20 Deviate Hides.
-    >>Get {icon:6443}[|cRXP_LOOT_Deviate Hide|r] from |cRXP_ENEMY_Deviate Adder|r, |cRXP_ENEMY_Deviate Coiler|r, |cRXP_ENEMY_Deviate Creeper|r and 18 more
     .complete 1486,1
     .mob Deviate Adder
     .mob Deviate Coiler
     .mob Deviate Creeper
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nalpak|r
-    .turnin 1486 >>Turn in Deviate Hides (+1,600 XP)
-step
-    #completewith dq718_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ebru|r
-    .accept 1487 >>Accept Deviate Eradication
+    .turnin 1486 >>Turn in Deviate Hides (+1,600 XP; |cRXP_FRIENDLY_Nalpak|r, at the door: step out, same instance)
+    .accept 1487 >>Accept Deviate Eradication (|cRXP_FRIENDLY_Ebru|r, at the door: step out, same instance)
     .target Ebru
-    >>|cRXP_WARN_Deviate Eradication:|r Ebru in the Wailing Caverns wants you to kill 7 Deviate Ravagers, 7 Deviate Vipers, 7 Deviate Shamblers and 7 Deviate Dreadfangs.
-    >>Kill |cRXP_ENEMY_Deviate Ravager|r
-    >>Kill |cRXP_ENEMY_Deviate Viper|r
-    >>Kill |cRXP_ENEMY_Deviate Shambler|r
-    >>Kill |cRXP_ENEMY_Deviate Dreadfang|r
     .complete 1487,1
     .complete 1487,2
     .complete 1487,3
@@ -713,26 +1042,17 @@ step
     .mob Deviate Viper
     .mob Deviate Shambler
     .mob Deviate Dreadfang
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ebru|r
-    .turnin 1487 >>Turn in Deviate Eradication (+2,050 XP)
-step
-    #completewith dq718_run1
-    >>|cRXP_WARN_Inside:|r get {icon:10441}[|cRXP_LOOT_Glowing Shard|r] from |cRXP_ENEMY_Mutanus the Devourer|r, then use it to start the quest
+    .turnin 1487 >>Turn in Deviate Eradication (+2,050 XP; |cRXP_FRIENDLY_Ebru|r, at the door: step out, same instance)
     .collect 10441,1,6981
-    .accept 6981 >>Accept The Glowing Shard
+    .accept 6981 >>Accept The Glowing Shard (use the item; from |cRXP_ENEMY_Mutanus the Devourer|r)
     .use 10441
-step
-    #completewith dq718_run1
-    >>|cRXP_WARN_Smart Drinks:|r Bring 6 portions of Wailing Essence to Mebok Mizzyrix in Ratchet.
-    >>Get {icon:6464}[|cRXP_LOOT_Wailing Essence|r] from |cRXP_ENEMY_Devouring Ectoplasm|r, |cRXP_ENEMY_Evolving Ectoplasm|r, |cRXP_ENEMY_Nightmare Ectoplasm|r
     .complete 1491,1
     .mob Devouring Ectoplasm
     .mob Evolving Ectoplasm
     .mob Nightmare Ectoplasm
 step
     #label dq718_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Wailing Caverns
+    +Tick this when you are finished inside Wailing Caverns; what is not done stays in your quest log
 step
     .goto 1413,62.4,37.6
     >>|cRXP_WARN_Travel to The Barrens|r
@@ -747,9 +1067,7 @@ step
     .target Crane Operator Bigglefuzz
 step
     .goto 1413,63.0,37.2
-    >>|cRXP_WARN_The Glowing Shard:|r Travel to Ratchet to find someone that can tell you more about the glowing shard. Then, deliver the shard as you are directed.
     >>|cRXP_WARN_Only if you picked up The Glowing Shard inside Wailing Caverns; otherwise tick this.|r
-    >>Speak with |cRXP_FRIENDLY_Sputtervalve|r
     .complete 6981,1
 step
     .goto 1413,48.2,32.8
@@ -809,8 +1127,7 @@ step << Rogue
     >>|cRXP_WARN_The quest text says to do this alone: go into Shadowfang Keep without a group.|r
     .accept 78261 >>Accept The Horn of Xelthos
 step << Paladin
-    >>|cRXP_WARN_The database has no starting place for this quest. Its text:|r
-    >>|cRXP_WARN_The Tome of Valor:|r Speak to Duthorian Rall in Stormwind.
+    >>|cRXP_WARN_The database has no starting place for this quest.|r
     .accept 1649 >>Accept The Tome of Valor
 step << Paladin
     .goto 1453,50.5,47.5
@@ -828,8 +1145,6 @@ step << Paladin
     .target Daphne Stilwell
 step << Paladin
     .goto 1436,42.1,88.4
-    >>|cRXP_WARN_The Tome of Valor:|r Defend Daphne Stilwell from the Defias attack. Neither of your spirits must be released from their mortal coils if you wish to succeed. After you are successful, speak to Daphne Stilwell again.
-    >>|cRXP_WARN_Event:|r Protect Daphne Stilwell
     .complete 1651,1
 step << Paladin
     .goto 1436,41.7,89.2
@@ -854,43 +1169,34 @@ step << Paladin
 step << Paladin
     .goto 1432,36.0,44.9
     >>|cRXP_WARN_Travel to Loch Modan|r
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
     >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:6993}[|cRXP_LOOT_Jordan's Refined Ore Shipment|r] from |cRXP_FRIENDLY_Bailor Stonehand|r (talk to them)
     .complete 1654,2
 step << Paladin
     .goto 1439,37.4,40.1
     >>|cRXP_WARN_Travel to Darkshore (Kalimdor)|r
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
     >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:7083}[|cRXP_LOOT_Purified Kor Gem|r] from |cRXP_FRIENDLY_Thundris Windweaver|r (talk to them)
     .complete 1654,4
-step << Paladin/Rogue/Warlock
-    #completewith dq209_run1
-    .goto 1421,44.8,67.8
-    >>|cRXP_WARN_The run: Shadowfang Keep.|r Entrance: Silverpine Forest (45, 68). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Shadowfang Keep with your group
 step << Paladin
     #completewith dq209_run1
-    >>|cRXP_WARN_The Test of Righteousness:|r Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.
-    >>|cRXP_WARN_Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).|r
-    >>Get {icon:6895}[|cRXP_LOOT_Jordan's Smithing Hammer|r] from |cRXP_PICK_Jordan's Hammer|r
+    .goto 1421,44.8,67.8
+    >>|cRXP_WARN_The run: Shadowfang Keep|r
+    >>|cRXP_WARN_The Test of Righteousness:|r Bailor Stonehand in Thelsamar (Loch Modan) gives you the ore shipment. Thundris Windweaver in Auberdine (Darkshore) makes the Purified Kor Gem from a Corrupted Kor Gem, which drops from Blackfathom Tide Priestesses, Oracles and Sea Witches in Blackfathom Deeps (Classic behaviour, not checked on Forever).
     .complete 1654,3
 step << Warlock
     #completewith dq209_run1
-    >>|cRXP_WARN_The Orb of Soran'ruk:|r Find 3 Soran'ruk Fragments and 1 Large Soran'ruk Fragment and return them to Doan Karhan in the Barrens.
-    >>Get {icon:6915}[|cRXP_LOOT_Large Soran'ruk Fragment|r] from |cRXP_ENEMY_Shadowfang Darksoul|r
+    .goto 1421,44.8,67.8
+    >>|cRXP_WARN_The run: Shadowfang Keep|r
     .complete 1740,2
     .mob Shadowfang Darksoul
 step << Rogue
     #completewith dq209_run1
-    >>|cRXP_WARN_The Horn of Xelthos:|r Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village. You must complete the job alone.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    .goto 1421,44.8,67.8
+    >>|cRXP_WARN_The run: Shadowfang Keep|r
+    >>|cRXP_WARN_The Horn of Xelthos:|r objectives not on record: see your quest log
     .complete 78261,1
 step << Paladin/Rogue/Warlock
     #label dq209_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Shadowfang Keep
+    +Tick this when you are finished inside Shadowfang Keep; what is not done stays in your quest log
 step << Rogue
     .goto 1421,47.1,71.0
     >>|cRXP_WARN_Travel to Silverpine Forest|r
@@ -965,53 +1271,28 @@ step
 step
     #completewith dq719_run1
     .goto 1440,14.5,14.2
-    >>|cRXP_WARN_The run: Blackfathom Deeps.|r Entrance: Ashenvale (14, 14). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Blackfathom Deeps with your group
-step
-    #completewith dq719_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Argent Guard Thaelrid|r
-    .accept 1200 >>Accept Blackfathom Villainy
+    >>|cRXP_WARN_The run: Blackfathom Deeps|r
+    .accept 1200 >>Accept Blackfathom Villainy (|cRXP_FRIENDLY_Argent Guard Thaelrid|r)
     .target Argent Guard Thaelrid
-    >>|cRXP_WARN_Blackfathom Villainy:|r Bring the head of Twilight Lord Kelris to Dawnwatcher Selgorm in Darnassus.
-    >>Get {icon:5881}[|cRXP_LOOT_Head of Kelris|r] from |cRXP_ENEMY_Twilight Lord Kelris|r
     .complete 1200,1
     .mob Twilight Lord Kelris
-step
-    #completewith dq719_run1
-    >>|cRXP_WARN_Knowledge in the Deeps:|r Bring the Lorgalis Manuscript to Gerrig Bonegrip in the Forlorn Cavern in Ironforge.
-    >>Get {icon:5359}[|cRXP_LOOT_Lorgalis Manuscript|r] from |cRXP_PICK_Pitted Iron Chest|r
     .complete 971,1
-step
-    #completewith dq719_run1
-    >>|cRXP_WARN_Twilight Falls:|r Bring 10 Twilight Pendants to Argent Guard Manados in Darnassus.
-    >>Get {icon:5879}[|cRXP_LOOT_Twilight Pendant|r] from |cRXP_ENEMY_Twilight Acolyte|r, |cRXP_ENEMY_Twilight Aquamancer|r, |cRXP_ENEMY_Twilight Elementalist|r and 3 more
     .complete 1199,1
     .mob Twilight Acolyte
     .mob Twilight Aquamancer
     .mob Twilight Elementalist
-step
-    #completewith dq719_run1
-    >>|cRXP_WARN_Researching the Corruption:|r Gershala Nightwhisper in Auberdine wants 8 Corrupt Brain stems.
-    >>Get {icon:5952}[|cRXP_LOOT_Corrupted Brain Stem|r] from |cRXP_ENEMY_Blackfathom Myrmidon|r, |cRXP_ENEMY_Blackfathom Oracle|r, |cRXP_ENEMY_Blackfathom Sea Witch|r and 7 more
     .complete 1275,1
     .mob Blackfathom Myrmidon
     .mob Blackfathom Oracle
     .mob Blackfathom Sea Witch
+    .turnin 1198 >>Turn in In Search of Thaelrid (+2,400 XP; |cRXP_FRIENDLY_Argent Guard Thaelrid|r)
 step << Warlock
     #completewith dq719_run1
-    >>|cRXP_WARN_The Orb of Soran'ruk:|r Find 3 Soran'ruk Fragments and 1 Large Soran'ruk Fragment and return them to Doan Karhan in the Barrens.
-    >>Get {icon:6914}[|cRXP_LOOT_Soran'ruk Fragment|r] from |cRXP_ENEMY_Twilight Acolyte|r
     .complete 1740,1
     .mob Twilight Acolyte
 step
-    #completewith dq719_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Argent Guard Thaelrid|r
-    .target Argent Guard Thaelrid
-    .turnin 1198 >>Turn in In Search of Thaelrid (+2,400 XP)
-step
     #label dq719_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackfathom Deeps
+    +Tick this when you are finished inside Blackfathom Deeps; what is not done stays in your quest log
 step
     .goto 1439,38.3,43.0
     >>|cRXP_WARN_Travel to Darkshore|r
@@ -1089,10 +1370,7 @@ step
     .goto 1437,61.5,27.6,0
     .goto 1437,61.0,25.3,0
     .goto 1437,59.9,23.5,0
-    >>|cRXP_WARN_The Dark Iron War:|r Motley Garmason at Dun Modr wants you to kill 10 Dark Iron Dwarves, 5 Dark Iron Tunnelers, 5 Dark Iron Saboteurs and 5 Dark Iron Demolitionists.
-    >>Kill |cRXP_ENEMY_Dark Iron Dwarf|r
     >>|cRXP_WARN_Dark Iron Dwarf is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Dark Iron Tunneler|r
     >>|cRXP_WARN_Dark Iron Tunneler is elite: bring help|r
     .complete 303,1
     .complete 303,2
@@ -1104,10 +1382,7 @@ step
     .goto 1437,46.9,16.6,0
     .goto 1437,46.6,18.7,0
     .goto 1437,49.5,11.8,0
-    >>|cRXP_WARN_The Dark Iron War:|r Motley Garmason at Dun Modr wants you to kill 10 Dark Iron Dwarves, 5 Dark Iron Tunnelers, 5 Dark Iron Saboteurs and 5 Dark Iron Demolitionists.
-    >>Kill |cRXP_ENEMY_Dark Iron Saboteur|r
     >>|cRXP_WARN_Dark Iron Saboteur is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Dark Iron Demolitionist|r
     >>|cRXP_WARN_Dark Iron Demolitionist is elite: bring help|r
     .complete 303,3
     .complete 303,4
@@ -1141,66 +1416,32 @@ step
 step
     #completewith dq717_run1
     .goto 1453,52.4,70.0
-    >>|cRXP_WARN_The run: The Stockade.|r Entrance: Stormwind City (52, 70). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Stockade with your group
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    .accept 387 >>Accept Quell The Uprising
+    >>|cRXP_WARN_The run: The Stockade|r
+    .accept 387 >>Accept Quell The Uprising (|cRXP_FRIENDLY_Warden Thelwater|r, at the door: step out, same instance)
     .target Warden Thelwater
-    >>|cRXP_WARN_Quell The Uprising:|r Warden Thelwater of Stormwind wants you to kill 10 Defias Prisoners, 8 Defias Convicts, and 8 Defias Insurgents in The Stockade.
-    >>Kill |cRXP_ENEMY_Defias Prisoner|r
-    >>Kill |cRXP_ENEMY_Defias Convict|r
-    >>Kill |cRXP_ENEMY_Defias Insurgent|r
     .complete 387,1
     .complete 387,2
     .complete 387,3
     .mob Defias Prisoner
     .mob Defias Convict
     .mob Defias Insurgent
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    .turnin 387 >>Turn in Quell The Uprising (+2,650 XP)
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    .accept 391 >>Accept The Stockade Riots
-    .target Warden Thelwater
-    >>|cRXP_WARN_The Stockade Riots:|r Kill Bazil Thredd and bring his head back to Warden Thelwater at the Stockade.
-    >>Get {icon:2926}[|cRXP_LOOT_Head of Bazil Thredd|r] from |cRXP_ENEMY_Bazil Thredd|r
+    .turnin 387 >>Turn in Quell The Uprising (+2,650 XP; |cRXP_FRIENDLY_Warden Thelwater|r, at the door: step out, same instance)
+    .accept 391 >>Accept The Stockade Riots (|cRXP_FRIENDLY_Warden Thelwater|r, at the door: step out, same instance)
     .complete 391,1
     .mob Bazil Thredd
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warden Thelwater|r
-    .turnin 391 >>Turn in The Stockade Riots (+2,950 XP)
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_Crime and Punishment:|r Councilman Millstipe of Darkshire wants you to bring him the hand of Dextren Ward.
-    >>Get {icon:3628}[|cRXP_LOOT_Hand of Dextren Ward|r] from |cRXP_ENEMY_Dextren Ward|r
+    .turnin 391 >>Turn in The Stockade Riots (+2,950 XP; |cRXP_FRIENDLY_Warden Thelwater|r, at the door: step out, same instance)
     .complete 377,1
     .mob Dextren Ward
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_The Fury Runs Deep:|r Motley Garmason wants Kam Deepfury's head brought to him at Dun Modr.
-    >>Get {icon:3640}[|cRXP_LOOT_Head of Deepfury|r] from |cRXP_ENEMY_Kam Deepfury|r
     .complete 378,1
     .mob Kam Deepfury
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_What Comes Around...:|r Bring the head of Targorr the Dread to Guard Berton in Lakeshire.
-    >>Get {icon:3630}[|cRXP_LOOT_Head of Targorr|r] from |cRXP_ENEMY_Targorr the Dread|r
     .complete 386,1
     .mob Targorr the Dread
-step
-    #completewith dq717_run1
-    >>|cRXP_WARN_The Color of Blood:|r Nikova Raskol of Stormwind wants you to collect 10 Red Wool Bandanas.
-    >>Get {icon:2909}[|cRXP_LOOT_Red Wool Bandana|r] from |cRXP_ENEMY_Bazil Thredd|r, |cRXP_ENEMY_Bruegal Ironknuckle|r (rare elite), |cRXP_ENEMY_Defias Captive|r and 5 more
     .complete 388,1
-    .mob Bazil Thredd
     .mob Bruegal Ironknuckle
     .mob Defias Captive
 step
     #label dq717_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Stockade
+    +Tick this when you are finished inside The Stockade; what is not done stays in your quest log
 step
     .goto 1453,51.5,69.4
     >>|cRXP_WARN_Travel to Stormwind City|r
@@ -1284,9 +1525,6 @@ step
     .goto 1437,62.2,69.6,0
     .goto 1437,61.4,72.8,0
     .goto 1437,55.4,75.0,0
-    >>|cRXP_WARN_Tramping Paws:|r Kill 15 Mosshide Gnolls and 10 Mosshide Mongrels, then return to Rethiel the Greenwarden in the Wetlands.
-    >>Kill |cRXP_ENEMY_Mosshide Gnoll|r
-    >>Kill |cRXP_ENEMY_Mosshide Mongrel|r
     .complete 276,1
     .complete 276,2
     .mob Mosshide Gnoll
@@ -1303,8 +1541,6 @@ step
     .goto 1437,28.4,35.8,0
     .goto 1437,61.6,60.8,0
     .goto 1437,36.1,36.1,0
-    >>|cRXP_WARN_Young Crocolisk Skins:|r Obtain 4 Young Crocolisk Skins for James Halloran in Menethil Harbor.
-    >>Get {icon:3397}[|cRXP_LOOT_Young Crocolisk Skin|r] from |cRXP_ENEMY_Young Wetlands Crocolisk|r
     .complete 484,1
     .mob Young Wetlands Crocolisk
 step
@@ -1313,8 +1549,6 @@ step
     .goto 1437,30.7,29.7,0
     .goto 1437,37.5,34.5,0
     .goto 1437,61.5,58.2,0
-    >>|cRXP_WARN_Fire Taboo:|r Bring Rethiel the Greenwarden 9 Crude Flints.
-    >>Get {icon:2611}[|cRXP_LOOT_Crude Flint|r] from |cRXP_ENEMY_Gnawbone|r (rare), |cRXP_ENEMY_Mosshide Alpha|r, |cRXP_ENEMY_Mosshide Brute|r and 4 more
     .complete 277,1
     .mob Gnawbone
     .mob Mosshide Alpha
@@ -1331,8 +1565,6 @@ step
     .goto 1437,44.1,32.9,0
     .goto 1437,54.1,36.8,0
     .goto 1437,54.5,43.9,0
-    >>|cRXP_WARN_Blisters on The Land:|r Kill 12 Fen Creepers, then return to Rethiel the Greenwarden in the Wetlands.
-    >>Kill |cRXP_ENEMY_Fen Creeper|r
     .complete 275,1
     .mob Fen Creeper
 step
@@ -1350,58 +1582,28 @@ step
 step
     #completewith dq16732_run1
     .goto 1437,47.8,56.2
-    >>|cRXP_WARN_The run: Excavation Site: Wetlands.|r Entrance: Wetlands (48, 56). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Excavation Site: Wetlands with your group
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Inside:|r get {icon:270865}[|cRXP_LOOT_Titan Relic|r] from |cRXP_ENEMY_Relic Guardian|r, then use it to start the quest
+    >>|cRXP_WARN_The run: Excavation Site: Wetlands|r
     .collect 270865,1,95810
-    .accept 95810 >>Accept Lost Relic Carry
+    .accept 95810 >>Accept Lost Relic Carry (use the item; from |cRXP_ENEMY_Relic Guardian|r)
     .use 270865
-    >>|cRXP_WARN_Lost Relic Carry:|r Bring the Titan Relic to Prospector Whelgar in the Wetlands excavation site.
     .complete 95810,1
     .mob Relic Guardian
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Horrors in the Highland:|r Kill a Highland Horror within Excavation Sites and bring its root core to Rethiel the Greenwarden in the Wetlands.
-    >>Get {icon:270180}[|cRXP_LOOT_Horrible Rootcore|r] from |cRXP_ENEMY_Highland Horror|r
     .complete 95646,1
     .mob Highland Horror
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Lost in the Thicket Things:|r Find Ardin Grassman in the Excavation Sites.
-    >>Speak with |cRXP_FRIENDLY_Ardin Grassman|r
     .complete 95647,1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ardin Grassman|r
+    .turnin 95647 >>Turn in Lost in the Thicket Things (|cRXP_FRIENDLY_Ardin Grassman|r)
     .target Ardin Grassman
-    .turnin 95647 >>Turn in Lost in the Thicket Things
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Highland Hides:|r Return 4 Thicket Raptor Hides to James Halloran, the tanner, in Menethil Harbor.
-    >>Get {icon:284845}[|cRXP_LOOT_Thicket Raptor Hide|r] from |cRXP_ENEMY_Shadetooth|r, |cRXP_ENEMY_Thicket Hunter|r, |cRXP_ENEMY_Thicket Lurker|r and 1 more
     .complete 98815,1
     .mob Shadetooth
     .mob Thicket Hunter
     .mob Thicket Lurker
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Daewyn Songblade|r
+    .turnin 95772 >>Turn in Songblade Search (|cRXP_FRIENDLY_Daewyn Songblade|r)
     .target Daewyn Songblade
-    .turnin 95772 >>Turn in Songblade Search
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Daewyn Songblade|r
-    .accept 95795 >>Accept Fallen in the Fen
-    .target Daewyn Songblade
-step
-    #completewith dq16732_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ardin Grassman|r
-    .accept 95809 >>Accept Heartwoven
-    .target Ardin Grassman
+    .accept 95795 >>Accept Fallen in the Fen (|cRXP_FRIENDLY_Daewyn Songblade|r)
+    .accept 95809 >>Accept Heartwoven (|cRXP_FRIENDLY_Ardin Grassman|r)
 step
     #label dq16732_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Excavation Site: Wetlands
+    +Tick this when you are finished inside Excavation Site: Wetlands; what is not done stays in your quest log
 step
     .goto 1437,56.4,40.4
     >>|cRXP_WARN_Travel to Wetlands|r
@@ -1507,8 +1709,6 @@ step
     .target Ozzie Togglevolt
 step
     .goto 1426,19.8,31.9
-    >>|cRXP_WARN_Save Techbot's Brain!:|r Bring Techbot's Memory Core to Tinkmaster Overspark in Ironforge.
-    >>Get {icon:9277}[|cRXP_LOOT_Techbot's Memory Core|r] from |cRXP_ENEMY_Techbot|r
     >>|cRXP_WARN_Techbot is elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 2922,1
@@ -1516,82 +1716,38 @@ step
 step
     #completewith dq721_run1
     .goto 1426,24.3,39.8
-    >>|cRXP_WARN_Run 1 of 2: Gnomeregan.|r Entrance: Dun Morogh (24, 40). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Gnomeregan with your group
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kernobee|r
-    .accept 2904 >>Accept A Fine Mess
+    >>|cRXP_WARN_Run 1 of 2: Gnomeregan|r
+    .accept 2904 >>Accept A Fine Mess (|cRXP_FRIENDLY_Kernobee|r)
     .target Kernobee
-    >>|cRXP_WARN_A Fine Mess:|r Escort Kernobee to the Clockwerk Run exit and then report to Scooty in Booty Bay.
-    >>|cRXP_WARN_Event:|r Kernobee Rescue
     .complete 2904,1
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Inside:|r get {icon:9326}[|cRXP_LOOT_Grime-Encrusted Ring|r] from |cRXP_ENEMY_Dark Iron Agent|r, then use it to start the quest
     .collect 9326,1,2945
-    .accept 2945 >>Accept Grime-Encrusted Ring
+    .accept 2945 >>Accept Grime-Encrusted Ring (use the item; from |cRXP_ENEMY_Dark Iron Agent|r)
     .use 9326
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    .turnin 2945 >>Turn in Grime-Encrusted Ring (+2,700 XP)
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    .accept 2951 >>Accept The Sparklematic 5200!
-    >>|cRXP_WARN_The Sparklematic 5200!:|r Insert a Grime-Encrusted Item into the Sparklematic 5200, and be sure to have three silver coins to start the machine.
-    >>Get {icon:9308}[|cRXP_LOOT_Grime-Encrusted Object|r] from |cRXP_ENEMY_Leprous Machinesmith|r, |cRXP_ENEMY_Leprous Technician|r, |cRXP_ENEMY_Caverndeep Reaver|r and 11 more
+    .turnin 2945 >>Turn in Grime-Encrusted Ring (+2,700 XP; click |cRXP_PICK_The Sparklematic 5200|r)
+    .accept 2951 >>Accept The Sparklematic 5200! (click |cRXP_PICK_The Sparklematic 5200|r)
     .complete 2951,1
     .mob Leprous Machinesmith
     .mob Leprous Technician
     .mob Caverndeep Reaver
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    .turnin 2951 >>Turn in The Sparklematic 5200!
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Essential Artificials:|r Bring 12 Essential Artificials to Klockmort Spannerspan in Ironforge.
-    >>Get {icon:9278}[|cRXP_LOOT_Essential Artificial|r] from |cRXP_PICK_Artificial Extrapolator|r
+    .turnin 2951 >>Turn in The Sparklematic 5200! (click |cRXP_PICK_The Sparklematic 5200|r)
     .complete 2924,1
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Gnogaine:|r Use the Empty Leaden Collection Phial on Irradiated Invaders or Irradiated Pillagers to collect radioactive fallout. Once it is full, take it back to Ozzie Togglevolt in Kharanos.
-    >>Get {icon:9284}[|cRXP_LOOT_Full Leaden Collection Phial|r] from |cRXP_ENEMY_Irradiated Invader|r, |cRXP_ENEMY_Irradiated Pillager|r
     .complete 2926,1
     .mob Irradiated Invader
     .mob Irradiated Pillager
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Gyrodrillmatic Excavationators:|r Bring twenty-four Robo-mechanical Guts to Shoni in Stormwind.
-    >>Get {icon:9309}[|cRXP_LOOT_Robo-mechanical Guts|r] from |cRXP_ENEMY_Techbot|r, |cRXP_ENEMY_Arcane Nullifier X-21|r, |cRXP_ENEMY_Caverndeep Ambusher|r and 26 more
     .complete 2928,1
     .mob Techbot
     .mob Arcane Nullifier X-21
     .mob Caverndeep Ambusher
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_The Grand Betrayal:|r Venture to Gnomeregan and kill Mekgineer Thermaplugg. Return to High Tinker Mekkatorque when the task is complete.
-    >>Kill |cRXP_ENEMY_Mekgineer Thermaplugg|r
     .complete 2929,1
     .mob Mekgineer Thermaplugg
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Data Rescue:|r Bring a Prismatic Punch Card to Master Mechanic Castpipe in Ironforge.
-    >>Get {icon:9316}[|cRXP_LOOT_Prismatic Punch Card|r] from |cRXP_PICK_Matrix Punchograph 3005-D|r
     .complete 2930,1
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    .accept 2947 >>Accept Return of the Ring
-step
-    #completewith dq721_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    >>|cRXP_WARN_This second Sparklematic quest needs another Grime-Encrusted Object and 3 silver.|r
-    .accept 2952 >>Accept The Sparklematic 5200!
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Sparklematic 5200|r
-    .turnin 2952 >>Turn in The Sparklematic 5200! (+2,450 XP)
+    .accept 2947 >>Accept Return of the Ring (click |cRXP_PICK_The Sparklematic 5200|r)
+    .accept 2952 >>Accept The Sparklematic 5200! (click |cRXP_PICK_The Sparklematic 5200|r)
+    >>|cRXP_WARN_The Sparklematic 5200!:|r This second Sparklematic quest needs another Grime-Encrusted Object and 3 silver.
+    .turnin 2952 >>Turn in The Sparklematic 5200! (+2,450 XP; click |cRXP_PICK_The Sparklematic 5200|r)
 step
     #label dq721_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Gnomeregan (run 1)
+    +Tick this when you are finished inside Gnomeregan (run 1); what is not done stays in your quest log
 step
     .goto 1426,45.9,49.4
     >>|cRXP_WARN_Travel to Dun Morogh|r
@@ -1635,20 +1791,14 @@ step
 step
     #completewith dq721_run2
     .goto 1426,24.3,39.8
-    >>|cRXP_WARN_Run 2 of 2: Gnomeregan.|r Entrance: Dun Morogh (24, 40). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Gnomeregan with your group
-step
-    #completewith dq721_run2
-    >>|cRXP_WARN_The Only Cure is More Green Glow:|r Travel to Gnomeregan and bring back High Potency Radioactive Fallout. Be warned, the fallout is unstable and will collapse rather quickly. Ozzie will also require your Heavy Leaden Collection Phial when the task is complete.
-    >>Get {icon:9365}[|cRXP_LOOT_High Potency Radioactive Fallout|r] from |cRXP_ENEMY_Corrosive Lurker|r, |cRXP_ENEMY_Irradiated Horror|r, |cRXP_ENEMY_Irradiated Slime|r
+    >>|cRXP_WARN_Run 2 of 2: Gnomeregan|r
     .complete 2962,1
     .mob Corrosive Lurker
     .mob Irradiated Horror
     .mob Irradiated Slime
 step
     #label dq721_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Gnomeregan (run 2)
+    +Tick this when you are finished inside Gnomeregan (run 2); what is not done stays in your quest log
 step
     .goto 1426,45.9,49.4
     >>|cRXP_WARN_Travel to Dun Morogh|r
@@ -1714,51 +1864,26 @@ step
 step
     #completewith dq16544_run1
     .goto 1416,8.5,59.2
-    >>|cRXP_WARN_The run: City of Dalaran.|r Entrance: Alterac Mountains (8, 59). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of City of Dalaran with your group
-step
-    #completewith dq16544_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Image of Archmage Modera|r
-    .accept 92457 >>Accept Starving Arcane
+    >>|cRXP_WARN_The run: City of Dalaran|r
+    .accept 92457 >>Accept Starving Arcane (|cRXP_FRIENDLY_Image of Archmage Modera|r, at the door: step out, same instance)
     .target Image of Archmage Modera
-    >>|cRXP_WARN_Starving Arcane:|r Defeat 8 Seeking Remnants, 8 Saturated Remnants, and 8 Mana Echoes inside the City of Dalaran for Archmage Modera outside of Dalaran.
-    >>Kill |cRXP_ENEMY_Seeking Remnant|r
-    >>Kill |cRXP_ENEMY_Saturated Remnant|r
-    >>Kill |cRXP_ENEMY_Mana Echo|r
     .complete 92457,1
     .complete 92457,2
     .complete 92457,3
     .mob Seeking Remnant
     .mob Saturated Remnant
     .mob Mana Echo
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Image of Archmage Modera|r
-    .turnin 92457 >>Turn in Starving Arcane
-step
-    #completewith dq16544_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Image of Archmage Modera|r
-    .accept 92458 >>Accept Heart of Disruption
-    .target Image of Archmage Modera
-    >>|cRXP_WARN_Heart of Disruption:|r Collect the Arcane Mote for the Image of Archmage Modera near the City of Dalaran.
-    >>Get {icon:251961}[|cRXP_LOOT_Arcane Mote|r] from |cRXP_ENEMY_Shade of the Archmage|r
+    .turnin 92457 >>Turn in Starving Arcane (|cRXP_FRIENDLY_Image of Archmage Modera|r, at the door: step out, same instance)
+    .accept 92458 >>Accept Heart of Disruption (|cRXP_FRIENDLY_Image of Archmage Modera|r, at the door: step out, same instance)
     .complete 92458,1
     .mob Shade of the Archmage
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Image of Archmage Modera|r
-    .turnin 92458 >>Turn in Heart of Disruption
-step
-    #completewith dq16544_run1
-    >>|cRXP_WARN_A Green Sample:|r Collect a Fel Infused Blossom from the City of Dalaran for Shylamiir in Stormwind City.
-    >>Get {icon:251983}[|cRXP_LOOT_Fel Infused Blossom|r] from |cRXP_PICK_Fel Plant|r
+    .turnin 92458 >>Turn in Heart of Disruption (|cRXP_FRIENDLY_Image of Archmage Modera|r, at the door: step out, same instance)
     .complete 92456,1
-step
-    #completewith dq16544_run1
-    >>|cRXP_WARN_Power Overwhelming:|r Slay the Mana Elemental in the City of Dalaran for High Sorcerer Andromath in Stormwind City.
-    >>Kill |cRXP_ENEMY_Arcanic Enigma|r
     .complete 92489,1
     .mob Arcanic Enigma
 step
     #label dq16544_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside City of Dalaran
+    +Tick this when you are finished inside City of Dalaran; what is not done stays in your quest log
 step
     .goto 1421,68.6,45.1
     >>|cRXP_WARN_Travel to Silverpine Forest|r
@@ -1809,8 +1934,6 @@ step << Warrior
     .target Yorus Barleybrew
 step << Warrior
     .goto 1433,14.1,24.7
-    >>|cRXP_WARN_The Rethban Gauntlet:|r Enter the Rethban Caverns, reach the first fork, and return to Yorus Barleybrew within the time allowed. You must not die and release your spirit.
-    >>|cRXP_WARN_Event:|r Enter the Rethban Caverns
     .complete 1699,1
 step << Warrior
     .goto 1433,21.5,44.7
@@ -1832,8 +1955,6 @@ step << Warrior
     .goto 1437,56.7,66.3,0
     .goto 1437,56.6,61.8,0
     >>|cRXP_WARN_Travel to Wetlands|r
-    >>|cRXP_WARN_Fire Hardened Mail:|r Gather the materials Furen Longbeard requires, and bring them to him in Stormwind.
-    >>Get {icon:6838}[|cRXP_LOOT_Scorched Spider Fang|r] from |cRXP_ENEMY_Cave Stalker|r, |cRXP_ENEMY_Leech Stalker|r
     .complete 1701,1
     .mob Cave Stalker
     .mob Leech Stalker
@@ -1860,9 +1981,6 @@ step << Warrior
     .goto 1442,31.4,72.6,0
     .goto 1442,29.0,65.5,0
     >>|cRXP_WARN_Travel to Stonetalon Mountains (Kalimdor)|r
-    >>|cRXP_WARN_Fire Hardened Mail:|r Gather the materials Furen Longbeard requires, and bring them to him in Stormwind.
-    >>Get {icon:6839}[|cRXP_LOOT_Charred Horn|r] from |cRXP_ENEMY_Fledgling Chimaera|r, |cRXP_ENEMY_Young Chimaera|r
-    >>Get {icon:6840}[|cRXP_LOOT_Galvanized Horn|r] from |cRXP_ENEMY_Chimaera Matriarch|r
     .complete 1701,2
     .complete 1701,3
     .mob Fledgling Chimaera
@@ -1876,10 +1994,6 @@ step
     .target Mebok Mizzyrix
 step
     .goto 1413,62.3,37.6
-    >>|cRXP_WARN_Blueleaf Tubers:|r Grab a Crate with Holes. Grab a Snufflenose Command Stick. Grab and read the Snufflenose Owner's Manual. In Razorfen Kraul, use the Crate with Holes to summon a Snufflenose Gopher, and use the Command Stick on the gopher to make it search for Tubers. Bring 6 Blueleaf Tubers, the Snufflenose Command...
-    >>Get {icon:5880}[|cRXP_LOOT_Crate With Holes|r] from |cRXP_PICK_Crate with Holes|r
-    >>Get {icon:5897}[|cRXP_LOOT_Snufflenose Owner's Manual|r] from |cRXP_PICK_Snufflenose Owner's Manual|r
-    >>Get {icon:6684}[|cRXP_LOOT_Snufflenose Command Stick|r] from |cRXP_PICK_Snufflenose Command Sticks|r
     .complete 1221,2
     .complete 1221,3
     .complete 1221,4
@@ -1900,56 +2014,30 @@ step
 step
     #completewith dq491_run1
     .goto 1413,42.9,90.2
-    >>|cRXP_WARN_The run: Razorfen Kraul.|r Entrance: The Barrens (43, 90). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Razorfen Kraul with your group
-step
-    #completewith dq491_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Heralath Fallowbrook|r
-    .accept 1142 >>Accept Mortality Wanes
+    >>|cRXP_WARN_The run: Razorfen Kraul|r
+    .accept 1142 >>Accept Mortality Wanes (|cRXP_FRIENDLY_Heralath Fallowbrook|r)
     .target Heralath Fallowbrook
-    >>|cRXP_WARN_Mortality Wanes:|r Find and return Treshala's Pendant to Treshala Fallowbrook in Darnassus.
-    >>Get {icon:5825}[|cRXP_LOOT_Treshala's Pendant|r] from |cRXP_ENEMY_Aggem Thorncurse|r, |cRXP_ENEMY_Charlga Razorflank|r, |cRXP_ENEMY_Death Speaker Jargba|r and 24 more
     .complete 1142,1
     .mob Aggem Thorncurse
     .mob Charlga Razorflank
     .mob Death Speaker Jargba
-step
-    #completewith dq491_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Willix the Importer|r
-    .accept 1144 >>Accept Willix the Importer
+    .accept 1144 >>Accept Willix the Importer (|cRXP_FRIENDLY_Willix the Importer|r)
     .target Willix the Importer
-    >>|cRXP_WARN_Willix the Importer:|r Escort Willix the Importer out of Razorfen Kraul.
-    >>|cRXP_WARN_Event:|r Help Willix the Importer escape from Razorfen Kraul
     .complete 1144,1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Willix the Importer|r
-    .turnin 1144 >>Turn in Willix the Importer (+3,050 XP)
-step
-    #completewith dq491_run1
-    >>|cRXP_WARN_The Crone of the Kraul:|r Bring Razorflank's Medallion to Falfindel Waywarder in Thalanaar.
-    >>Get {icon:5792}[|cRXP_LOOT_Razorflank's Medallion|r] from |cRXP_ENEMY_Charlga Razorflank|r
+    .turnin 1144 >>Turn in Willix the Importer (+3,050 XP; |cRXP_FRIENDLY_Willix the Importer|r)
     .complete 1101,1
-    .mob Charlga Razorflank
-step
-    #completewith dq491_run1
-    >>|cRXP_WARN_Blueleaf Tubers:|r Grab a Crate with Holes. Grab a Snufflenose Command Stick. Grab and read the Snufflenose Owner's Manual. In Razorfen Kraul, use the Crate with Holes to summon a Snufflenose Gopher, and use the Command Stick on the gopher to make it search for Tubers. Bring 6 Blueleaf Tubers, the Snufflenose Command...
-    >>Get {icon:5876}[|cRXP_LOOT_Blueleaf Tuber|r] from |cRXP_PICK_Blueleaf Tuber|r
     .complete 1221,1
 step << Warrior
     #completewith dq491_run1
-    >>|cRXP_WARN_Fire Hardened Mail:|r Gather the materials Furen Longbeard requires, and bring them to him in Stormwind.
-    >>Get {icon:6841}[|cRXP_LOOT_Vial of Phlogiston|r] from |cRXP_ENEMY_Roogug|r
     .complete 1701,4
     .mob Roogug
 step << Shaman
     #completewith dq491_run1
-    >>|cRXP_WARN_Elemental Aid:|r Defeat Charlga Razorflank in Razorfen Kraul and collect information on the quilboar's plans.
-    >>Get {icon:274463}[|cRXP_LOOT_Tattered Note|r] from |cRXP_ENEMY_Charlga Razorflank|r
     .complete 96264,1
     .mob Charlga Razorflank
 step
     #label dq491_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Razorfen Kraul
+    +Tick this when you are finished inside Razorfen Kraul; what is not done stays in your quest log
 step
     .goto 1444,89.6,46.6
     >>|cRXP_WARN_Travel to Feralas|r
@@ -1997,6 +2085,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Scarlet Monastery quests (Alliance). Dungeon level 34-45.|r 3 quests for the dungeon, 2 quests that have to be done first. Known quest XP: 12,800 (1 quest has no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r Scarlet Monastery is four instances with their own doors: Graveyard, Library, Armory, Cathedral (the Cathedral door needs the key from the Library's end). Lines are marked with their wing.
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Mage: Journey to the Marsh (+285 XP), Hidden Secrets (+1,450 XP), Get the Scoop (+1,850 XP), Rituals of Power (+3,150 XP); Rogue: The Horn of Xelthos (+1,850 XP), The Horn of Xelthos, The Eye of Bhossca (+3,450 XP); Paladin: Aeonas the Vindicated (+2,350 XP)
     >>|cRXP_WARN_Left out as out of the way:|r Brother Anton (+300 XP)
     +Tick this to start
@@ -2010,8 +2099,7 @@ step << Rogue
     .accept 78261 >>Accept The Horn of Xelthos
 step << Rogue
     >>|cRXP_WARN_Not here: this part is done inside Shadowfang Keep.|r Use the guide for Shadowfang Keep, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>|cRXP_WARN_The Horn of Xelthos:|r Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village. You must complete the job alone.
-    >>Inside Shadowfang Keep: |cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>Inside Shadowfang Keep: |cRXP_WARN_The Horn of Xelthos:|r objectives not on record: see your quest log
     .complete 78261,1
 step << Rogue
     .goto 1421,47.1,71.0
@@ -2033,8 +2121,6 @@ step
     .goto 1443,64.8,85.2,0
     .goto 1443,64.4,90.1,0
     .goto 1443,63.9,84.4,0
-    >>|cRXP_WARN_Down the Scarlet Path:|r Destroy 30 Undead Ravagers, then return to Brother Anton at Nijel's Point.
-    >>Kill |cRXP_ENEMY_Undead Ravager|r
     .complete 261,1
     .mob Undead Ravager
 step
@@ -2071,8 +2157,6 @@ step << Mage
     .target Magus Tirth
 step << Mage
     .goto 1441,79.6,75.6
-    >>|cRXP_WARN_Get the Scoop:|r Find the phrase to Tirth's strongbox, then return to Tirth.
-    >>Speak with |cRXP_FRIENDLY_"Plucky" Johnson|r
     .complete 1950,1
 step << Mage
     .goto 1441,78.3,75.7
@@ -2096,27 +2180,11 @@ step
 step
     #completewith dq796_run1
     .goto 1420,82.6,33.8
-    >>|cRXP_WARN_The run: Scarlet Monastery.|r Entrance: Tirisfal Glades (83, 34). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Scarlet Monastery is four instances with their own doors: Graveyard, Library, Armory, Cathedral (the Cathedral door needs the key from the Library's end). Lines are marked with their wing.|r
-    +Go to the entrance of Scarlet Monastery with your group
-step << Paladin
-    #completewith dq796_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aeonas|r
-    .xp 35 >>|cRXP_WARN_Needs level 35:|r Aeonas the Vindicated cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 79970 >>Accept Aeonas the Vindicated
-    .target Aeonas
-step
-    #completewith dq796_run1
-    >>|cRXP_WARN_Mythology of the Titans:|r Retrieve Mythology of the Titans from the Monastery and bring it to Librarian Mae Paledust in Ironforge.
-    >>|cRXP_WARN_[Library]|r Get {icon:5536}[|cRXP_LOOT_Mythology of the Titans|r] from |cRXP_PICK_Mythology of the Titans|r
+    >>|cRXP_WARN_The run: Scarlet Monastery|r
+    >>|cRXP_WARN_[Library]|r
     .complete 1050,1
-step
-    #completewith dq796_run1
-    >>|cRXP_WARN_In the Name of the Light:|r Kill High Inquisitor Whitemane, Scarlet Commander Mograine, Herod, the Scarlet Champion and Houndmaster Loksey and then report back to Raleigh the Devout in Southshore.
-    >>|cRXP_WARN_[Cathedral]|r Kill |cRXP_ENEMY_High Inquisitor Whitemane|r
-    >>|cRXP_WARN_[Cathedral]|r Kill |cRXP_ENEMY_Scarlet Commander Mograine|r
-    >>|cRXP_WARN_[Armory]|r Kill |cRXP_ENEMY_Herod|r
-    >>|cRXP_WARN_[Library]|r Kill |cRXP_ENEMY_Houndmaster Loksey|r
+    .complete 96800,1
+    >>|cRXP_WARN_[Cathedral]|r
     .complete 1053,1
     .complete 1053,2
     .complete 1053,3
@@ -2125,25 +2193,20 @@ step
     .mob Scarlet Commander Mograine
     .mob Herod
     .mob Houndmaster Loksey
+step << Paladin
+    #completewith dq796_run1
+    .xp 35 >>|cRXP_WARN_Aeonas the Vindicated:|r needs level 35
+    .accept 79970 >>Accept Aeonas the Vindicated (|cRXP_FRIENDLY_Aeonas|r)
+    .target Aeonas
 step << Mage
     #completewith dq796_run1
-    >>|cRXP_WARN_Rituals of Power:|r Bring the book Rituals of Power to Tabetha in Dustwallow Marsh.
-    >>Get {icon:7274}[|cRXP_LOOT_Rituals of Power|r] from |cRXP_PICK_Rituals of Power|r
     .complete 1951,1
 step << Rogue
     #completewith dq796_run1
-    >>|cRXP_WARN_The Eye of Bhossca:|r Find The Eye of Bhossca inside of the Scarlet Monastery. Then, return it to C's dead drop near Pyrewood Village. You must complete the job alone.
-    >>Get {icon:210953}[|cRXP_LOOT_Eye of Bhossca|r] from |cRXP_PICK_Padlocked Reliquary|r
     .complete 78676,1
 step
-    #completewith dq796_run1
-    >>|cRXP_WARN_Past Due:|r Retrieve the book The Lost Magic of the Runemasters from the Scarlet Monastery.
-    >>|cRXP_WARN_[Library]|r Get {icon:273169}[|cRXP_LOOT_The Lost Magic of the Runemasters|r] from |cRXP_PICK_The Lost Magic of the Runemasters|r
-    .complete 96800,1
-step
     #label dq796_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Scarlet Monastery
+    +Tick this when you are finished inside Scarlet Monastery; what is not done stays in your quest log
 step
     .goto 1416,9.5,62.2
     >>|cRXP_WARN_Travel to Alterac Mountains|r
@@ -2219,9 +2282,6 @@ step
     .goto 1434,47.0,6.8,0
     .goto 1434,49.0,7.3,0
     .goto 1434,48.8,8.5,0
-    >>|cRXP_WARN_Bad Medicine:|r Bring 7 Jungle Remedies and 1 Venom Fern Extract to Sergeant Yohwa at the Rebel Camp.
-    >>Get {icon:2633}[|cRXP_LOOT_Jungle Remedy|r] from |cRXP_ENEMY_Kurzen Witch Doctor|r, |cRXP_ENEMY_Kurzen Headshrinker|r, |cRXP_ENEMY_Kurzen Medicine Man|r
-    >>Get {icon:2634}[|cRXP_LOOT_Venom Fern Extract|r] from |cRXP_PICK_Kurzen Supplies|r
     .complete 204,1
     .complete 204,2
     .mob Kurzen Witch Doctor
@@ -2229,8 +2289,6 @@ step
     .mob Kurzen Medicine Man
 step
     .goto 1434,44.9,10.3
-    >>|cRXP_WARN_The Second Rebellion:|r Kill 15 Kurzen Jungle Fighters. Return to Sergeant Yohwa at the Rebel Camp.
-    >>Kill |cRXP_ENEMY_Kurzen Jungle Fighter|r
     .complete 203,1
     .mob Kurzen Jungle Fighter
 step
@@ -2249,11 +2307,6 @@ step
     .goto 1434,24.8,23.0,0
     .goto 1434,22.9,12.0,0
     .goto 1434,24.7,8.9,0
-    >>|cRXP_WARN_Kurzen's Mystery:|r Find the 4 tablets and bring their legends back to Brother Nimetz.
-    >>Get {icon:2005}[|cRXP_LOOT_The First Troll Legend|r] from |cRXP_PICK_Moon Over the Vale|r
-    >>Get {icon:2006}[|cRXP_LOOT_The Second Troll Legend|r] from |cRXP_PICK_Gri'lek the Wanderer|r
-    >>Get {icon:2007}[|cRXP_LOOT_The Third Troll Legend|r] from |cRXP_PICK_Fall of Gurubashi|r
-    >>Get {icon:2008}[|cRXP_LOOT_The Fourth Troll Legend|r] from |cRXP_PICK_The Emperor's Tomb|r
     .complete 207,1
     .complete 207,2
     .complete 207,3
@@ -2270,8 +2323,6 @@ step
     .goto 1434,46.5,31.1,0
     .goto 1434,48.6,38.0,0
     .goto 1434,48.5,40.9,0
-    >>|cRXP_WARN_Troll Witchery:|r Bring 4 Skullsplitter Fetishes to Brother Nimetz at the Rebel Camp.
-    >>Get {icon:2466}[|cRXP_LOOT_Skullsplitter Fetish|r] from |cRXP_ENEMY_Skullsplitter Mystic|r, |cRXP_ENEMY_Skullsplitter Witch Doctor|r
     .complete 205,1
     .mob Skullsplitter Mystic
     .mob Skullsplitter Witch Doctor
@@ -2299,54 +2350,27 @@ step
 step
     #completewith dq16550_run1
     .goto 1434,21.2,27.8
-    >>|cRXP_WARN_The run: The Drowned City.|r Entrance: Stranglethorn Vale (21, 28). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Drowned City with your group
-step
-    #completewith dq16550_run1
-    >>|cRXP_WARN_Take Two With Water:|r Use the hide and charcoal to create rubbings of the tablets found in the Drowned City.
-    >>Get {icon:270308}[|cRXP_LOOT_The First Tablet of I'lalai|r] from |cRXP_PICK_The First Tablet of I'lalai|r
-    >>Get {icon:270309}[|cRXP_LOOT_The Second Tablet of I'lalai|r] from |cRXP_PICK_The Second Tablet of I'lalai|r
-    >>Get {icon:270310}[|cRXP_LOOT_The Third Tablet of I'lalai|r] from |cRXP_PICK_The Third Tablet of I'lalai|r
-    >>Get {icon:270311}[|cRXP_LOOT_The Fourth Tablet of I'lalai|r] from |cRXP_PICK_The Fourth Tablet of I'lalai|r
+    >>|cRXP_WARN_The run: The Drowned City|r
     .complete 95787,1
     .complete 95787,2
     .complete 95787,3
     .complete 95787,4
-step
-    #completewith dq16550_run1
-    >>|cRXP_WARN_Magics of the Drowned City:|r Collect 5 I'lalai Fetishes from trolls in the Drowned City.
-    >>Get {icon:270343}[|cRXP_LOOT_I'lalai Fetish|r] from |cRXP_ENEMY_Profane Necromancer|r, |cRXP_ENEMY_Risen Sentry|r, |cRXP_ENEMY_Undying Offering|r
     .complete 95788,1
     .mob Profane Necromancer
     .mob Risen Sentry
     .mob Undying Offering
-step
-    #completewith dq16550_run1
-    >>|cRXP_WARN_Shady Saltseers:|r Collect 10 Voodoo Infused Artifacts from Saltseer pirates in the Drowned City.
-    >>Get {icon:270333}[|cRXP_LOOT_Voodoo-Infused Artifact|r] from |cRXP_ENEMY_Saltseer Coroner|r, |cRXP_ENEMY_Saltseer Cultist|r, |cRXP_ENEMY_Saltseer Manhunter|r and 1 more
     .complete 95789,1
     .mob Saltseer Coroner
     .mob Saltseer Cultist
     .mob Saltseer Manhunter
-step
-    #completewith dq16550_run1
-    >>|cRXP_WARN_The Saltseer Captain:|r Slay 3 Saltseer Coroners and Captain Dreadrise in the Drowned City.
-    >>Kill |cRXP_ENEMY_Captain Dreadrise|r
-    >>Kill |cRXP_ENEMY_Saltseer Coroner|r
     .complete 95791,1
     .complete 95791,2
     .mob Captain Dreadrise
-    .mob Saltseer Coroner
-step
-    #completewith dq16550_run1
-    >>|cRXP_WARN_Ancient Gurubashi Secrets:|r Recover an Ancient Gurubashi Idol from the Drowned City.
-    >>Get {icon:276894}[|cRXP_LOOT_Ancient Gurubashi Idol|r] from |cRXP_ENEMY_Deathless Marrow|r
     .complete 97130,1
     .mob Deathless Marrow
 step
     #label dq16550_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Drowned City
+    +Tick this when you are finished inside The Drowned City; what is not done stays in your quest log
 step
     .goto 1434,26.9,77.2
     >>|cRXP_WARN_Travel to Stranglethorn Vale|r
@@ -2424,12 +2448,8 @@ step
     .goto 1413,47.3,91.1,0
     .goto 1413,48.3,92.0,0
     .goto 1413,46.9,91.5,0
-    >>|cRXP_WARN_A Host of Evil:|r Kill 8 Razorfen Battleguard, 8 Razorfen Thornweavers, and 8 Death's Head Cultists and return to Myriam Moonsinger near the entrance to Razorfen Downs.
-    >>Kill |cRXP_ENEMY_Razorfen Battleguard|r
     >>|cRXP_WARN_Razorfen Battleguard is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Razorfen Thornweaver|r
     >>|cRXP_WARN_Razorfen Thornweaver is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Death's Head Cultist|r
     >>|cRXP_WARN_Death's Head Cultist is elite: bring help|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 6626,1
@@ -2446,40 +2466,19 @@ step
 step
     #completewith dq722_run1
     .goto 1413,49.0,93.9
-    >>|cRXP_WARN_The run: Razorfen Downs.|r Entrance: The Barrens (49, 94). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Razorfen Downs with your group
-step
-    #completewith dq722_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Belnistrasz|r
-    .accept 3523 >>Accept Scourge of the Downs
+    >>|cRXP_WARN_The run: Razorfen Downs|r
+    .accept 3523 >>Accept Scourge of the Downs (|cRXP_FRIENDLY_Belnistrasz|r)
     .target Belnistrasz
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Belnistrasz|r
-    .turnin 3523 >>Turn in Scourge of the Downs (+285 XP)
-step
-    #completewith dq722_run1
-    >>|cRXP_WARN_Bring the Light:|r Archbishop Bendictus wants you to slay Amnennar the Coldbringer in Razorfen Downs.
-    >>Kill |cRXP_ENEMY_Amnennar the Coldbringer|r
+    .turnin 3523 >>Turn in Scourge of the Downs (+285 XP; |cRXP_FRIENDLY_Belnistrasz|r)
     .complete 3636,1
     .mob Amnennar the Coldbringer
-step
-    #completewith dq722_run1
-    >>|cRXP_WARN_The Coldbringer's Eye:|r Recover The Coldbringer's Eye from Razorfen Downs.
-    >>Get {icon:276916}[|cRXP_LOOT_The Coldbringer's Eye|r] from |cRXP_PICK_The Coldbringer's Eye|r
     .complete 96773,1
-step
-    #completewith dq722_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Belnistrasz|r
-    .accept 3525 >>Accept Extinguishing the Idol
-    .target Belnistrasz
-    >>|cRXP_WARN_Extinguishing the Idol:|r Escort Belnistrasz to the Quilboar's idol in Razorfen Downs. Protect Belnistrasz while he performs the ritual to shut down the idol.
-    >>|cRXP_WARN_Event:|r Protect Belnistrasz while he performs the ritual to shut down the idol
+    .accept 3525 >>Accept Extinguishing the Idol (|cRXP_FRIENDLY_Belnistrasz|r)
     .complete 3525,1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Belnistrasz's Brazier|r
-    .turnin 3525 >>Turn in Extinguishing the Idol (+4,250 XP)
+    .turnin 3525 >>Turn in Extinguishing the Idol (+4,250 XP; click |cRXP_PICK_Belnistrasz's Brazier|r)
 step
     #label dq722_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Razorfen Downs
+    +Tick this when you are finished inside Razorfen Downs; what is not done stays in your quest log
 step
     .goto 1453,50.3,45.5
     >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
@@ -2528,8 +2527,6 @@ step << Mage
     .goto 1443,52.3,81.1,0
     .goto 1443,79.5,81.3,0
     >>|cRXP_WARN_Travel to Desolace|r
-    >>|cRXP_WARN_The Infernal Orb:|r Bring an Infernal Orb to Tabetha in Dustwallow Marsh.
-    >>Get {icon:7291}[|cRXP_LOOT_Infernal Orb|r] from |cRXP_ENEMY_Burning Blade Summoner|r
     .complete 1954,1
     .mob Burning Blade Summoner
 step << Mage
@@ -2541,15 +2538,11 @@ step << Mage
     .target Tabetha
 step << Mage
     .goto 1445,45.8,57.0
-    >>|cRXP_WARN_The Exorcism:|r Kill the Demon of the Orb, then speak with Tabetha.
-    >>Kill |cRXP_ENEMY_Demon of the Orb|r
     >>|cRXP_WARN_Demon of the Orb is elite: bring help|r
     .complete 1955,1
     .mob Demon of the Orb
 step << Mage
     .goto 1445,45.6,57.2
-    >>|cRXP_WARN_The Exorcism:|r Kill the Demon of the Orb, then speak with Tabetha.
-    >>|cRXP_WARN_Event:|r Kill the Demon of the Orb
     .complete 1955,2
 step << Mage
     .goto 1445,46.1,57.1
@@ -2585,8 +2578,6 @@ step
     .goto 1418,36.1,68.1,0
     .goto 1418,58.4,60.6,0
     .goto 1418,50.3,43.7,0
-    >>|cRXP_WARN_Badlands Reagent Run:|r Acquire the reagents Ghak Healtouch needs from the Badlands, then return to him in Thelsamar.
-    >>Get {icon:7846}[|cRXP_LOOT_Crag Coyote Fang|r] from |cRXP_ENEMY_Crag Coyote|r, |cRXP_ENEMY_Elder Crag Coyote|r, |cRXP_ENEMY_Feral Crag Coyote|r and 1 more
     .complete 2500,2
     .mob Crag Coyote
     .mob Elder Crag Coyote
@@ -2600,9 +2591,6 @@ step
     .goto 1418,49.6,66.3
     .goto 1418,50.7,68.3,0
     .goto 1418,47.3,69.9,0
-    >>|cRXP_WARN_Murdaloc:|r Slay Agmond's killer, Murdaloc. Slay 12 Stonevault Bonesnappers. Report to Prospector Ironband in Loch Modan.
-    >>Kill |cRXP_ENEMY_Murdaloc|r
-    >>Kill |cRXP_ENEMY_Stonevault Bonesnapper|r
     .complete 739,1
     .complete 739,2
     .mob Murdaloc
@@ -2623,9 +2611,6 @@ step
     .goto 1418,26.2,74.0,0
     .goto 1418,54.2,84.1,0
     .goto 1418,15.2,60.1,0
-    >>|cRXP_WARN_Badlands Reagent Run:|r Acquire the reagents Ghak Healtouch needs from the Badlands, then return to him in Thelsamar.
-    >>Get {icon:7847}[|cRXP_LOOT_Buzzard Gizzard|r] from |cRXP_ENEMY_Giant Buzzard|r, |cRXP_ENEMY_Starving Buzzard|r, |cRXP_ENEMY_Buzzard|r
-    >>Get {icon:7848}[|cRXP_LOOT_Rock Elemental Shard|r] from |cRXP_ENEMY_Enraged Rock Elemental|r, |cRXP_ENEMY_Greater Rock Elemental|r, |cRXP_ENEMY_Lesser Rock Elemental|r and 5 more
     .complete 2500,1
     .complete 2500,3
     .mob Giant Buzzard
@@ -2641,14 +2626,10 @@ step
     .target Hammertoe Grez
 step
     .goto 1418,39.3,18.8
-    >>|cRXP_WARN_Solution to Doom:|r Bring the Tablet of Ryun'eh to Theldurin the Lost.
-    >>Get {icon:4631}[|cRXP_LOOT_Tablet of Ryun'eh|r] from |cRXP_PICK_Ancient Chest|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 709,1
 step
     .goto 1418,39.0,19.7
-    >>|cRXP_WARN_Amulet of Secrets:|r Find Hammertoe's Amulet and return it to him in Uldaman.
-    >>Get {icon:4635}[|cRXP_LOOT_Hammertoe's Amulet|r] from |cRXP_ENEMY_Magregan Deepshadow|r
     >>|cRXP_WARN_Magregan Deepshadow is elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 722,1
@@ -2731,14 +2712,10 @@ step
 step
     .goto 1418,35.6,23.5
     >>|cRXP_WARN_Travel to Badlands|r
-    >>|cRXP_WARN_Reclaimed Treasures:|r Get Krom Stoutarm's treasured possession from his chest in the North Common Hall of Uldaman, and bring it to him in Ironforge.
-    >>Get {icon:8027}[|cRXP_LOOT_Krom Stoutarm's Treasure|r] from |cRXP_PICK_Krom Stoutarm's Chest|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 1360,1
 step
     .goto 1418,42.1,28.9
-    >>|cRXP_WARN_An Ambassador of Evil:|r Kill Ambassador Infernus in Angor Fortress and bring proof of his death to Advisor Belgrum in Ironforge.
-    >>Get {icon:4621}[|cRXP_LOOT_Ambassador Infernus' Bracer|r] from |cRXP_ENEMY_Ambassador Infernus|r
     >>|cRXP_WARN_Ambassador Infernus is elite: bring your group|r
     .complete 762,1
     .mob Ambassador Infernus
@@ -2747,8 +2724,6 @@ step
     .goto 1418,34.8,13.8,0
     .goto 1418,41.7,11.0,0
     .goto 1418,41.0,16.0,0
-    >>|cRXP_WARN_Agmond's Fate:|r Bring 4 Carved Stone Urns to Prospector Ironband in Loch Modan.
-    >>Get {icon:4610}[|cRXP_LOOT_Carved Stone Urn|r] from |cRXP_PICK_Carved Stone Urn|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 704,1
 step
@@ -2767,89 +2742,40 @@ step
     #completewith dq1337_run1
     .goto 1418,44.6,12.1
     .goto 1418,65.2,43.5,0
-    >>|cRXP_WARN_The run: Uldaman.|r Entrance: Badlands (45, 12) and Badlands (65, 44). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Uldaman with your group
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Baelog|r |cRXP_WARN_(hand in The Lost Dwarves first, then take The Hidden Chamber)|r
-    .turnin 2398 >>Turn in The Lost Dwarves (+315 XP)
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Baelog|r
-    .accept 2240 >>Accept The Hidden Chamber
+    >>|cRXP_WARN_The run: Uldaman|r
+    .turnin 2398 >>Turn in The Lost Dwarves first (+315 XP; |cRXP_FRIENDLY_Baelog|r)
+    .accept 2240 >>Accept The Hidden Chamber (|cRXP_FRIENDLY_Baelog|r)
     .target Baelog
-    >>|cRXP_WARN_The Hidden Chamber:|r Read Baelog's Journal, explore the hidden chamber, then report to Prospector Stormpike.
-    >>|cRXP_WARN_Event:|r Explore the Hidden Chamber
     .complete 2240,1
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Discs of Norgannon|r
-    .accept 2278 >>Accept The Platinum Discs
-    >>|cRXP_WARN_The Platinum Discs:|r Speak with stone watcher and learn what ancient lore it keeps. Once you have learned what lore it has to offer, activate the Discs of Norgannon.
-    >>Speak with |cRXP_FRIENDLY_Lore Keeper of Norgannon|r
+    .accept 2278 >>Accept The Platinum Discs (click |cRXP_PICK_The Discs of Norgannon|r)
     .complete 2278,1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Discs of Norgannon|r
-    .turnin 2278 >>Turn in The Platinum Discs (+4,200 XP)
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Uldaman Reagent Run:|r Bring 12 Magenta Fungus Caps to Ghak Healtouch in Thelsamar.
-    >>Get {icon:8047}[|cRXP_LOOT_Magenta Fungus Cap|r] from |cRXP_PICK_Magenta Cap Clusters|r
+    .turnin 2278 >>Turn in The Platinum Discs (+4,200 XP; click |cRXP_PICK_The Discs of Norgannon|r)
     .complete 17,1
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_The Lost Tablets of Will:|r Find the Tablet of Will, and return them to Advisor Belgrum in Ironforge.
-    >>Get {icon:5824}[|cRXP_LOOT_Tablet of Will|r] from |cRXP_PICK_Tablet of Will|r
     .complete 1139,1
-step << Mage
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Power in Uldaman:|r Retrieve an Obsidian Power Source and bring it to Tabetha in Dustwallow Marsh.
-    >>Get {icon:8053}[|cRXP_LOOT_Obsidian Power Source|r] from |cRXP_ENEMY_Obsidian Sentinel|r
-    .complete 1956,1
-    .mob Obsidian Sentinel
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Power Stones:|r Bring 8 Dentrium Power Stones and 8 An'Alleum Power Stones to Rigglefuzz in the Badlands.
-    >>Get {icon:8009}[|cRXP_LOOT_Dentrium Power Stone|r] from |cRXP_ENEMY_Shadowforge Ambusher|r, |cRXP_ENEMY_Shadowforge Archaeologist|r, |cRXP_ENEMY_Shadowforge Darkcaster|r and 6 more
-    >>Get {icon:8052}[|cRXP_LOOT_An'Alleum Power Stone|r] from |cRXP_ENEMY_Shadowforge Ambusher|r, |cRXP_ENEMY_Shadowforge Archaeologist|r, |cRXP_ENEMY_Shadowforge Darkcaster|r and 6 more
     .complete 2418,1
     .complete 2418,2
     .mob Shadowforge Ambusher
     .mob Shadowforge Archaeologist
     .mob Shadowforge Darkcaster
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Remains of a Paladin|r
+    .turnin 2200 >>Turn in Back to Uldaman (+2,550 XP; |cRXP_FRIENDLY_Remains of a Paladin|r)
     .target Remains of a Paladin
-    .turnin 2200 >>Turn in Back to Uldaman (+2,550 XP)
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Remains of a Paladin|r
-    .accept 2201 >>Accept Find the Gems
-    .target Remains of a Paladin
-    >>|cRXP_WARN_Find the Gems:|r Find the ruby, sapphire, and topaz that are scattered throughout Uldaman. Once acquired, contact Talvash del Kissel remotely by using the Phial of Scrying he previously gave you. From the journal, you know... * The ruby has been stashed in a barricaded Shadowforge area. * The topaz has been hidden...
-    >>Get {icon:7669}[|cRXP_LOOT_Shattered Necklace Ruby|r] from |cRXP_PICK_Shadowforge Cache|r
-    >>Get {icon:7670}[|cRXP_LOOT_Shattered Necklace Sapphire|r] from |cRXP_ENEMY_Grimlok|r
-    >>Get {icon:7671}[|cRXP_LOOT_Shattered Necklace Topaz|r] from |cRXP_PICK_Conspicuous Urn|r
+    .accept 2201 >>Accept Find the Gems (|cRXP_FRIENDLY_Remains of a Paladin|r)
     .complete 2201,1
     .complete 2201,2
     .complete 2201,3
     .mob Grimlok
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Talvash's Scrying Bowl|r
-    .turnin 2201 >>Turn in Find the Gems (+3,600 XP)
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_The Discs of Norgannon|r
-    .accept 2279 >>Accept The Platinum Discs
-step
-    #completewith dq1337_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Talvash's Scrying Bowl|r
-    .accept 2204 >>Accept Restoring the Necklace
-    >>|cRXP_WARN_Restoring the Necklace:|r Obtain a power source from the most powerful construct you can find in Uldaman, and deliver it to Talvash del Kissel in Ironforge.
-    >>Get {icon:7672}[|cRXP_LOOT_Shattered Necklace Power Source|r] from |cRXP_ENEMY_Archaedas|r
+    .turnin 2201 >>Turn in Find the Gems (+3,600 XP; click |cRXP_PICK_Talvash's Scrying Bowl|r)
+    .accept 2279 >>Accept The Platinum Discs (click |cRXP_PICK_The Discs of Norgannon|r)
+    .accept 2204 >>Accept Restoring the Necklace (click |cRXP_PICK_Talvash's Scrying Bowl|r)
     .complete 2204,1
     .mob Archaedas
+step << Mage
+    #completewith dq1337_run1
+    .complete 1956,1
+    .mob Obsidian Sentinel
 step
     #label dq1337_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Uldaman
+    +Tick this when you are finished inside Uldaman; what is not done stays in your quest log
 step
     .goto 1418,42.4,52.9
     >>|cRXP_WARN_Travel to Badlands|r
@@ -2941,16 +2867,12 @@ step
     .goto 2548,45.6,46.4,0
     .goto 2548,49.6,49.3,0
     .goto 2548,48.5,46.9,0
-    >>|cRXP_WARN_Scraps of Knowledge:|r Collect 5 Twilight Pages from within Sunnyglade for Ashe Amberall in Farholde Keep.
-    >>Get {icon:266424}[|cRXP_LOOT_Twilight Page|r] from |cRXP_PICK_Twilight Page|r
     .complete 94879,1
 step
     .goto 2548,45.7,50.7
     .goto 2548,50.5,45.4,0
     .goto 2548,45.7,46.2,0
     .goto 2548,49.6,51.1,0
-    >>|cRXP_WARN_Curious Trinkets:|r Retrieve 25 Twilight Charms from Twilight Shadowmancers and Twilight Neophytes in Sunnyglade for Ashe Amberhall in Farholde Keep.
-    >>Get {icon:266425}[|cRXP_LOOT_Twilight Charm|r] from |cRXP_ENEMY_Twilight Neophyte|r, |cRXP_ENEMY_Twilight Shadowmancer|r
     .complete 94881,1
     .mob Twilight Neophyte
     .mob Twilight Shadowmancer
@@ -2973,9 +2895,8 @@ step
     .accept 94888 >>Accept No Soldier Left Behind
     .target Sergeant Riftan
 step
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_No Soldier Left Behind:|r Rescue 5 Farholde Scouts within the Twilight's Shroud for Sergeant Riftan.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>|cRXP_WARN_No location on record for this: go by your quest log and your map|r
+    >>|cRXP_WARN_No Soldier Left Behind:|r objectives not on record: see your quest log
     .complete 94888,1
 step
     .goto 2548,30.7,49.1
@@ -2989,10 +2910,6 @@ step
     .goto 2548,28.2,44.0,0
     .goto 2548,28.8,39.3,0
     .goto 2548,28.3,38.1,0
-    >>|cRXP_WARN_Carving a Path:|r Defeat 8 Twilight Fanatics, 8 Twilight Corrupters, and 8 Twilight Champions within the Twilight's Shroud for Sergeant Riftan.
-    >>Kill |cRXP_ENEMY_Twilight Fanatic|r
-    >>Kill |cRXP_ENEMY_Twilight Corrupter|r
-    >>Kill |cRXP_ENEMY_Twilight Champion|r
     .complete 94889,1
     .complete 94889,2
     .complete 94889,3
@@ -3007,14 +2924,10 @@ step
     .target Sergeant Riftan
 step
     .goto 2548,26.6,47.8
-    >>|cRXP_WARN_A Small Favor:|r Summon a Twilight's Thrall from a conduit within the Twilight Shroud and capture it with Amberhall's Soulstone.
-    >>Kill |cRXP_ENEMY_Twilight Thrall|r
     .complete 94907,1
     .mob Twilight Thrall
 step
     .goto 2548,25.9,44.2
-    >>|cRXP_WARN_Bring Me His Head:|r Defeat Overlord Kilgar within the Twilight's Shroud and bring his head to Sergeant Riftan.
-    >>Get {icon:265837}[|cRXP_LOOT_Kilgar's Head|r] from |cRXP_ENEMY_Overlord Kilgar|r
     >>|cRXP_WARN_Overlord Kilgar is elite: bring your group|r
     .complete 94890,1
     .mob Overlord Kilgar
@@ -3035,44 +2948,23 @@ step
 step
     #completewith dq16842_run1
     .goto 2548,37.5,37.3
-    >>|cRXP_WARN_The run: Krol'dok Stronghold.|r Entrance: Riverglades (37, 37). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Krol'dok Stronghold with your group
-step
-    #completewith dq16842_run1
-    >>|cRXP_WARN_Inside:|r get {icon:267138}[|cRXP_LOOT_Krol'dok Moulding|r] from |cRXP_ENEMY_Tunk|r, then use it to start the quest
+    >>|cRXP_WARN_The run: Krol'dok Stronghold|r
     .collect 267138,1,94980
-    .accept 94980 >>Accept Krol'dok Moulding
+    .accept 94980 >>Accept Krol'dok Moulding (use the item; from |cRXP_ENEMY_Tunk|r)
     .use 267138
-step
-    #completewith dq16842_run1
-    >>|cRXP_WARN_Eye of Mugg:|r Infiltrate Krol'dok Stronghold and return to Commander Brant with proof of their leader's demise.
-    >>Get {icon:267086}[|cRXP_LOOT_Eye of Mugg|r] from |cRXP_ENEMY_Overlord Mugg|r
     .complete 94982,1
     .mob Overlord Mugg
-step
-    #completewith dq16842_run1
-    >>|cRXP_WARN_Twilight Mementos:|r Collect 8 Cultist Bangles from the Twilight's Hammer in Krol'dok Stronghold.
-    >>Get {icon:267234}[|cRXP_LOOT_Twilight Bangle|r] from |cRXP_ENEMY_Twilight Commander Zarmok|r, |cRXP_ENEMY_Twilight Grunt|r, |cRXP_ENEMY_Twilight Lieutenant|r and 3 more
     .complete 94983,1
     .mob Twilight Commander Zarmok
     .mob Twilight Grunt
     .mob Twilight Lieutenant
-step
-    #completewith dq16842_run1
-    >>|cRXP_WARN_Tome of Twilight:|r Kill Nar'gurk within Krol'dok Stronghold and recover any valuable information.
-    >>Get {icon:267104}[|cRXP_LOOT_Tome of Twilight|r] from |cRXP_ENEMY_Nar'gurk|r
     .complete 94984,1
     .mob Nar'gurk
-step
-    #completewith dq16842_run1
-    >>|cRXP_WARN_Vengeance of the Highborne:|r Travel to Krol'dok Stronghold and slay Zalfan Moonshadow.
-    >>Kill |cRXP_ENEMY_Zalfan Moonshadow|r
     .complete 96771,1
     .mob Zalfan Moonshadow
 step
     #label dq16842_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Krol'dok Stronghold
+    +Tick this when you are finished inside Krol'dok Stronghold; what is not done stays in your quest log
 step
     .goto 2548,30.7,49.1
     >>|cRXP_WARN_Travel to Riverglades|r
@@ -3167,10 +3059,6 @@ step
     .goto 1425,23.3,58.8
     .goto 1425,23.1,58.8,0
     .goto 1425,32.0,57.3,0
-    >>|cRXP_WARN_Witherbark Cages:|r Check the cages at the two Witherbark villages, then return to Gryphon Master Talonaxe.
-    >>Use |cRXP_PICK_Check First Cage|r
-    >>Use |cRXP_PICK_Check Second Cage|r
-    >>Use |cRXP_PICK_Check Third Cage|r
     .complete 2988,1
     .complete 2988,2
     .complete 2988,3
@@ -3186,16 +3074,12 @@ step << Mage
     .goto 1425,60.9,44.9,0
     .goto 1425,53.7,44.7,0
     .goto 1425,51.8,59.3,0
-    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
-    >>Get {icon:221359}[|cRXP_LOOT_Pristine Owlbeast Quill|r] from |cRXP_ENEMY_Primitive Owlbeast|r, |cRXP_ENEMY_Savage Owlbeast|r, |cRXP_ENEMY_Vicious Owlbeast|r
     .complete 82084,1
     .mob Primitive Owlbeast
     .mob Savage Owlbeast
     .mob Vicious Owlbeast
 step
     .goto 1425,49.0,68.7
-    >>|cRXP_WARN_The Altar of Zul:|r Check the top of the Altar of Zul, then return to Gryphon Master Talonaxe.
-    >>|cRXP_WARN_Event:|r Search the Altar of Zul
     .complete 2989,1
 step
     .goto 1425,9.8,44.5
@@ -3229,16 +3113,12 @@ step
     .goto 1444,58.7,59.8,0
     .goto 1444,54.4,46.9,0
     >>|cRXP_WARN_Travel to Feralas|r
-    >>|cRXP_WARN_Screecher Spirits:|r Capture the spirits of 3 screechers in Feralas, then return to Yeh'kinya in Steamwheedle Port.
     >>|cRXP_WARN_Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.|r
-    >>Speak with |cRXP_FRIENDLY_Screecher Spirit|r
     .complete 3520,1
 step << Mage
     .goto 1444,75.3,62.3
     .goto 1444,76.0,65.0,0
     .goto 1444,71.9,63.5,0
-    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
-    >>Get {icon:221361}[|cRXP_LOOT_Zukk'ash Resin|r] from |cRXP_ENEMY_Zukk'ash Stinger|r, |cRXP_ENEMY_Zukk'ash Tunneler|r, |cRXP_ENEMY_Zukk'ash Wasp|r and 1 more
     .complete 82084,2
     .mob Zukk'ash Stinger
     .mob Zukk'ash Tunneler
@@ -3274,76 +3154,36 @@ step
 step
     #completewith dq1176_run1
     .goto 1446,38.7,20.1
-    >>|cRXP_WARN_The run: Zul'Farrak.|r Entrance: Tanaris (39, 20). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Zul'Farrak with your group
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Divino-matic Rod:|r Bring the Divino-matic Rod to Chief Engineer Bilgewhizzle in Gadgetzan.
-    >>Get {icon:8548}[|cRXP_LOOT_Divino-matic Rod|r] from |cRXP_ENEMY_Sergeant Bly|r
+    >>|cRXP_WARN_The run: Zul'Farrak|r
     .complete 2768,1
     .mob Sergeant Bly
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Gahz'rilla:|r Bring Gahz'rilla's Electrified Scale to Wizzle Brassbolts in the Shimmering Flats.
-    >>Get {icon:8707}[|cRXP_LOOT_Gahz'rilla's Electrified Scale|r] from |cRXP_ENEMY_Gahz'rilla|r
     .complete 2770,1
     .mob Gahz'rilla
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Tiara of the Deep:|r Bring the Tiara of the Deep to Tabetha in Dustwallow Marsh.
-    >>Get {icon:9234}[|cRXP_LOOT_Tiara of the Deep|r] from |cRXP_ENEMY_Hydromancer Velratha|r
     .complete 2846,1
     .mob Hydromancer Velratha
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Scarab Shells:|r Bring 5 Uncracked Scarab Shells to Tran'rek in Gadgetzan.
-    >>Get {icon:9238}[|cRXP_LOOT_Uncracked Scarab Shell|r] from |cRXP_ENEMY_Scarab|r
     .complete 2865,1
     .mob Scarab
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Nekrum's Medallion:|r Bring Nekrum's Medallion to Thadius Grimshade in the Blasted Lands.
-    >>Get {icon:9471}[|cRXP_LOOT_Nekrum's Medallion|r] from |cRXP_ENEMY_Nekrum Gutchewer|r
     .complete 2991,1
     .mob Nekrum Gutchewer
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_Troll Temper:|r Bring 20 Vials of Troll Temper to Trenton Lighthammer in Gadgetzan.
-    >>Get {icon:9523}[|cRXP_LOOT_Troll Temper|r] from |cRXP_ENEMY_Antu'sul|r, |cRXP_ENEMY_Chief Ukorz Sandscalp|r, |cRXP_ENEMY_Dustwraith|r (rare elite) and 13 more
     .complete 3042,1
     .mob Antu'sul
     .mob Chief Ukorz Sandscalp
     .mob Dustwraith
-step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_The Prophecy of Mosh'aru:|r Bring the First and Second Mosh'aru Tablets to Yeh'kinya in Tanaris.
-    >>Get {icon:10660}[|cRXP_LOOT_First Mosh'aru Tablet|r] from |cRXP_ENEMY_Theka the Martyr|r
-    >>Get {icon:10661}[|cRXP_LOOT_Second Mosh'aru Tablet|r] from |cRXP_ENEMY_Hydromancer Velratha|r
     .complete 3527,1
     .complete 3527,2
     .mob Theka the Martyr
-    .mob Hydromancer Velratha
+    .complete 96770,1
+    .mob Witch Doctor Zum'rah
 step << Rogue
     #completewith dq1176_run1
-    >>|cRXP_WARN_The Talisman of Kazdor:|r Find The Talisman of Kazdor inside of Zul'Farrak. Then, bring it to Fahrad at Ravenholdt Manor. You must complete the job alone.
-    >>Get {icon:217609}[|cRXP_LOOT_Talisman of Kazdor|r] from |cRXP_PICK_Spellbound War Chest|r
     .complete 80411,1
 step << Mage
     #completewith dq1176_run1
-    >>|cRXP_WARN_A Lesson in Literacy:|r Track down and collect the spellbook materials requested by the librarian.
-    >>Get {icon:221360}[|cRXP_LOOT_Farraki Papyrus|r] from |cRXP_ENEMY_Zul'Farrak Zombie|r, |cRXP_PICK_Shallow Grave|r
     .complete 82084,3
     .mob Zul'Farrak Zombie
 step
-    #completewith dq1176_run1
-    >>|cRXP_WARN_The Witch Doctor's Head:|r Slay Witch Doctor Zum'rah and bring Zum'rah's Head to Archmage Lan'dalock in Dalaran.
-    >>Get {icon:277112}[|cRXP_LOOT_Zum'rah's Head|r] from |cRXP_ENEMY_Witch Doctor Zum'rah|r
-    .complete 96770,1
-    .mob Witch Doctor Zum'rah
-step
     #label dq1176_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Zul'Farrak
+    +Tick this when you are finished inside Zul'Farrak; what is not done stays in your quest log
 step
     .goto 1446,51.6,26.8
     >>|cRXP_WARN_Travel to Tanaris|r
@@ -3387,8 +3227,6 @@ step
     .target Thadius Grimshade
 step
     .goto 1419,66.9,19.5
-    >>|cRXP_WARN_The Divination:|r Wait until Grimshade performs the ritual of divination.
-    >>Speak with |cRXP_FRIENDLY_Thadius Grimshade|r
     .complete 2992,1
 step
     .goto 1419,66.9,19.5
@@ -3413,8 +3251,6 @@ step
     .target Gryphon Master Talonaxe
 step
     .goto 1425,53.4,67.1
-    >>|cRXP_WARN_Saving Sharpbeak:|r Fight to the top of Jintha'Alor, kill Vile Priestess Hexx for the key to Sharpbeak's cage, and save Sharpbeak.
-    >>Use |cRXP_PICK_Open Sharpbeak's Cage|r
     .complete 2994,1
 step
     .goto 1425,9.8,44.5
@@ -3464,8 +3300,6 @@ step
     .accept 92914 >>Accept Strange Pylons
 step
     .goto 2652,72.8,23.1
-    >>|cRXP_WARN_Strange Pylons:|r Explore Shen'dralas in an effort to find other pylons like the one you found.
-    >>|cRXP_WARN_Event:|r Eastern pylon found
     .complete 92914,1
 step
     .goto 2652,35.2,46.6
@@ -3476,8 +3310,6 @@ step
 step
     .goto 1443,36.2,85.6
     >>|cRXP_WARN_Travel to Desolace|r
-    >>|cRXP_WARN_Fragments of the Pylons:|r Recover shards and fragments of the pylons, found guarded at the Magram and Gelkis villages. Return them to Mordent Evenshade.
-    >>Get {icon:255657}[|cRXP_LOOT_Pylon Shard|r] from |cRXP_PICK_Pylon Shard|r
     .complete 96010,2
 step
     .goto 1443,63.8,10.7
@@ -3496,8 +3328,6 @@ step
     .target Willow
 step
     .goto 1443,68.1,78.9
-    >>|cRXP_WARN_Fragments of the Pylons:|r Recover shards and fragments of the pylons, found guarded at the Magram and Gelkis villages. Return them to Mordent Evenshade.
-    >>Get {icon:255656}[|cRXP_LOOT_Pylon Fragment|r] from |cRXP_PICK_Pylon Shard|r
     .complete 96010,1
 step
     .goto 2652,35.2,46.6
@@ -3507,9 +3337,8 @@ step
     .accept 96018 >>Accept Powering the Pylons
     .target Mordent Evenshade
 step
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_Powering the Pylons:|r Acquire the Mana Sieve from within the temple in Shen'dralas and use it to collect Ancient Mana Crystals. Once you have acquired enough mana, empower the pylons and return to Mordent Evenshade.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>|cRXP_WARN_No location on record for this: go by your quest log and your map|r
+    >>|cRXP_WARN_Powering the Pylons:|r objectives not on record: see your quest log
     .complete 96018,1
 step
     .goto 2652,35.2,46.6
@@ -3531,8 +3360,6 @@ step
     .target Mithera
 step
     .goto 2652,70.3,79.7
-    >>|cRXP_WARN_Forlorn Gardens:|r Investigate the Forlorn Gardens near Shen'dralas and then return to Mithera at the nearby temple.
-    >>|cRXP_WARN_Event:|r Pedestal examined
     .complete 93341,1
 step
     .goto 2652,53.3,76.0
@@ -3548,7 +3375,6 @@ step
     .target Woodwyrd
 step
     .goto 2652,69.7,71.8
-    >>|cRXP_WARN_Rot and Regret:|r Venture to Maraudon and recover a Vial of Earth Song Water and return it to Woodwyrd at the Forlorn Gardens in Desolace.
     >>Speak with |cRXP_FRIENDLY_Woodwyrd|r
     +Tick this when that part of Rot and Regret is done (the objective numbering of this quest is not known)
 step
@@ -3559,9 +3385,8 @@ step
     .target Centaur Pariah
 step
     .goto 1443,33.2,65.7
-    >>|cRXP_WARN_Vyletongue Corruption:|r Fill the Coated Cerulean Vial at the orange crystal pool in Maraudon. Use the Filled Cerulean Vial on the Vylestem Vines to force the corrupted Noxxious Scion to emerge. Heal 8 plants by killing these Noxxious Scion, then return to Talendria in Nijel's Point.
-    >>Get {icon:17696}[|cRXP_LOOT_Filled Cerulean Vial|r] from |cRXP_PICK_Maraudon Orange Crystal Pool|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
+    >>Get {icon:17696}[|cRXP_LOOT_Filled Cerulean Vial|r] from |cRXP_PICK_Maraudon Orange Crystal Pool|r
     +Tick this when that part of Vyletongue Corruption is done (the objective numbering of this quest is not known)
 step
     .goto 1443,31.9,63.8
@@ -3571,8 +3396,6 @@ step
 step
     .goto 1443,28.2,57.4
     .goto 1443,27.3,54.4,0
-    >>|cRXP_WARN_Shadowshard Fragments:|r Collect 10 Shadowshard Fragments from Maraudon and return them to Archmage Tervosh in Theramore on the coast of Dustwallow Marsh.
-    >>Get {icon:17756}[|cRXP_LOOT_Shadowshard Fragment|r] from |cRXP_ENEMY_Shadowshard Rumbler|r, |cRXP_ENEMY_Shadowshard Smasher|r
     >>|cRXP_WARN_Shadowshard Rumbler and Shadowshard Smasher are elite: bring your group|r
     >>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r
     .complete 7070,1
@@ -3581,70 +3404,33 @@ step
 step
     #completewith dq2100_run1
     .goto 1443,29.1,62.5
-    >>|cRXP_WARN_The run: Maraudon.|r Entrance: Desolace (29, 62). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Maraudon with your group
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Zaetar's Spirit|r
-    .accept 7066 >>Accept Seed of Life
+    >>|cRXP_WARN_The run: Maraudon|r
+    .accept 7066 >>Accept Seed of Life (|cRXP_FRIENDLY_Zaetar's Spirit|r)
     .target Zaetar's Spirit
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Twisted Evils:|r Collect 15 Theradric Crystal Carvings for Willow in Desolace.
-    >>Get {icon:17684}[|cRXP_LOOT_Theradric Crystal Carving|r] from |cRXP_ENEMY_Barbed Lasher|r, |cRXP_ENEMY_Cavern Lurker|r, |cRXP_ENEMY_Cavern Shambler|r and 29 more
     .complete 7028,1
     .mob Barbed Lasher
     .mob Cavern Lurker
     .mob Cavern Shambler
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Vyletongue Corruption:|r Fill the Coated Cerulean Vial at the orange crystal pool in Maraudon. Use the Filled Cerulean Vial on the Vylestem Vines to force the corrupted Noxxious Scion to emerge. Heal 8 plants by killing these Noxxious Scion, then return to Talendria in Nijel's Point.
-    >>Vylestem Vines healed
-    +Tick this when that part of Vyletongue Corruption is done (the objective numbering of this quest is not known)
+    >>|cRXP_WARN_Vyletongue Corruption:|r Vylestem Vines healed
     .mob Noxxious Scion
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Legends of Maraudon:|r Recover the two parts of the Scepter of Celebras: the Celebrian Rod and the Celebrian Diamond. Find a way to speak with Celebras.
-    >>Get {icon:17703}[|cRXP_LOOT_Celebrian Diamond|r] from |cRXP_ENEMY_Lord Vyletongue|r
-    >>Get {icon:17702}[|cRXP_LOOT_Celebrian Rod|r] from |cRXP_ENEMY_Noxxion|r, |cRXP_ENEMY_Noxxion's Spawn|r
     .complete 7044,1
     .complete 7044,2
     .mob Lord Vyletongue
     .mob Noxxion
     .mob Noxxion's Spawn
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Celebras the Redeemed|r
+    .turnin 7044 >>Turn in Legends of Maraudon (+3,400 XP; |cRXP_FRIENDLY_Celebras the Redeemed|r)
     .target Celebras the Redeemed
-    .turnin 7044 >>Turn in Legends of Maraudon (+3,400 XP)
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Corruption of Earth and Seed:|r Slay Princess Theradras and return to Keeper Marandis at Nijel's Point in Desolace.
-    >>Kill |cRXP_ENEMY_Princess Theradras|r
     .complete 7065,1
     .mob Princess Theradras
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_The Pariah's Instructions:|r Read the Pariah's Instructions. Afterwards, obtain the Amulet of Union from Maraudon and return it to the Centaur Pariah in southern Desolace.
-    >>Get {icon:17758}[|cRXP_LOOT_Amulet of Union|r]: |cRXP_WARN_kill Maraudos and Veng (the Fourth and Fifth Khan, wandering ghost centaurs inside) and combine their gems into it|r
+    >>|cRXP_WARN_The Pariah's Instructions:|r Get {icon:17758}[|cRXP_LOOT_Amulet of Union|r]: |cRXP_WARN_kill Maraudos and Veng (the Fourth and Fifth Khan, wandering ghost centaurs inside) and combine their gems into it|r
     .complete 7067,1
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Rot and Regret:|r Venture to Maraudon and recover a Vial of Earth Song Water and return it to Woodwyrd at the Forlorn Gardens in Desolace.
-    >>Get {icon:258296}[|cRXP_LOOT_Vial of Earth Song Water|r] from |cRXP_PICK_Earth Song Splash|r
-    +Tick this when that part of Rot and Regret is done (the objective numbering of this quest is not known)
-step
-    #completewith dq2100_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Celebras the Redeemed|r
-    .accept 7046 >>Accept The Scepter of Celebras
-    .target Celebras the Redeemed
-    >>|cRXP_WARN_The Scepter of Celebras:|r Assist Celebras the Redeemed while he creates the Scepter of Celebras. Speak with him when the ritual is complete.
-    >>Use |cRXP_PICK_Incantation of Celebras|r
+    >>|cRXP_WARN_Rot and Regret:|r Get {icon:258296}[|cRXP_LOOT_Vial of Earth Song Water|r] from |cRXP_PICK_Earth Song Splash|r
+    .accept 7046 >>Accept The Scepter of Celebras (|cRXP_FRIENDLY_Celebras the Redeemed|r)
     .complete 7046,1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Celebras the Redeemed|r
-    .turnin 7046 >>Turn in The Scepter of Celebras (+5,700 XP)
+    .turnin 7046 >>Turn in The Scepter of Celebras (+5,700 XP; |cRXP_FRIENDLY_Celebras the Redeemed|r)
 step
     #label dq2100_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Maraudon
+    +Tick this when you are finished inside Maraudon; what is not done stays in your quest log
 step
     .goto 1443,50.4,86.7
     >>|cRXP_WARN_Travel to Desolace|r
@@ -3673,9 +3459,7 @@ step
     #completewith dq2100_s1
     .goto 1413,48.8,93.5
     >>|cRXP_WARN_Travel to The Barrens|r
-    >>|cRXP_WARN_Agamaggan's Blood:|r Venture to Razorfen Downs and acquire Virulent Blood of Agamaggan, then return it to Kog'thug the Brave at Bristleback Retreat in the Desolace. Kog'thug felt it worth reminding that the Blood of Agamaggan inside Razorfen Kraul would not be sufficient.
     >>|cRXP_WARN_Only if Kog'thug the Brave gave you Agamaggan's Blood (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    >>Get {icon:260237}[|cRXP_LOOT_Virulent Blood of Agamaggan|r] from |cRXP_ENEMY_Virulent Blood of Agamaggan|r
     >>|cRXP_WARN_Virulent Blood of Agamaggan is elite: bring your group|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 93604,1
@@ -3699,14 +3483,17 @@ step
     .target Kog'thug the Brave
 step
     #completewith dq2100_s2
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_Not on Squealing Terms:|r Quell the quilboar's quarrel by bringing Quolga a Benevolent Bouquet and the Virulent Blood of Agamaggan. The flowers to make the bouquet can be acquired at the Forlorn Gardens, near Shen'dralas in the Desolace.
+    >>|cRXP_WARN_No location on record for this: go by your quest log and your map|r
     >>|cRXP_WARN_Only if Kog'thug the Brave gave you Not on Squealing Terms (Kog'thug the Brave talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    >>Get {icon:260244}[|cRXP_LOOT_Benevolent Bouquet|r]: |cRXP_WARN_pick the flowers at the Forlorn Gardens (Shen'dralas, Desolace) and make the bouquet from them (quest text)|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>Get {icon:260244}[|cRXP_LOOT_Benevolent Bouquet|r]: |cRXP_WARN_pick the flowers at the Forlorn Gardens (Shen'dralas, Desolace) and make the bouquet from them (quest text)|r
     .complete 93606,1
 step
-    #completewith dq2100_s2
+    #label dq2100_s2
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
+step
+    #completewith dq2100_s3
     .goto 2652,58.1,14.8
     >>|cRXP_WARN_Not confirmed yet, probably friendly while you carry Not on Squealing Terms (from Kog'thug the Brave, after the Razorfen Downs quest Agamaggan's Blood). She is an elite quilboar: look at her name first. Red, do not approach; carry on.|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
@@ -3715,7 +3502,7 @@ step
     .turnin 93606 >>Turn in Not on Squealing Terms (+3,900 XP)
     .target Quolga the Wise
 step
-    #label dq2100_s2
+    #label dq2100_s3
     .goto 1443,62.2,39.6
     >>|cRXP_WARN_Travel to Desolace|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Willow|r
@@ -3752,6 +3539,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Alcaz Prison quests (Alliance). Dungeon level 48-53.|r 7 quests for the dungeon, 3 quests that have to be done first. Known quest XP: 3,900 (7 quests have no XP on record).
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r The portal is in the basement of the large building on Alcaz Island, off the north-east coast of Dustwallow Marsh: from the dock take the hill path on the left. (Swimming to the island from the coast was not checked in play.)
     +Tick this to start
 step
     .xp 48 >>Reach level 48: the lowest level at which every quest here can be taken
@@ -3786,9 +3574,8 @@ step
     .accept 95198 >>Accept The Return of the King?
     .target Sully McCleary
 step
-    >>|cRXP_WARN_No location on record for this: go by the quest text and your map|r
-    >>|cRXP_WARN_The Return of the King?:|r Use the SI:7 Disguise Kit to eavesdrop on Jaina and her inner circle at the Theramore Mage Tower.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>|cRXP_WARN_No location on record for this: go by your quest log and your map|r
+    >>|cRXP_WARN_The Return of the King?:|r objectives not on record: see your quest log
     .complete 95198,1
 step
     .goto 1445,63.5,42.3
@@ -3800,60 +3587,27 @@ step
 step
     #completewith dq16620_run1
     .goto 1445,75.3,14.1
-    >>|cRXP_WARN_The run: Alcaz Prison.|r Entrance: Dustwallow Marsh (75, 14). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_The portal is in the basement of the large building on Alcaz Island, off the north-east coast of Dustwallow Marsh: from the dock take the hill path on the left. (Swimming to the island from the coast was not checked in play.)|r
-    +Go to the entrance of Alcaz Prison with your group
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mason Connery|r
-    >>|cRXP_WARN_Mason Connery sits in a cell in Zarla Ober's room at the end of Alcaz Prison. Find him before you kill The Questioner: the key drops only while you have his quest.|r
-    .accept 96335 >>Accept The Man in the Iron Chains
+    >>|cRXP_WARN_The run: Alcaz Prison|r
+    >>|cRXP_WARN_The Man in the Iron Chains:|r Mason Connery sits in a cell in Zarla Ober's room at the end of Alcaz Prison. Find him before you kill The Questioner: the key drops only while you have his quest.
+    .accept 96335 >>Accept The Man in the Iron Chains (|cRXP_FRIENDLY_Mason Connery|r)
     .target Mason Connery
-    >>|cRXP_WARN_The Man in the Iron Chains:|r Recover the Alcaz Shackle Key from The Questioner in Alcaz Prison.
-    >>Get {icon:274029}[|cRXP_LOOT_Ornate Shackle Key|r] from |cRXP_ENEMY_The Questioner|r
     .complete 96335,1
     .mob The Questioner
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mason Connery|r
-    .turnin 96335 >>Turn in The Man in the Iron Chains
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_The Secret Prison:|r Enter Alcaz Prison and learn what became of the King of Stormwind.
-    >>Kill |cRXP_ENEMY_Blazeroar|r
-    >>Speak with |cRXP_FRIENDLY_Mason Connery|r
+    .turnin 96335 >>Turn in The Man in the Iron Chains (|cRXP_FRIENDLY_Mason Connery|r)
     .complete 95262,1
     .complete 95262,2
     .mob Blazeroar
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Perfumed Note|r
-    .turnin 95262 >>Turn in The Secret Prison
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_State Secrets:|r (no quest text on record)
-    >>Get {icon:274041}[|cRXP_LOOT_Document Box|r] |cRXP_WARN_(the database does not say where it comes from)|r
+    .turnin 95262 >>Turn in The Secret Prison (click |cRXP_PICK_Perfumed Note|r)
+    >>|cRXP_WARN_State Secrets:|r Get {icon:274041}[|cRXP_LOOT_Document Box|r] |cRXP_WARN_(the database does not say where it comes from)|r
     .complete 96377,1
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_A Bit of Wet Work:|r Enter the Alcaz Prison and slay 15 Strashasz Soldiers, 8 Strashaz Enchantresses, and bring the head of Tidemistress Ca'zass to Sully McCleary.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>|cRXP_WARN_A Bit of Wet Work:|r objectives not on record: see your quest log
     .complete 96381,1
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_The Dragon's Journal:|r Recover Zarla's Journal from the depths of Alcaz Prison.
-    >>Get {icon:276890}[|cRXP_LOOT_Zarla's Journal|r] from |cRXP_ENEMY_Blazeroar|r
     .complete 96772,1
-    .mob Blazeroar
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Perfumed Note|r
-    .accept 95263 >>Accept Somber News
-step
-    #completewith dq16620_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mason Connery|r
-    .accept 96337 >>Accept More Valuable Than Gold
-    .target Mason Connery
+    .accept 95263 >>Accept Somber News (click |cRXP_PICK_Perfumed Note|r)
+    .accept 96337 >>Accept More Valuable Than Gold (|cRXP_FRIENDLY_Mason Connery|r)
 step
     #label dq16620_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Alcaz Prison
+    +Tick this when you are finished inside Alcaz Prison; what is not done stays in your quest log
 step
     .goto 1445,63.5,42.3
     >>|cRXP_WARN_Travel to Dustwallow Marsh|r
@@ -3866,9 +3620,7 @@ step
 step
     .goto 1436,43.4,67.8
     >>|cRXP_WARN_Travel to Westfall (Eastern Kingdoms)|r
-    >>|cRXP_WARN_More Valuable Than Gold:|r Use the note provided by Mason Connery to find his hidden treasure.
     >>|cRXP_WARN_Only if you picked up More Valuable Than Gold inside Alcaz Prison; otherwise tick this.|r
-    >>Use |cRXP_PICK_Loose Floorboard|r
     .complete 96337,1
 step
     .goto 1436,43.4,67.9
@@ -3925,9 +3677,7 @@ step
     .goto 1444,58.4,50.9,0
     .goto 1444,58.7,59.8,0
     .goto 1444,54.4,46.9,0
-    >>|cRXP_WARN_Screecher Spirits:|r Capture the spirits of 3 screechers in Feralas, then return to Yeh'kinya in Steamwheedle Port.
     >>|cRXP_WARN_Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.|r
-    >>Speak with |cRXP_FRIENDLY_Screecher Spirit|r
     .complete 3520,1
 step
     .goto 1446,67.0,22.4
@@ -3944,8 +3694,6 @@ step
     .target Marvon Rivetseeker
 step
     >>|cRXP_WARN_Not here: this part is done inside Zul'Farrak.|r Use the guide for Zul'Farrak, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Zul'Farrak: Get {icon:10660}[|cRXP_LOOT_First Mosh'aru Tablet|r] from |cRXP_ENEMY_Theka the Martyr|r
-    >>Inside Zul'Farrak: Get {icon:10661}[|cRXP_LOOT_Second Mosh'aru Tablet|r] from |cRXP_ENEMY_Hydromancer Velratha|r
     .complete 3527,1
     .complete 3527,2
 step
@@ -3969,16 +3717,12 @@ step << Druid
     .goto 1449,34.6,66.7,0
     .goto 1449,44.0,68.3,0
     .goto 1449,36.5,27.9,0
-    >>|cRXP_WARN_Bloodpetal Poison:|r Collect 8 Bloodcap and 8 Gorishi Stings, and return to Torwa Pathfinder in Un'Goro Crater.
-    >>Get {icon:22434}[|cRXP_LOOT_Bloodcap|r] from |cRXP_PICK_Bloodpetal Sprout|r
     .complete 9052,2
 step << Druid
     .goto 1449,51.0,83.9
     .goto 1449,51.2,76.2,0
     .goto 1449,45.9,83.3,0
     .goto 1449,44.8,75.4,0
-    >>|cRXP_WARN_Bloodpetal Poison:|r Collect 8 Bloodcap and 8 Gorishi Stings, and return to Torwa Pathfinder in Un'Goro Crater.
-    >>Get {icon:22435}[|cRXP_LOOT_Gorishi Sting|r] from |cRXP_ENEMY_Gorishi Stinger|r, |cRXP_ENEMY_Gorishi Wasp|r
     .complete 9052,1
     .mob Gorishi Stinger
     .mob Gorishi Wasp
@@ -3996,9 +3740,8 @@ step << Druid
     .goto 1449,31.2,36.4,0
     .goto 1449,57.3,61.8,0
     .goto 1449,74.2,33.0,0
-    >>|cRXP_WARN_Toxic Test:|r Stab a Devilsaur with the Devilsaur Barb. Return to Torwa Pathfinder in Un'Goro Crater when you have completed this task.
-    >>Stab a |cRXP_ENEMY_Devilsaur|r (elite) with the Devilsaur Barb
     >>|cRXP_WARN_Devilsaur, Ironhide Devilsaur, Tyrant Devilsaur is elite: bring help|r
+    >>Stab a |cRXP_ENEMY_Devilsaur|r (elite) with the Devilsaur Barb
     .complete 9051,1
     .mob Devilsaur
     .mob Ironhide Devilsaur
@@ -4020,8 +3763,6 @@ step << Mage
     .goto 1447,68.3,28.8
     .goto 1447,57.7,28.5,0
     .goto 1447,55.6,28.4,0
-    >>|cRXP_WARN_Magic Dust:|r Bring 10 Glittering Dust to Archmage Xylem.
-    >>Get {icon:20028}[|cRXP_LOOT_Glittering Dust|r] from |cRXP_ENEMY_Blood Elf Reclaimer|r, |cRXP_ENEMY_Blood Elf Surveyor|r, |cRXP_ENEMY_Blood Elf Arcanist|r and 2 more
     .complete 8251,1
     .mob Blood Elf Reclaimer
     .mob Blood Elf Surveyor
@@ -4040,8 +3781,6 @@ step << Mage
     .goto 1447,44.0,52.3,0
     .goto 1447,45.7,44.7,0
     .goto 1447,37.8,58.6,0
-    >>|cRXP_WARN_The Siren's Coral:|r Collect 6 Enchanted Coral and return them to Archmage Xylem.
-    >>Get {icon:20029}[|cRXP_LOOT_Enchanted Coral|r] from |cRXP_ENEMY_Spitelash Siren|r
     .complete 8252,1
     .mob Spitelash Siren
 step << Mage
@@ -4061,8 +3800,6 @@ step << Druid
 step
     .goto 1413,62.5,38.5
     >>|cRXP_WARN_Travel to The Barrens|r
-    >>|cRXP_WARN_The Stone Circle:|r Retrieve the Stone Circle from Marvon Rivetseeker's workshop in Ratchet.
-    >>Get {icon:10556}[|cRXP_LOOT_Stone Circle|r] from |cRXP_PICK_Marvon's Chest|r
     .complete 3444,1
 step << Warlock
     .goto 1453,39.2,85.0
@@ -4101,8 +3838,6 @@ step << Hunter
     .goto 1447,59.8,18.6,0
     .goto 1447,36.9,68.6,0
     .goto 1447,58.3,83.5,0
-    >>|cRXP_WARN_Courser Antlers:|r Bring a pair of Perfect Courser Antlers to Ogtinc in Azshara. Ogtinc resides atop the cliffs northeast of the Ruins of Eldarath.
-    >>Get {icon:20017}[|cRXP_LOOT_Perfect Courser Antler|r] from |cRXP_ENEMY_Mosshoof Courser|r
     .complete 8153,1
     .mob Mosshoof Courser
 step << Hunter
@@ -4119,8 +3854,6 @@ step << Hunter
     .goto 1447,77.5,91.5,0
     .goto 1447,85.7,28.1,0
     .goto 1447,89.1,29.5,0
-    >>|cRXP_WARN_Wavethrashing:|r Bring 6 Wavethrasher Scales to Ogtinc in Azshara. Ogtinc resides atop the cliffs northeast the Ruins of Eldarath.
-    >>Get {icon:20087}[|cRXP_LOOT_Wavethrasher Scales|r] from |cRXP_ENEMY_Young Wavethrasher|r, |cRXP_ENEMY_Wavethrasher|r, |cRXP_ENEMY_Great Wavethrasher|r
     .complete 8231,1
     .mob Young Wavethrasher
     .mob Wavethrasher
@@ -4147,8 +3880,6 @@ step << Paladin
     .goto 1423,37.5,19.4,0
     .goto 1423,27.9,17.7,0
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|cRXP_WARN_Dispelling Evil:|r Collect 20 Minion's Scourgestones and bring them to High Priest Thel'danis in the Western Plaguelands.
-    >>Get {icon:12840}[|cRXP_LOOT_Minion's Scourgestone|r] from |cRXP_ENEMY_Eye of Naxxramas|r, |cRXP_ENEMY_Risen Aberration|r, |cRXP_ENEMY_Plagued Hatchling|r and 40 more
     .complete 8414,1
     .mob Eye of Naxxramas
     .mob Risen Aberration
@@ -4190,8 +3921,6 @@ step << Warrior
     .goto 1419,51.4,53.7,0
     .goto 1419,46.1,50.1,0
     >>|cRXP_WARN_Travel to Blasted Lands|r
-    >>|cRXP_WARN_Warrior Kinship:|r Kill 7 Helboar in the Blasted Lands and return to the Fallen Hero of the Horde.
-    >>Kill |cRXP_ENEMY_Helboar|r
     .complete 8423,1
     .mob Helboar
 step << Warrior
@@ -4210,8 +3939,6 @@ step
     .goto 1435,70.2,45.2,0
     .goto 1435,73.6,58.4,0
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
-    >>|cRXP_WARN_In Search of The Temple:|r Brohann Caskbelly in Stormwind wants you to search for the Temple of Atal'Hakkar.
-    >>|cRXP_WARN_Event:|r Search for the Temple of Atal'Hakkar
     .complete 1448,1
 step << Warrior
     .goto 1419,67.7,30.7
@@ -4220,10 +3947,6 @@ step << Warrior
     .goto 1419,64.4,46.9,0
     .goto 1419,66.9,30.8,0
     >>|cRXP_WARN_Travel to Blasted Lands|r
-    >>|cRXP_WARN_War on the Shadowsworn:|r Slaughter the Shadowsworn in the Blasted Lands and return to the Fallen Hero of the Horde.
-    >>Kill |cRXP_ENEMY_Shadowsworn Adept|r
-    >>Kill |cRXP_ENEMY_Shadowsworn Cultist|r
-    >>Kill |cRXP_ENEMY_Shadowsworn Thug|r
     .complete 8424,1
     .complete 8424,2
     .complete 8424,3
@@ -4279,9 +4002,7 @@ step
     .target Atal'ai Exile
 step
     .goto 1425,57.6,86.8
-    >>|cRXP_WARN_The Ancient Egg:|r Bring the Ancient Egg to Yeh'kinya in Tanaris.
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>Get {icon:12402}[|cRXP_LOOT_Ancient Egg|r] from |cRXP_PICK_Ancient Egg|r
     .complete 4787,1
 step
     .goto 1446,67.0,22.4
@@ -4304,8 +4025,6 @@ step
     .goto 1446,49.4,36.3,0
     .goto 1446,49.5,43.9,0
     .goto 1446,51.2,52.9,0
-    >>|cRXP_WARN_Rhapsody's Kalimdor Kocktail:|r Rhapsody Shindigger in The Hinterlands wants you to bring him 3 Roc Gizzards, 3 Groddoc Livers and 3 Ironfur Livers.
-    >>Get {icon:6257}[|cRXP_LOOT_Roc Gizzard|r] from |cRXP_ENEMY_Fire Roc|r, |cRXP_ENEMY_Roc|r, |cRXP_ENEMY_Searing Roc|r
     .complete 1452,1
     .mob Fire Roc
     .mob Roc
@@ -4322,8 +4041,6 @@ step
     .goto 1449,60.4,43.6,0
     .goto 1449,51.4,67.3,0
     .goto 1449,44.4,27.6,0
-    >>|cRXP_WARN_Muigin and Larion:|r Collect 15 Bloodpetals and return to Muigin.
-    >>Get {icon:11316}[|cRXP_LOOT_Bloodpetal|r] from |cRXP_ENEMY_Bloodpetal Flayer|r, |cRXP_ENEMY_Bloodpetal Lasher|r, |cRXP_ENEMY_Bloodpetal Thresher|r and 1 more
     .complete 4141,1
     .mob Bloodpetal Flayer
     .mob Bloodpetal Lasher
@@ -4341,8 +4058,6 @@ step
     .goto 1444,84.9,38.6,0
     .goto 1444,58.5,51.7,0
     >>|cRXP_WARN_Travel to Feralas|r
-    >>|cRXP_WARN_Rhapsody's Kalimdor Kocktail:|r Rhapsody Shindigger in The Hinterlands wants you to bring him 3 Roc Gizzards, 3 Groddoc Livers and 3 Ironfur Livers.
-    >>Get {icon:6258}[|cRXP_LOOT_Ironfur Liver|r] from |cRXP_ENEMY_Grizzled Ironfur Bear|r, |cRXP_ENEMY_Ironfur Patriarch|r, |cRXP_ENEMY_Ironfur Bear|r
     .complete 1452,2
     .mob Grizzled Ironfur Bear
     .mob Ironfur Patriarch
@@ -4353,8 +4068,6 @@ step
     .goto 1444,44.8,26.2,0
     .goto 1444,57.4,54.7,0
     .goto 1444,42.9,11.4,0
-    >>|cRXP_WARN_Rhapsody's Kalimdor Kocktail:|r Rhapsody Shindigger in The Hinterlands wants you to bring him 3 Roc Gizzards, 3 Groddoc Livers and 3 Ironfur Livers.
-    >>Get {icon:6259}[|cRXP_LOOT_Groddoc Liver|r] from |cRXP_ENEMY_Groddoc Ape|r, |cRXP_ENEMY_Groddoc Thunderer|r
     .complete 1452,3
     .mob Groddoc Ape
     .mob Groddoc Thunderer
@@ -4381,8 +4094,6 @@ step << Warlock
     .goto 1448,42.1,46.5,0
     .goto 1448,40.6,59.2,0
     .goto 1448,40.0,56.0,0
-    >>|cRXP_WARN_The Wrong Stuff:|r Bring 10 Rotting Wood and 4 Bloodvenom Essence to Impsy in Felwood.
-    >>Get {icon:20614}[|cRXP_LOOT_Bloodvenom Essence|r] from |cRXP_ENEMY_Tainted Ooze|r
     .complete 8421,2
     .mob Tainted Ooze
 step << Priest
@@ -4400,8 +4111,6 @@ step << Priest
     .goto 1447,59.8,18.6,0
     .goto 1447,36.9,68.6,0
     .goto 1447,58.3,83.5,0
-    >>|cRXP_WARN_Of Coursers We Know:|r Acquire 4 Healthy Courser Glands and bring them to Ogtinc in Azshara. Ogtinc resides atop the cliffs northeast the Ruins of Eldarath.
-    >>Get {icon:20027}[|cRXP_LOOT_Healthy Courser Gland|r] from |cRXP_ENEMY_Mosshoof Courser|r
     .complete 8255,1
     .mob Mosshoof Courser
 step << Priest
@@ -4417,8 +4126,6 @@ step << Warlock
     .goto 1448,50.7,26.5,0
     .goto 1448,47.1,25.9,0
     .goto 1448,46.8,23.5,0
-    >>|cRXP_WARN_The Wrong Stuff:|r Bring 10 Rotting Wood and 4 Bloodvenom Essence to Impsy in Felwood.
-    >>Get {icon:20613}[|cRXP_LOOT_Rotting Wood|r] from |cRXP_ENEMY_Withered Protector|r, |cRXP_ENEMY_Irontree Stomper|r, |cRXP_ENEMY_Irontree Wanderer|r
     .complete 8421,1
     .mob Withered Protector
     .mob Irontree Stomper
@@ -4438,8 +4145,6 @@ step << Rogue
     .goto 1447,48.6,32.7,0
     .goto 1447,47.7,32.4,0
     >>|cRXP_WARN_Travel to Azshara|r
-    >>|cRXP_WARN_Sealed Azure Bag:|r Retrieve the Sealed Azure Bag from the Timbermaw Shaman in Azshara. Then take the bag to Archmage Xylem, also found in Azshara.
-    >>Get {icon:19775}[|cRXP_LOOT_Sealed Azure Bag|r] from |cRXP_ENEMY_Timbermaw Shaman|r, |cRXP_ENEMY_Blackmaw Shaman|r
     .complete 8234,1
     .mob Timbermaw Shaman
     .mob Blackmaw Shaman
@@ -4457,8 +4162,6 @@ step << Rogue
     .goto 1447,43.1,70.5,0
     .goto 1447,75.7,27.5,0
     .goto 1447,74.7,12.7,0
-    >>|cRXP_WARN_Encoded Fragments:|r Bring 10 Encoded Fragments to Archmage Xylem in Azshara.
-    >>Get {icon:20023}[|cRXP_LOOT_Encoded Fragment|r] from |cRXP_ENEMY_Forest Ooze|r
     .complete 8235,1
     .mob Forest Ooze
 step << Rogue
@@ -4474,8 +4177,6 @@ step << Priest
     .goto 1452,56.6,43.3,0
     .goto 1452,53.0,39.8,0
     >>|cRXP_WARN_Travel to Winterspring|r
-    >>|cRXP_WARN_The Ichor of Undeath:|r Acquire an Ichor of Undeath for Ogtinc in Azshara. Ogtinc resides atop the cliffs northeast the Ruins of Eldarath.
-    >>Get {icon:7972}[|cRXP_LOOT_Ichor of Undeath|r] from |cRXP_ENEMY_Anguished Highborne|r, |cRXP_ENEMY_Damned Soul|r, |cRXP_ENEMY_Suffering Highborne|r and 50 more
     .complete 8256,1
     .mob Anguished Highborne
     .mob Damned Soul
@@ -4506,70 +4207,43 @@ step
 step
     #completewith dq1477_run1
     .goto 1435,69.9,53.5
-    >>|cRXP_WARN_The run: The Temple of Atal'Hakkar.|r Entrance: Swamp of Sorrows (70, 54). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Temple of Atal'Hakkar with your group
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Inside:|r get {icon:10454}[|cRXP_LOOT_Essence of Eranikus|r] from |cRXP_ENEMY_Shade of Eranikus|r, then use it to start the quest
+    >>|cRXP_WARN_The run: The Temple of Atal'Hakkar|r
     .collect 10454,1,3373
-    .accept 3373 >>Accept The Essence of Eranikus
+    .accept 3373 >>Accept The Essence of Eranikus (use the item; from |cRXP_ENEMY_Shade of Eranikus|r)
     .use 10454
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Essence Font|r
-    .turnin 3373 >>Turn in The Essence of Eranikus (+2,800 XP)
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Jammal'an the Prophet:|r The Atal'ai Exile in The Hinterlands wants the Head of Jammal'an.
-    >>Get {icon:6212}[|cRXP_LOOT_Head of Jammal'an|r] from |cRXP_ENEMY_Jammal'an the Prophet|r
+    .turnin 3373 >>Turn in The Essence of Eranikus (+2,800 XP; click |cRXP_PICK_Essence Font|r)
     .complete 1446,1
     .mob Jammal'an the Prophet
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Into The Temple of Atal'Hakkar:|r Gather 10 Atal'ai Tablets for Brohann Caskbelly in Stormwind.
-    >>Get {icon:6288}[|cRXP_LOOT_Atal'ai Tablet|r] from |cRXP_PICK_Atal'ai Tablet|r
     .complete 1475,1
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_The God Hakkar:|r Bring the Filled Egg of Hakkar to Yeh'kinya in Tanaris.
-    >>Get {icon:10662}[|cRXP_LOOT_Filled Egg of Hakkar|r]: |cRXP_WARN_it fills during the Avatar of Hakkar event at the central shrine (use the Egg of Hakkar there)|r
+    >>|cRXP_WARN_The God Hakkar:|r Get {icon:10662}[|cRXP_LOOT_Filled Egg of Hakkar|r]: |cRXP_WARN_it fills during the Avatar of Hakkar event at the central shrine (use the Egg of Hakkar there)|r
     .complete 3528,1
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Haze of Evil:|r Collect 5 samples of Atal'ai Haze, then return to Muigin in Un'Goro Crater.
-    >>Get {icon:11318}[|cRXP_LOOT_Atal'ai Haze|r] from |cRXP_ENEMY_Deep Lurker|r, |cRXP_ENEMY_Murk Worm|r, |cRXP_ENEMY_Saturated Ooze|r
     .complete 4143,1
     .mob Deep Lurker
     .mob Murk Worm
     .mob Saturated Ooze
+    .turnin 3446 >>Turn in Into the Depths (+4,900 XP; click |cRXP_PICK_Altar of Hakkar|r)
+    .turnin 3447 >>Turn in Secret of the Circle (+6,100 XP; click |cRXP_PICK_Idol of Hakkar|r)
 step << Hunter
     #completewith dq1477_run1
-    >>|cRXP_WARN_The Green Drake:|r Bring the Tooth of Morphaz to Ogtinc in Azshara. Ogtinc resides atop the cliffs northeast the Ruins of Eldarath.
-    >>Get {icon:20019}[|cRXP_LOOT_Tooth of Morphaz|r] from |cRXP_ENEMY_Morphaz|r
     .complete 8232,1
     .mob Morphaz
 step << Rogue
     #completewith dq1477_run1
-    >>|cRXP_WARN_The Azure Key:|r Return the Azure Key to Lord Jorach Ravenholdt.
-    >>Get {icon:20022}[|cRXP_LOOT_Azure Key|r] from |cRXP_ENEMY_Morphaz|r
     .complete 8236,1
     .mob Morphaz
 step << Mage
     #completewith dq1477_run1
-    >>|cRXP_WARN_Destroy Morphaz:|r Retrieve the Arcane Shard from Morphaz and return to Archmage Xylem.
-    >>Get {icon:20085}[|cRXP_LOOT_Arcane Shard|r] from |cRXP_ENEMY_Morphaz|r
     .complete 8253,1
     .mob Morphaz
 step << Priest
     #completewith dq1477_run1
-    >>|cRXP_WARN_Blood of Morphaz:|r Kill Morphaz in the sunken temple of Atal'Hakkar, and return his blood to Greta Mosshoof in Felwood. The entrance to the sunken temple can be found in the Swamp of Sorrows.
-    >>Get {icon:20025}[|cRXP_LOOT_Blood of Morphaz|r] from |cRXP_ENEMY_Morphaz|r
     .complete 8257,1
     .mob Morphaz
 step << Paladin
     #completewith dq1477_run1
-    >>|cRXP_WARN_Forging the Mightstone:|r Bring the voodoo feathers to Ashlam Valorfist.
-    >>Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
-    >>Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
-    >>Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
+    >>|cRXP_WARN_Forging the Mightstone:|r Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
+    >>|cRXP_WARN_Forging the Mightstone:|r Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
+    >>|cRXP_WARN_Forging the Mightstone:|r Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Trolls of a Feather and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
     .complete 8418,1
     .complete 8418,2
     .complete 8418,3
@@ -4580,10 +4254,9 @@ step << Paladin
     .mob Loro
 step << Warlock
     #completewith dq1477_run1
-    >>|cRXP_WARN_Trolls of a Feather:|r Bring a total of 6 Voodoo Feathers from the trolls in sunken temple.
-    >>Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
-    >>Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
-    >>Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
+    >>|cRXP_WARN_Trolls of a Feather:|r Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
+    >>|cRXP_WARN_Trolls of a Feather:|r Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
+    >>|cRXP_WARN_Trolls of a Feather:|r Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Voodoo Feathers needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
     .complete 8422,1
     .complete 8422,2
     .complete 8422,3
@@ -4594,10 +4267,9 @@ step << Warlock
     .mob Loro
 step << Warrior
     #completewith dq1477_run1
-    >>|cRXP_WARN_Voodoo Feathers:|r Bring the Voodoo Feathers from the trolls in the Sunken Temple to the Fallen Hero of the Horde.
-    >>Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
-    >>Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
-    >>Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
+    >>|cRXP_WARN_Voodoo Feathers:|r Get {icon:20606}[|cRXP_LOOT_Amber Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Gasher|r, |cRXP_ENEMY_Zul'Lor|r
+    >>|cRXP_WARN_Voodoo Feathers:|r Get {icon:20607}[|cRXP_LOOT_Blue Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Hukku|r, |cRXP_ENEMY_Mijan|r
+    >>|cRXP_WARN_Voodoo Feathers:|r Get {icon:20608}[|cRXP_LOOT_Green Voodoo Feather|r] |cRXP_WARN_(Forging the Mightstone and Trolls of a Feather needs these too and each hand-in takes its own. Quest drops normally stop at the count shown, so expect to come back for the second quest after the first hand-in)|r from |cRXP_ENEMY_Loro|r, |cRXP_ENEMY_Zolo|r
     .complete 8425,1
     .complete 8425,2
     .complete 8425,3
@@ -4608,22 +4280,11 @@ step << Warrior
     .mob Loro
 step << Druid
     #completewith dq1477_run1
-    >>|cRXP_WARN_A Better Ingredient:|r Retrieve a Putrid Vine from the guardian at the bottom of the Sunken Temple and return to Torwa Pathfinder.
-    >>Get {icon:22444}[|cRXP_LOOT_Putrid Vine|r] from |cRXP_ENEMY_Atal'alarion|r
     .complete 9053,1
     .mob Atal'alarion
 step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Altar of Hakkar|r
-    .turnin 3446 >>Turn in Into the Depths (+4,900 XP)
-step
-    #completewith dq1477_run1
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Idol of Hakkar|r
-    .turnin 3447 >>Turn in Secret of the Circle (+6,100 XP)
-step
     #label dq1477_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Temple of Atal'Hakkar
+    +Tick this when you are finished inside The Temple of Atal'Hakkar; what is not done stays in your quest log
 step << Warrior
     .goto 1435,34.3,66.1
     >>|cRXP_WARN_Travel to Swamp of Sorrows|r
@@ -4692,8 +4353,6 @@ step
     .goto 1449,60.4,43.6,0
     .goto 1449,51.4,67.3,0
     .goto 1449,44.4,27.6,0
-    >>|cRXP_WARN_Bloodpetal Sprouts:|r (no quest text on record)
-    >>Get {icon:11315}[|cRXP_LOOT_Bloodpetal Sprout|r] from |cRXP_ENEMY_Bloodpetal Flayer|r, |cRXP_ENEMY_Bloodpetal Lasher|r, |cRXP_ENEMY_Bloodpetal Thresher|r and 32 more
     .complete 4144,1
     .mob Bloodpetal Flayer
     .mob Bloodpetal Lasher
@@ -4752,8 +4411,6 @@ step
     .target Royal Historian Archesonus
 step
     .goto 1455,38.4,55.3
-    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Listen to Royal Historian Archesonus recant the history of Thaurissan.
-    >>Speak with |cRXP_FRIENDLY_Royal Historian Archesonus|r
     .complete 3702,1
 step
     .goto 1455,38.4,55.3
@@ -4769,8 +4426,6 @@ step
     .target Kalaran Windblade
 step
     .goto 1427,39.1,39.0
-    >>|cRXP_WARN_Divine Retribution:|r Listen as Kalaran Windblade tells his story.
-    >>Speak with |cRXP_FRIENDLY_Kalaran Windblade|r
     .complete 3441,1
 step
     .goto 1427,39.1,39.0
@@ -4784,9 +4439,6 @@ step
     .goto 1427,54.5,44.9,0
     .goto 1427,57.7,76.4,0
     .goto 1427,52.1,52.6,0
-    >>|cRXP_WARN_The Flawless Flame:|r Collect 4 Hearts of Flame and 4 globes of Golem Oil and return the items to Kalaran Windblade.
-    >>Get {icon:10509}[|cRXP_LOOT_Heart of Flame|r] from |cRXP_ENEMY_Inferno Elemental|r, |cRXP_ENEMY_Blazing Elemental|r, |cRXP_ENEMY_Magma Elemental|r
-    >>Get {icon:10511}[|cRXP_LOOT_Golem Oil|r] from |cRXP_ENEMY_Magma Elemental|r, |cRXP_ENEMY_Tempered War Golem|r, |cRXP_ENEMY_Heavy War Golem|r
     .complete 3442,1
     .complete 3442,2
     .mob Inferno Elemental
@@ -4806,8 +4458,6 @@ step
     .goto 1427,63.3,60.6,0
     .goto 1427,42.4,60.0,0
     .goto 1427,36.0,60.0,0
-    >>|cRXP_WARN_Forging the Shaft:|r Bring 8 Thorium Plated Daggers to Kalaran Windblade.
-    >>Get {icon:10551}[|cRXP_LOOT_Thorium Plated Dagger|r] from |cRXP_ENEMY_Dark Iron Geologist|r, |cRXP_ENEMY_Dark Iron Lookout|r, |cRXP_ENEMY_Dark Iron Sentry|r and 6 more
     >>|cRXP_WARN_Dark Iron Sentry is elite: bring your group|r
     .complete 3443,1
     .mob Dark Iron Geologist
@@ -4825,8 +4475,6 @@ step
     .goto 1427,18.4,43.0,0
     .goto 1427,24.8,36.3,0
     .goto 1427,14.5,37.8,0
-    >>|cRXP_WARN_The Flame's Casing:|r Find and return a Symbol of Ragnaros to Kalaran Windblade.
-    >>Get {icon:10552}[|cRXP_LOOT_Symbol of Ragnaros|r] from |cRXP_ENEMY_Twilight Dark Shaman|r, |cRXP_ENEMY_Twilight Fire Guard|r, |cRXP_ENEMY_Twilight Geomancer|r and 1 more
     >>|cRXP_WARN_Twilight Dark Shaman and Twilight Fire Guard and Twilight Geomancer are elite: bring your group|r
     .complete 3452,1
     .mob Twilight Dark Shaman
@@ -4840,8 +4488,6 @@ step
     .target Kalaran Windblade
 step
     .goto 1427,39.1,39.0
-    >>|cRXP_WARN_The Torch of Retribution:|r Wait for Kalaran Windblade to complete the Torch of Retribution.
-    >>Speak with |cRXP_FRIENDLY_Kalaran Windblade|r
     .complete 3453,1
 step
     .goto 1427,39.1,39.0
@@ -4869,11 +4515,6 @@ step
     .goto 1427,44.0,60.9,0
     .goto 1427,50.1,54.7,0
     .goto 1427,33.3,54.5,0
-    >>|cRXP_WARN_Set Them Ablaze!:|r Set the North, South, East, and West Sentry Towers on fire by using the Torch of Retribution inside each of the buildings.
-    >>Use |cRXP_PICK_Western Tower Ablaze|r
-    >>Use |cRXP_PICK_Southern Tower Ablaze|r
-    >>Use |cRXP_PICK_Eastern Tower Ablaze|r
-    >>Use |cRXP_PICK_Northern Tower Ablaze|r
     .complete 3463,1
     .complete 3463,2
     .complete 3463,3
@@ -4909,8 +4550,6 @@ step
     .goto 1428,54.4,37.8,0
     .goto 1428,67.2,36.9,0
     .goto 1428,59.3,42.1,0
-    >>|cRXP_WARN_The Smoldering Ruins of Thaurissan:|r Venture to the Ruins of Thaurissan in the Burning Steppes and recover information from the Thaurissan Relics. Return to Royal Historian Archesonus when you have recovered the information.
-    >>Use |cRXP_PICK_Information Recovered|r
     .complete 3701,1
 step
     .goto 1428,85.8,69.0
@@ -4923,13 +4562,8 @@ step
     .goto 1428,89.9,43.9,0
     .goto 1428,88.7,37.6,0
     .goto 1428,91.7,35.8,0
-    >>|cRXP_WARN_Dragonkin Menace:|r Slay 15 Black Broodlings, 10 Black Dragonspawn, 4 Black Wyrmkin and 1 Black Drake. Return to Helendis Riverhorn when the task is complete.
-    >>Kill |cRXP_ENEMY_Black Broodling|r
-    >>Kill |cRXP_ENEMY_Black Dragonspawn|r
     >>|cRXP_WARN_Black Dragonspawn is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Black Drake|r
     >>|cRXP_WARN_Black Drake is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Black Wyrmkin|r
     >>|cRXP_WARN_Black Wyrmkin is elite: bring help|r
     .complete 4182,1
     .complete 4182,2
@@ -4947,9 +4581,6 @@ step
 step
     .goto 1428,95.1,31.6
     .goto 1428,94.4,31.8,0
-    >>|cRXP_WARN_A Taste of Flame:|r Show Cyrus Therepentous the Black Dragonflight Molt you received from Kalaran Windblade.
-    >>Speak with |cRXP_FRIENDLY_Cyrus Therepentous|r
-    >>Get {icon:10575}[|cRXP_LOOT_Black Dragonflight Molt|r] from |cRXP_ENEMY_Frenzied Black Drake|r
     >>|cRXP_WARN_Frenzied Black Drake is elite: bring your group|r
     .complete 4022,1
     .complete 4022,2
@@ -4981,8 +4612,6 @@ step
 step
     .goto 1415,46.8,67.7
     >>|cRXP_WARN_Travel to Blackrock Mountain|r
-    >>|cRXP_WARN_Overmaster Pyron:|r Slay Overmaster Pyron and return to Jalinda Sprig. You recall Jalinda talking about Pyron guarding the quarry. Perhaps you should search there?
-    >>Kill |cRXP_ENEMY_Overmaster Pyron|r
     >>|cRXP_WARN_Overmaster Pyron is elite: bring help|r
     .complete 4262,1
     .mob Overmaster Pyron
@@ -4995,8 +4624,6 @@ step
     .target Highlord Bolvar Fordragon
 step
     .goto 1453,80.1,38.2
-    >>|cRXP_WARN_The True Masters:|r Speak with Highlord Bolvar Fordragon after speaking with Lady Katrana Prestor.
-    >>Speak with |cRXP_FRIENDLY_Lady Katrana Prestor|r
     .complete 4185,1
 step
     .goto 1453,80.2,38.4
@@ -5036,8 +4663,6 @@ step
     .target Maxwort Uberglint
 step
     .goto 1428,65.0,23.8
-    >>|cRXP_WARN_The True Masters:|r Speak with Ragged John to learn of Marshal Windsor's fate and return to Marshal Maxwell when you have completed this task. You recall Marshal Maxwell telling you to search for him in a cave to the north.
-    >>Speak with |cRXP_FRIENDLY_Ragged John|r
     .complete 4224,1
 step
     .goto 1428,84.7,69.0
@@ -5071,99 +4696,40 @@ step
     #completewith dq1584_run1
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 1 of 2: Blackrock Depths.|r Entrance: Searing Gorge (35, 85) and Burning Steppes (29, 38). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Blackrock Depths with your group
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mistress Nagmara|r
+    >>|cRXP_WARN_Run 1 of 2: Blackrock Depths|r
     >>|cRXP_WARN_Have in your bags for The Love Potion:|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r]
-    .accept 4201 >>Accept The Love Potion
+    .accept 4201 >>Accept The Love Potion (|cRXP_FRIENDLY_Mistress Nagmara|r)
     .target Mistress Nagmara
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Dark Iron Legacy:|r Slay Fineous Darkvire and recover the great hammer, Ironfel. Take Ironfel to the Shrine of Thaurissan and place it on the statue of Franclorn Forgewright.
-    >>Get {icon:10999}[|cRXP_LOOT_Ironfel|r] from |cRXP_ENEMY_Fineous Darkvire|r
     .complete 3802,1
     .mob Fineous Darkvire
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Monument of Franclorn Forgewright|r
-    .turnin 3802 >>Turn in Dark Iron Legacy (+5,100 XP)
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_A Taste of Flame:|r Travel to Blackrock Depths and slay Bael'Gar. You only know that the giant resides inside Blackrock Depths. Remember to use the Altered Black Dragonflight Molt on Bael'Gar's remains to capture the Fiery Essence. Return the Encased Fiery Essence to Cyrus Therepentous.
-    >>Get {icon:11230}[|cRXP_LOOT_Encased Fiery Essence|r] from |cRXP_ENEMY_Bael'Gar|r
+    .turnin 3802 >>Turn in Dark Iron Legacy (+5,100 XP; click |cRXP_PICK_Monument of Franclorn Forgewright|r)
     .complete 4024,1
     .mob Bael'Gar
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_The Heart of the Mountain:|r Bring the Heart of the Mountain to Maxwort Uberglint in the Burning Steppes.
-    >>Get {icon:11309}[|cRXP_LOOT_The Heart of the Mountain|r] from |cRXP_PICK_Heart of the Mountain|r
     .complete 4123,1
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Hurley Blackbreath:|r Bring the Lost Thunderbrew Recipe to Ragnar Thunderbrew in Kharanos.
-    >>Get {icon:11312}[|cRXP_LOOT_Lost Thunderbrew Recipe|r] from |cRXP_ENEMY_Blackbreath Crony|r, |cRXP_ENEMY_Hurley Blackbreath|r
     .complete 4126,1
     .mob Blackbreath Crony
     .mob Hurley Blackbreath
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Ribbly Screwspigot:|r Bring Ribbly's Head to Yuka Screwspigot in the Burning Steppes.
-    >>Get {icon:11313}[|cRXP_LOOT_Ribbly's Head|r] from |cRXP_ENEMY_Ribbly Screwspigot|r
     .complete 4136,1
     .mob Ribbly Screwspigot
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Incendius!:|r Find Lord Incendius in Blackrock Depths and destroy him!
-    >>Kill |cRXP_ENEMY_Lord Incendius|r
     .complete 4263,1
     .mob Lord Incendius
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_The Good Stuff:|r Travel to Blackrock Depths and recover 20 Dark Iron Fanny Packs. Return to Oralius when you have completed this task. You assume that the Dark Iron dwarves inside Blackrock Depths carry these 'fanny pack' contraptions.
-    >>Get {icon:11468}[|cRXP_LOOT_Dark Iron Fanny Pack|r] from |cRXP_ENEMY_Anvilrage Captain|r, |cRXP_ENEMY_Anvilrage Footman|r, |cRXP_ENEMY_Anvilrage Guardsman|r and 33 more
     .complete 4286,1
     .mob Anvilrage Captain
     .mob Anvilrage Footman
     .mob Anvilrage Guardsman
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Attunement to the Core:|r Venture to the Molten Core entry portal in Blackrock Depths and recover a Core Fragment. Return to Lothos Riftwaker in Blackrock Mountain when you have recovered the Core Fragment.
-    >>Get {icon:18412}[|cRXP_LOOT_Core Fragment|r] from |cRXP_PICK_Core Fragment|r
     .complete 7848,1
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
+    .turnin 4241 >>Turn in Marshal Windsor (+5,450 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
     .target Marshal Windsor
-    .turnin 4241 >>Turn in Marshal Windsor (+5,450 XP)
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kharan Mighthammer|r
+    .turnin 4341 >>Turn in Kharan Mighthammer (+6,400 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
     .target Kharan Mighthammer
-    .turnin 4341 >>Turn in Kharan Mighthammer (+6,400 XP)
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
-    .accept 4242 >>Accept Abandoned Hope
-    .target Marshal Windsor
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kharan Mighthammer|r
-    .accept 4342 >>Accept Kharan's Tale
-    .target Kharan Mighthammer
-    >>|cRXP_WARN_Kharan's Tale:|r Listen as Kharan Mighthammer tells his story.
-    >>Speak with |cRXP_FRIENDLY_Kharan Mighthammer|r
+    .accept 4242 >>Accept Abandoned Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
+    .accept 4342 >>Accept Kharan's Tale (|cRXP_FRIENDLY_Kharan Mighthammer|r)
     .complete 4342,1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kharan Mighthammer|r
-    .turnin 4342 >>Turn in Kharan's Tale (+1,600 XP)
-step
-    #completewith dq1584_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kharan Mighthammer|r
-    .accept 4361 >>Accept The Bearer of Bad News
-    .target Kharan Mighthammer
+    .turnin 4342 >>Turn in Kharan's Tale (+1,600 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
+    .accept 4361 >>Accept The Bearer of Bad News (|cRXP_FRIENDLY_Kharan Mighthammer|r)
 step
     #label dq1584_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackrock Depths (run 1)
+    +Tick this when you are finished inside Blackrock Depths (run 1); what is not done stays in your quest log
 step
     .goto 1455,39.1,56.2
     >>|cRXP_WARN_Travel to Ironforge|r
@@ -5180,9 +4746,7 @@ step
     .goto 1447,75.4,13.7,0
     .goto 1447,51.3,77.4,0
     >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
-    >>|cRXP_WARN_The Love Potion:|r Bring 4 Gromsblood, 10 Giant Silver Veins and Nagmara's Filled Vial to Mistress Nagmara in Blackrock Depths.
     >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
-    >>Get {icon:11405}[|cRXP_LOOT_Giant Silver Vein|r] from |cRXP_ENEMY_Cliff Breaker|r, |cRXP_ENEMY_Cliff Thunderer|r, |cRXP_ENEMY_Cliff Walker|r
     >>|cRXP_WARN_Cliff Breaker and Cliff Thunderer and Cliff Walker are elite: bring your group|r
     .complete 4201,2
     .mob Cliff Breaker
@@ -5191,9 +4755,7 @@ step
 step
     .goto 1449,32.0,49.6
     >>|cRXP_WARN_Travel to Un'Goro Crater|r
-    >>|cRXP_WARN_The Love Potion:|r Bring 4 Gromsblood, 10 Giant Silver Veins and Nagmara's Filled Vial to Mistress Nagmara in Blackrock Depths.
     >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
-    >>Get {icon:11413}[|cRXP_LOOT_Nagmara's Filled Vial|r] from |cRXP_PICK_Golakka Crater|r
     .complete 4201,3
 step
     .goto 1428,95.1,31.6
@@ -5232,64 +4794,31 @@ step
     #completewith dq1584_run2
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 2 of 2: Blackrock Depths.|r Entrance: Searing Gorge (35, 85) and Burning Steppes (29, 38). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Blackrock Depths with your group
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_Inside:|r get {icon:11446}[|cRXP_LOOT_A Crumpled Up Note|r] from |cRXP_ENEMY_Ambassador Flamelash|r, |cRXP_ENEMY_Anub'shiah|r, |cRXP_ENEMY_Anvilrage Captain|r, then use it to start the quest
+    >>|cRXP_WARN_Run 2 of 2: Blackrock Depths|r
     .collect 11446,1,4264
-    .accept 4264 >>Accept A Crumpled Up Note
+    .accept 4264 >>Accept A Crumpled Up Note (use the item; from |cRXP_ENEMY_Ambassador Flamelash|r or |cRXP_ENEMY_Anub'shiah|r)
     .use 11446
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
+    .turnin 4264 >>Turn in A Crumpled Up Note (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
     .target Marshal Windsor
-    .turnin 4264 >>Turn in A Crumpled Up Note (+6,200 XP)
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_The Fate of the Kingdom:|r Return to Blackrock Depths and rescue Princess Moira Bronzebeard from the evil clutches of Emperor Dagran Thaurissan.
-    >>Kill |cRXP_ENEMY_Emperor Dagran Thaurissan|r
     .complete 4362,1
     .mob Emperor Dagran Thaurissan
-    >>|cRXP_WARN_Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.|r
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Princess Moira Bronzebeard|r
+    >>|cRXP_WARN_The Fate of the Kingdom:|r |cRXP_WARN_Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.|r
+    .turnin 4362 >>Turn in The Fate of the Kingdom (+8,050 XP; |cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
     .target Princess Moira Bronzebeard
-    .turnin 4362 >>Turn in The Fate of the Kingdom (+8,050 XP)
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mistress Nagmara|r
+    .turnin 4201 >>Turn in The Love Potion (+5,450 XP; |cRXP_FRIENDLY_Mistress Nagmara|r)
     .target Mistress Nagmara
-    .turnin 4201 >>Turn in The Love Potion (+5,450 XP)
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
-    .accept 4282 >>Accept A Shred of Hope
-    .target Marshal Windsor
-    >>|cRXP_WARN_A Shred of Hope:|r Return Marshal Windsor's Lost Information. Marshal Windsor believes that the information is being held by Golem Lord Argelmach and General Angerforge.
-    >>Get {icon:11464}[|cRXP_LOOT_Marshal Windsor's Lost Information|r] from |cRXP_ENEMY_General Angerforge|r
-    >>Get {icon:11465}[|cRXP_LOOT_Marshal Windsor's Lost Information|r] from |cRXP_ENEMY_Golem Lord Argelmach|r
+    .accept 4282 >>Accept A Shred of Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
     .complete 4282,1
     .complete 4282,2
     .mob General Angerforge
     .mob Golem Lord Argelmach
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
-    .turnin 4282 >>Turn in A Shred of Hope (+6,200 XP)
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.|r
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Princess Moira Bronzebeard|r
-    .accept 4363 >>Accept The Princess's Surprise
-    .target Princess Moira Bronzebeard
-step
-    #completewith dq1584_run2
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Windsor|r
-    .accept 4322 >>Accept Jail Break!
-    .target Marshal Windsor
-    >>|cRXP_WARN_Jail Break!:|r Help Marshal Windsor get his gear back and free his friends. Return to Marshal Maxwell if you succeed.
-    >>|cRXP_WARN_Event:|r Jail Break!
+    .turnin 4282 >>Turn in A Shred of Hope (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
+    .accept 4363 >>Accept The Princess's Surprise (|cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
+    .accept 4322 >>Accept Jail Break! (|cRXP_FRIENDLY_Marshal Windsor|r)
     .complete 4322,1
 step
     #label dq1584_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackrock Depths (run 2)
+    +Tick this when you are finished inside Blackrock Depths (run 2); what is not done stays in your quest log
 step
     .goto 1427,32.1,94.7
     >>|cRXP_WARN_Travel to Searing Gorge|r
@@ -5394,7 +4923,11 @@ step
     .accept 92066 >>Accept The Twin Bears
     .target Lorekeeper Nok
 step
-    #completewith dq16554_s2
+    #label dq16554_s2
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
+step
+    #completewith dq16554_s3
     .goto 1448,65.2,2.7
     >>|cRXP_WARN_Travel to Felwood|r
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Gorn One Eye stands in the Timbermaw Hold tunnel (Felwood, north end) among furbolgs that attack below Neutral: do not go into the tunnel below Neutral, go on without this step. Your standing is the Timbermaw Hold line in the reputation panel.|r
@@ -5405,7 +4938,7 @@ step
     .accept 86814 >>Accept Blackmaw Counter-Offensive
     .target Gorn One Eye
 step
-    #label dq16554_s2
+    #label dq16554_s3
     .goto 1457,35.4,8.4
     >>|cRXP_WARN_Travel to Darnassus|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mathrengyl Bearwalker|r
@@ -5413,97 +4946,60 @@ step
     .accept 92344 >>Accept Get to the Roots of It
     .target Mathrengyl Bearwalker
 step
-    #completewith dq16554_run1
+    #completewith dq16554_s4
     .goto 1447,67.0,18.9
     >>|cRXP_WARN_Travel to Azshara|r
-    >>|cRXP_WARN_Blackmaw Counter-Offensive:|r Plant the Timbermaw War Banner at the Legashi Stronghold in Azshara. Kill Prince Halanox, report your victory to Gatekeeper Rageroar at Ursolan.
     >>|cRXP_WARN_Only if Gorn One Eye gave you Blackmaw Counter-Offensive (Gorn One Eye needs Neutral with Timbermaw Hold); otherwise tick this.|r
-    >>Kill |cRXP_ENEMY_Prince Halanox|r
     >>|cRXP_WARN_Prince Halanox is elite: bring help|r
-    >>|cRXP_WARN_This step closes by itself when you tick the run as finished.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 86814,1
     .mob Prince Halanox
 step
-    #completewith dq16554_run1
+    #completewith dq16554_s4
     .goto 1447,42.3,20.1
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.|r
     >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Gatekeeper Rageroar does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
-    >>|cRXP_WARN_This step closes by itself when you tick the run as finished.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTry to talk to |cRXP_WARN_Gatekeeper Rageroar|r
     >>|cRXP_WARN_Only if Gorn One Eye gave you Blackmaw Counter-Offensive (Gorn One Eye needs Neutral with Timbermaw Hold); otherwise tick this.|r
     .turnin 86814 >>Turn in Blackmaw Counter-Offensive (+7,050 XP)
     .accept 92065 >>Accept Blackmaw Reclamation
     .target Gatekeeper Rageroar
 step
+    #label dq16554_s4
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
+step
     #completewith dq16554_run1
     .goto 1447,38.6,33.2
-    >>|cRXP_WARN_The run: Blackmaw Hold.|r Entrance: Azshara (39, 33). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Blackmaw Hold with your group
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Inside (presumed): the database has no starting place for this quest.|r
-    >>|cRXP_WARN_Feeding Time!:|r (no quest text on record)
-    .accept 92067 >>Accept Feeding Time!
-    >>|cRXP_WARN_Hand-in place not on record (presumed inside).|r
-    .turnin 92067 >>Turn in Feeding Time!
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Inside:|r get {icon:249698}[|cRXP_LOOT_Feathered Charm Necklace|r] from |cRXP_ENEMY_Felfire Imp|r, |cRXP_ENEMY_Impaan the Imprisoner|r, |cRXP_ENEMY_Legashi Plaguebringer|r, then use it to start the quest
+    >>|cRXP_WARN_The run: Blackmaw Hold|r
+    .accept 92067 >>Accept Feeding Time! (starting place not on record: presumed inside)
+    .turnin 92067 >>Turn in Feeding Time! (hand-in place not on record: presumed inside)
     .collect 249698,1,92070
-    .accept 92070 >>Accept A Lost Memento
+    .accept 92070 >>Accept A Lost Memento (use the item; from |cRXP_ENEMY_Felfire Imp|r or |cRXP_ENEMY_Impaan the Imprisoner|r)
     .use 249698
-    >>|cRXP_WARN_A Lost Memento:|r Find the owner of the Feathered Charm Necklace.
     .complete 92070,1
     .mob Felfire Imp
     .mob Impaan the Imprisoner
     .mob Legashi Plaguebringer
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Blackmaw Reclamation:|r Bring Varrox Bleakhoof's Head to Gatekeeper Rageroar at Ursolan.
-    >>|cRXP_WARN_Only if Gatekeeper Rageroar gave you Blackmaw Reclamation (Gatekeeper Rageroar needs Neutral with Timbermaw Hold); otherwise tick this.|r
-    >>Get {icon:249692}[|cRXP_LOOT_Head of Varrox Bleakhoof|r] from |cRXP_ENEMY_Varrox Bleakhoof|r
     .complete 92065,1
     .mob Varrox Bleakhoof
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_The Twin Bears:|r Find the Totem of Ursoc and the Totem of Ursol inside Blackmaw Hold. Then, return them to Lorekeeper Nok at Ursolan.
-    >>|cRXP_WARN_Only if Lorekeeper Nok gave you The Twin Bears (Lorekeeper Nok needs Neutral with Timbermaw Hold); otherwise tick this.|r
-    >>Get {icon:249694}[|cRXP_LOOT_Totem of Ursoc|r] from |cRXP_PICK_Totem of Ursoc|r
-    >>Get {icon:249693}[|cRXP_LOOT_Totem of Ursol|r] from |cRXP_PICK_Totem of Ursol|r
     .complete 92066,1
     .complete 92066,2
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Claws That Rend, Tusks that Gore:|r Bring the Claws of the Great Bear and the Tusks of the Unbroken to Ogtinc, in Azshara.
-    >>Get {icon:249697}[|cRXP_LOOT_Claws of the Great Bear|r] from |cRXP_ENEMY_Withermaw|r
-    >>Get {icon:249696}[|cRXP_LOOT_Tusks of the Unbroken|r] from |cRXP_ENEMY_Bonesnout the Unbroken|r
     .complete 92069,1
     .complete 92069,2
     .mob Withermaw
     .mob Bonesnout the Unbroken
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Get to the Roots of It:|r Gather 10 Nordrassil Root Caps inside Blackmaw Hold for Mathrengyl Bearwalker in Darnassus.
-    >>Get {icon:250773}[|cRXP_LOOT_Nordrassil Root Cap|r] from |cRXP_PICK_Nordrassil Root Cap|r
     .complete 92344,1
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Blackmaw Magic:|r Recover a Blackmaw Ritual Totem from Blackmaw Hold.
-    >>Get {icon:276893}[|cRXP_LOOT_Blackmaw Ritual Totem|r] from |cRXP_ENEMY_Elder Shaman Bloodmane|r
     .complete 97173,1
     .mob Elder Shaman Bloodmane
-step
-    #completewith dq16554_run1
-    >>|cRXP_WARN_Blackmaw Pouches:|r Enter Blackmaw Hold and recover 5 Blackmaw Pouches for Ekkal at the Ruins of Eldarath in Azshara.
-    >>Get {icon:273050}[|cRXP_LOOT_Blackmaw Pouch|r] from |cRXP_ENEMY_Blackmaw Behemoth|r, |cRXP_ENEMY_Blackmaw Berserker|r, |cRXP_ENEMY_Blackmaw Champion|r and 29 more
     .complete 97327,1
     .mob Blackmaw Behemoth
     .mob Blackmaw Berserker
     .mob Blackmaw Champion
 step
     #label dq16554_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackmaw Hold
+    +Tick this when you are finished inside Blackmaw Hold; what is not done stays in your quest log
 step
     .goto 1447,42.4,42.6
     >>|cRXP_WARN_Travel to Azshara|r
@@ -5517,7 +5013,7 @@ step
     .turnin 97327 >>Turn in Blackmaw Pouches
     .target Ekkal
 step
-    #completewith dq16554_s3
+    #completewith dq16554_s5
     .goto 1447,41.3,20.1
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.|r
     >>|cRXP_WARN_Look at your Timbermaw Hold standing now: the dungeon's own quests and kills pay some. At Neutral the steps of these NPCs work.|r
@@ -5527,7 +5023,7 @@ step
     .turnin 92066 >>Turn in The Twin Bears
     .target Lorekeeper Nok
 step
-    #completewith dq16554_s3
+    #completewith dq16554_s5
     .goto 1447,42.3,20.1
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel. He stands at 42.3, 20.1 at Ursolan.|r
     >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Gatekeeper Rageroar does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
@@ -5536,7 +5032,11 @@ step
     .turnin 92065 >>Turn in Blackmaw Reclamation
     .target Gatekeeper Rageroar
 step
-    #completewith dq16554_s3
+    #label dq16554_s5
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
+step
+    #completewith dq16554_s6
     .goto 1447,43.2,18.1
     >>|cRXP_WARN_Needs Neutral with Timbermaw Hold; you start Hostile. Below Neutral the Blackmaw furbolgs are red and attack: skip this step. Your standing is the Timbermaw Hold line in the reputation panel.|r
     >>|cRXP_WARN_Sources disagree on the standing for the Timbermaw Hold dungeon quests: two guides say Neutral, player reports passed on as unverified say Friendly. If Unele does not offer or take the quest at Neutral, it needs Friendly: go on without it.|r
@@ -5546,7 +5046,7 @@ step
     .turnin 92070 >>Turn in A Lost Memento
     .target Unele
 step
-    #label dq16554_s3
+    #label dq16554_s6
     .goto 1457,35.4,8.4
     >>|cRXP_WARN_Travel to Darnassus|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mathrengyl Bearwalker|r
@@ -5572,6 +5072,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Blackrock Spire quests (Alliance). Dungeon level 55-60.|r 22 quests for the dungeon, 26 quests that have to be done first, 3 follow-ups after the dungeon. Known quest XP: 299,400. Needs 2 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in this guide). Lines marked [UBRS] need that group.
     >>|cRXP_WARN_Not in this guide:|r Hot Fiery Death (needs a profession); Fiery Plate Gauntlets (needs a profession); The Demon Forge (needs a profession); Breastplate of the Chromatic Flight (needs Upper Blackrock Spire raid materials); Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Snakestone of the Shadow Huntress (needs a profession); An Earnest Proposition (Hunter); An Earnest Proposition (Mage) and 33 more
     >>|cRXP_WARN_Left out as out of the way:|r Tinkee Steamboil (+660 XP); Mayara Brightwing (+660 XP)
     +Tick this to start
@@ -5591,9 +5092,6 @@ step
     .goto 1451,26.1,12.8,0
     .goto 1451,29.7,19.3,0
     >>|cRXP_WARN_Travel to Silithus|r
-    >>|cRXP_WARN_Stormers and Rumblers:|r Kill 15 Dust Stormers and 15 Desert Rumblers and then return to Duke Hydraxis in Azshara.
-    >>Kill |cRXP_ENEMY_Dust Stormer|r
-    >>Kill |cRXP_ENEMY_Desert Rumbler|r
     .complete 6805,1
     .complete 6805,2
     .mob Dust Stormer
@@ -5622,13 +5120,8 @@ step
     .goto 1428,89.9,43.9,0
     .goto 1428,88.7,37.6,0
     .goto 1428,91.7,35.8,0
-    >>|cRXP_WARN_Dragonkin Menace:|r Slay 15 Black Broodlings, 10 Black Dragonspawn, 4 Black Wyrmkin and 1 Black Drake. Return to Helendis Riverhorn when the task is complete.
-    >>Kill |cRXP_ENEMY_Black Broodling|r
-    >>Kill |cRXP_ENEMY_Black Dragonspawn|r
     >>|cRXP_WARN_Black Dragonspawn is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Black Drake|r
     >>|cRXP_WARN_Black Drake is elite: bring help|r
-    >>Kill |cRXP_ENEMY_Black Wyrmkin|r
     >>|cRXP_WARN_Black Wyrmkin is elite: bring help|r
     .complete 4182,1
     .complete 4182,2
@@ -5644,8 +5137,6 @@ step
     .goto 1428,90.2,45.5,0
     .goto 1428,74.7,27.6,0
     .goto 1428,59.4,31.4,0
-    >>|cRXP_WARN_Broodling Essence:|r Bring 8 Broodling Essence and the Draco-Incarcinatrix 900 to Tinkee Steamboil at the Flame Crest in the Burning Steppes.
-    >>Get {icon:12283}[|cRXP_LOOT_Broodling Essence|r] from |cRXP_PICK_Broodling Essence|r
     .complete 4726,1
 step
     .goto 1428,65.2,24.0
@@ -5665,8 +5156,6 @@ step
     .goto 1423,62.7,27.2,0
     .goto 1423,44.4,39.1,0
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|cRXP_WARN_Poisoned Water:|r Use the Aspect of Neptulon on poisoned elementals of Eastern Plaguelands. Bring 12 Discordant Bracers and the Aspect of Neptulon to Duke Hydraxis in Azshara.
-    >>Get {icon:17309}[|cRXP_LOOT_Discordant Bracers|r] from |cRXP_ENEMY_Discordant Surge|r, |cRXP_ENEMY_Blighted Horror|r, |cRXP_ENEMY_Plague Monstrosity|r and 2 more
     .complete 6804,1
     .mob Discordant Surge
     .mob Blighted Horror
@@ -5684,8 +5173,6 @@ step
     .goto 1452,59.5,43.9,0
     .goto 1452,59.8,13.6,0
     .goto 1452,66.3,28.6,0
-    >>|cRXP_WARN_Chillwind Horns:|r Bring 8 Uncracked Chillwind Horns to Felnok Steelspring.
-    >>Get {icon:12444}[|cRXP_LOOT_Uncracked Chillwind Horn|r] from |cRXP_ENEMY_Chillwind Chimaera|r, |cRXP_ENEMY_Chillwind Ravager|r, |cRXP_ENEMY_Fledgling Chillwind|r
     .complete 4809,1
     .mob Chillwind Chimaera
     .mob Chillwind Ravager
@@ -5738,21 +5225,20 @@ step
     #completewith dq1583_run1
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 1 of 2: Blackrock Spire.|r Entrance: Searing Gorge (35, 85) and Burning Steppes (29, 38). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in this guide). Lines marked [UBRS] need that group.|r
-    +Go to the entrance of Blackrock Spire with your group
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Seal of Ascension cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4742 >>Accept Seal of Ascension
+    >>|cRXP_WARN_Run 1 of 2: Blackrock Spire|r
+    .accept 5047 >>Accept Pip Quickwit, At Your Service! (|cRXP_FRIENDLY_Pip Quickwit|r)
+    .target Pip Quickwit
+    .collect 12780,1,5089
+    .accept 5089 >>Accept General Drakkisath's Command (use the item; from |cRXP_ENEMY_Overlord Wyrmthalak|r)
+    .use 12780
+    >>|cRXP_WARN_Kibler's Exotic Pets:|r Get {icon:12263}[|cRXP_LOOT_Caged Worg Pup|r]: |cRXP_WARN_use the Worg Carrier on Bloodaxe Worg Pups in Halycon's den (Lower Blackrock Spire)|r
+    .complete 4729,1
+    >>|cRXP_WARN_Mother's Milk:|r |cRXP_WARN_Let Mother Smolderweb (Lower Blackrock Spire) poison you, then leave the instance while still poisoned and go straight to Ragged John at Flame Crest (Burning Steppes).|r
+    >>|cRXP_WARN_[LBRS]|r
+    .xp 57 >>|cRXP_WARN_Seal of Ascension:|r needs level 57
+    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
+    .accept 4742 >>Accept Seal of Ascension (|cRXP_FRIENDLY_Scarshield Infiltrator|r)
     .target Scarshield Infiltrator
-    >>|cRXP_WARN_Seal of Ascension:|r Find the three gemstones of command: The Gemstone of Smolderthorn, Gemstone of Spirestone, and Gemstone of Bloodaxe. Return them, along with the Unadorned Seal of Ascension, to Vaelan. The Generals, as told to you by Vaelan, are: War Master Voone of the Smolderthorn; Highlord Omokk of the...
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12336}[|cRXP_LOOT_Gemstone of Spirestone|r] from |cRXP_ENEMY_Highlord Omokk|r
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12335}[|cRXP_LOOT_Gemstone of Smolderthorn|r] from |cRXP_ENEMY_War Master Voone|r
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12337}[|cRXP_LOOT_Gemstone of Bloodaxe|r] from |cRXP_ENEMY_Overlord Wyrmthalak|r
-    >>Get {icon:12219}[|cRXP_LOOT_Unadorned Seal of Ascension|r] from |cRXP_ENEMY_Bloodaxe Raider|r, |cRXP_ENEMY_Smolderthorn Berserker|r, |cRXP_ENEMY_Firebrand Invoker|r and 39 more
     .complete 4742,1
     .complete 4742,2
     .complete 4742,3
@@ -5762,104 +5248,33 @@ step
     .mob Overlord Wyrmthalak
     .mob Bloodaxe Raider
     .mob Smolderthorn Berserker
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
-    >>|cRXP_WARN_Only if Seal of Ascension is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4742 >>Turn in Seal of Ascension (+8,300 XP)
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warosh|r
-    .accept 4867 >>Accept Urok Doomhowl
+    .turnin 4742 >>Turn in Seal of Ascension (+8,300 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
+    .accept 4867 >>Accept Urok Doomhowl (|cRXP_FRIENDLY_Warosh|r)
     .target Warosh
-    >>|cRXP_WARN_Urok Doomhowl:|r Read Warosh's Scroll. Bring Warosh's Mojo to Warosh.
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12712}[|cRXP_LOOT_Warosh's Mojo|r] from |cRXP_ENEMY_Urok Doomhowl|r (rare elite)
     .complete 4867,1
     .mob Urok Doomhowl
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Warosh|r
-    .turnin 4867 >>Turn in Urok Doomhowl (+9,950 XP)
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bijou|r
-    .accept 5001 >>Accept Bijou's Belongings
+    .turnin 4867 >>Turn in Urok Doomhowl (+9,950 XP; |cRXP_FRIENDLY_Warosh|r)
+    .accept 5001 >>Accept Bijou's Belongings (|cRXP_FRIENDLY_Bijou|r)
     .target Bijou
-    >>|cRXP_WARN_Bijou's Belongings:|r Find Bijou's Belongings and return them to her. Good luck!
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12345}[|cRXP_LOOT_Bijou's Belongings|r] from |cRXP_PICK_Bijou's Belongings|r
     .complete 5001,1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bijou|r
-    .turnin 5001 >>Turn in Bijou's Belongings (+6,400 XP)
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pip Quickwit|r
-    .accept 5047 >>Accept Pip Quickwit, At Your Service!
-    .target Pip Quickwit
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r get {icon:12780}[|cRXP_LOOT_General Drakkisath's Command|r] from |cRXP_ENEMY_Overlord Wyrmthalak|r, then use it to start the quest
-    .collect 12780,1,5089
-    .accept 5089 >>Accept General Drakkisath's Command
-    .use 12780
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[UBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Awbee|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r The Matron Protectorate cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5160 >>Accept The Matron Protectorate
-    .target Awbee
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Put Her Down:|r Travel to Blackrock Spire and destroy the source of the worg menace. As you left Helendis, he shouted a name: Halycon. It is what the orcs refer to in regards to the worg.
-    >>|cRXP_WARN_[LBRS]|r Kill |cRXP_ENEMY_Halycon|r
+    .turnin 5001 >>Turn in Bijou's Belongings (+6,400 XP; |cRXP_FRIENDLY_Bijou|r)
     .complete 4701,1
     .mob Halycon
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Kibler's Exotic Pets:|r Travel to Blackrock Spire and find Bloodaxe Worg Pups. Use the cage to carry the ferocious little beasts. Bring back a Caged Worg Pup to Kibler.
-    >>Get {icon:12263}[|cRXP_LOOT_Caged Worg Pup|r]: |cRXP_WARN_use the Worg Carrier on Bloodaxe Worg Pups in Halycon's den (Lower Blackrock Spire)|r
-    .complete 4729,1
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Egg Freezing:|r Use the Eggscilloscope Prototype on an egg in the Rookery.
-    >>|cRXP_WARN_[UBRS]|r Use |cRXP_PICK_Rookery Egg|r
-    .complete 4734,1
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Doomrigger's Clasp:|r Bring Doomrigger's Clasp to Mayara Brightwing in the Burning Steppes.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:12352}[|cRXP_LOOT_Doomrigger's Clasp|r] from |cRXP_PICK_Doomrigger's Coffer|r
-    .complete 4764,1
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_En-Ay-Es-Tee-Why:|r Travel to Blackrock Spire and collect 15 Spire Spider Eggs for Kibler. By the sound of it, these eggs could be found near spiders.
-    >>|cRXP_WARN_[LBRS]|r Get {icon:12530}[|cRXP_LOOT_Spire Spider Egg|r] from |cRXP_PICK_Spire Spider Egg|r
     .complete 4862,1
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Mother's Milk:|r In the heart of Blackrock Spire you will find Mother Smolderweb. Engage her and get her to poison you. Chances are good that you will have to kill her as well. Return to Ragged John when you are poisoned so that he can 'milk' you.
-    >>|cRXP_WARN_Let Mother Smolderweb (Lower Blackrock Spire) poison you, then leave the instance while still poisoned and go straight to Ragged John at Flame Crest (Burning Steppes).|r
-    +Tick this when you have done this part of Mother's Milk
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Eye of the Emberseer:|r Bring the Eye of the Emberseer to Duke Hydraxis in Azshara.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:17322}[|cRXP_LOOT_Eye of the Emberseer|r] from |cRXP_ENEMY_Pyroguard Emberseer|r (boss)
+    .accept 4743 >>Accept Seal of Ascension (|cRXP_FRIENDLY_Scarshield Infiltrator|r)
+    .accept 5002 >>Accept Message to Maxwell (|cRXP_FRIENDLY_Bijou|r)
+    >>|cRXP_WARN_[UBRS]|r
+    .xp 57 >>|cRXP_WARN_The Matron Protectorate:|r needs level 57
+    .accept 5160 >>Accept The Matron Protectorate (|cRXP_FRIENDLY_Awbee|r)
+    .target Awbee
+    .complete 4734,1
+    .complete 4764,1
     .complete 6821,1
     .mob Pyroguard Emberseer
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[UBRS]|r Click |cRXP_PICK_Drakkisath's Brand|r
-    .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP)
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Seal of Ascension cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4743 >>Accept Seal of Ascension
-    .target Scarshield Infiltrator
-step
-    #completewith dq1583_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bijou|r
-    .accept 5002 >>Accept Message to Maxwell
-    .target Bijou
+    .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP; click |cRXP_PICK_Drakkisath's Brand|r)
 step
     #label dq1583_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackrock Spire (run 1)
+    +Tick this when you are finished inside Blackrock Spire (run 1); what is not done stays in your quest log
 step
     .goto 1446,67.0,22.4
     >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
@@ -5873,9 +5288,7 @@ step
     .goto 1444,58.7,59.8,0
     .goto 1444,54.4,46.9,0
     >>|cRXP_WARN_Travel to Feralas|r
-    >>|cRXP_WARN_Screecher Spirits:|r Capture the spirits of 3 screechers in Feralas, then return to Yeh'kinya in Steamwheedle Port.
     >>|cRXP_WARN_Kill Vale Screechers in Feralas, use Yeh'kinya's Bramble on the corpse to raise a Screecher Spirit, then talk to the spirit.|r
-    >>Speak with |cRXP_FRIENDLY_Screecher Spirit|r
     .complete 3520,1
 step
     .goto 1446,67.0,22.4
@@ -5886,8 +5299,6 @@ step
     .target Yeh'kinya
 step
     >>|cRXP_WARN_Not here: this part is done inside Zul'Farrak.|r Use the guide for Zul'Farrak, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Zul'Farrak: Get {icon:10660}[|cRXP_LOOT_First Mosh'aru Tablet|r] from |cRXP_ENEMY_Theka the Martyr|r
-    >>Inside Zul'Farrak: Get {icon:10661}[|cRXP_LOOT_Second Mosh'aru Tablet|r] from |cRXP_ENEMY_Hydromancer Velratha|r
     .complete 3527,1
     .complete 3527,2
 step
@@ -5902,9 +5313,7 @@ step
 step
     .goto 1425,57.6,86.8
     >>|cRXP_WARN_Travel to The Hinterlands (Eastern Kingdoms)|r
-    >>|cRXP_WARN_The Ancient Egg:|r Bring the Ancient Egg to Yeh'kinya in Tanaris.
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>Get {icon:12402}[|cRXP_LOOT_Ancient Egg|r] from |cRXP_PICK_Ancient Egg|r
     .complete 4787,1
 step
     .goto 1446,67.0,22.4
@@ -5934,8 +5343,6 @@ step
     .target Highlord Bolvar Fordragon
 step
     .goto 1453,80.1,38.2
-    >>|cRXP_WARN_The True Masters:|r Speak with Highlord Bolvar Fordragon after speaking with Lady Katrana Prestor.
-    >>Speak with |cRXP_FRIENDLY_Lady Katrana Prestor|r
     .complete 4185,1
 step
     .goto 1453,80.2,38.4
@@ -5984,16 +5391,12 @@ step
 step
     #completewith dq1583_s2
     .goto 1428,65.0,23.8
-    >>|cRXP_WARN_Mother's Milk:|r In the heart of Blackrock Spire you will find Mother Smolderweb. Engage her and get her to poison you. Chances are good that you will have to kill her as well. Return to Ragged John when you are poisoned so that he can 'milk' you.
     >>|cRXP_WARN_Only if you did the part inside (see the run step) in time; otherwise go on without it.|r
-    >>Speak with |cRXP_FRIENDLY_Ragged John|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 4866,1
 step
     #label dq1583_s2
     .goto 1428,65.0,23.8
-    >>|cRXP_WARN_The True Masters:|r Speak with Ragged John to learn of Marshal Windsor's fate and return to Marshal Maxwell when you have completed this task. You recall Marshal Maxwell telling you to search for him in a cave to the north.
-    >>Speak with |cRXP_FRIENDLY_Ragged John|r
     .complete 4224,1
 step
     #completewith dq1583_s3
@@ -6033,13 +5436,10 @@ step
     .accept 4264 >>Accept A Crumpled Up Note (starts from {icon:11446}[|cRXP_LOOT_A Crumpled Up Note|r] from Ambassador Flamelash or Anub'shiah, inside Blackrock Depths)
     .turnin 4264 >>Turn in A Crumpled Up Note (inside Blackrock Depths, to Marshal Windsor)
     .accept 4282 >>Accept A Shred of Hope (inside Blackrock Depths, from Marshal Windsor)
-    >>Inside Blackrock Depths: Get {icon:11464}[|cRXP_LOOT_Marshal Windsor's Lost Information|r] from |cRXP_ENEMY_General Angerforge|r
-    >>Inside Blackrock Depths: Get {icon:11465}[|cRXP_LOOT_Marshal Windsor's Lost Information|r] from |cRXP_ENEMY_Golem Lord Argelmach|r
     .complete 4282,1
     .complete 4282,2
     .turnin 4282 >>Turn in A Shred of Hope (inside Blackrock Depths, to Marshal Windsor)
     .accept 4322 >>Accept Jail Break! (inside Blackrock Depths, from Marshal Windsor)
-    >>Inside Blackrock Depths: |cRXP_WARN_Event:|r Jail Break!
     .complete 4322,1
 step
     .goto 1428,84.7,69.0
@@ -6065,9 +5465,7 @@ step
     .target Count Remington Ridgewell
 step
     .goto 1453,79.7,38.8
-    >>|cRXP_WARN_The Great Masquerade:|r Follow Reginald Windsor through Stormwind. Protect him from harm!
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
-    >>|cRXP_WARN_Event:|r Reginald's March
     .complete 6403,1
 step
     .goto 1453,80.2,38.4
@@ -6095,11 +5493,9 @@ step
     #completewith dq1583_s4
     .goto 1445,56.4,87.8
     >>|cRXP_WARN_Travel to Dustwallow Marsh|r
-    >>|cRXP_WARN_Seal of Ascension:|r Travel to the Wyrmbog in Dustwallow Marsh. Find the ancient drake, Emberstrife and beat him without mercy until his will is broken. It is at that moment which you must place the Unforged Seal of Ascension before the great beast. You must then be quick to use the Orb of Draconic Energy on his...
     >>|cRXP_WARN_Only if Scarshield Infiltrator gave you Seal of Ascension (Scarshield Infiltrator talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
     >>|cRXP_WARN_Only if you picked up Seal of Ascension inside Blackrock Spire; otherwise tick this.|r
     >>|cRXP_WARN_Emberstrife is an elite dragon in the Wyrmbog (Dustwallow Marsh): bring a group.|r
-    >>Get {icon:12324}[|cRXP_LOOT_Forged Seal of Ascension|r] from |cRXP_PICK_Forged Seal of Ascension|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 4743,1
 step
@@ -6129,11 +5525,8 @@ step
     .goto 1423,63.4,7.8
     .goto 1423,63.8,10.2,0
     >>|cRXP_WARN_Travel to Eastern Plaguelands (Eastern Kingdoms)|r
-    >>|cRXP_WARN_The Lost Tablets of Mosh'aru:|r Bring the Third and Fourth Mosh'aru Tablets to Prospector Ironboot in Tanaris.
     >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
     >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    >>Get {icon:12411}[|cRXP_LOOT_Third Mosh'aru Tablet|r] from |cRXP_PICK_Third Mosh'aru Tablet|r
-    >>Get {icon:12412}[|cRXP_LOOT_Fourth Mosh'aru Tablet|r] from |cRXP_PICK_Fourth Mosh'aru Tablet|r
     .complete 5065,1
     .complete 5065,2
 step
@@ -6165,56 +5558,27 @@ step
     #completewith dq1583_run2
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 2 of 2: Blackrock Spire.|r Entrance: Searing Gorge (35, 85) and Burning Steppes (29, 38). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in this guide). Lines marked [UBRS] need that group.|r
-    +Go to the entrance of Blackrock Spire with your group
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_Egg Collection:|r Bring 8 Collected Dragon Eggs and the Collectronic Module to Tinkee Steamboil at Flame Crest in the Burning Steppes.
-    >>|cRXP_WARN_[UBRS]|r Use |cRXP_PICK_Rookery Egg|r
-    .complete 4735,1
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_The Final Tablets:|r Bring the Fifth and Sixth Mosh'aru Tablets to Prospector Ironboot in Tanaris.
-    >>Get {icon:12740}[|cRXP_LOOT_Fifth Mosh'aru Tablet|r] from |cRXP_PICK_Fifth Mosh'aru Tablet|r
-    >>Get {icon:12741}[|cRXP_LOOT_Sixth Mosh'aru Tablet|r] from |cRXP_PICK_Sixth Mosh'aru Tablet|r
+    >>|cRXP_WARN_Run 2 of 2: Blackrock Spire|r
     .complete 4788,1
     .complete 4788,2
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_Maxwell's Mission:|r Travel to Blackrock Spire and destroy War Master Voone, Highlord Omokk, and Overlord Wyrmthalak. Return to Marshal Maxwell when the job is done.
-    >>|cRXP_WARN_[LBRS]|r Kill |cRXP_ENEMY_War Master Voone|r
-    >>|cRXP_WARN_[LBRS]|r Kill |cRXP_ENEMY_Highlord Omokk|r
-    >>|cRXP_WARN_[LBRS]|r Kill |cRXP_ENEMY_Overlord Wyrmthalak|r
+    >>|cRXP_WARN_[UBRS]|r
+    .complete 4735,1
+    .complete 5102,1
+    .mob General Drakkisath
+    .complete 6502,1
+    >>|cRXP_WARN_[LBRS]|r
     .complete 5081,1
     .complete 5081,2
     .complete 5081,3
     .mob War Master Voone
     .mob Highlord Omokk
     .mob Overlord Wyrmthalak
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_General Drakkisath's Demise:|r Travel to Blackrock Spire and destroy General Drakkisath. Return to Marshal Maxwell when the job is done.
-    >>|cRXP_WARN_[UBRS]|r Kill |cRXP_ENEMY_General Drakkisath|r (boss)
-    .complete 5102,1
-    .mob General Drakkisath
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_Drakefire Amulet:|r You must retrieve the Blood of the Black Dragon Champion from General Drakkisath. Drakkisath can be found in his throne room behind the Halls of Ascension in Blackrock Spire.
-    >>|cRXP_WARN_[UBRS]|r Get {icon:16663}[|cRXP_LOOT_Blood of the Black Dragon Champion|r] from |cRXP_ENEMY_General Drakkisath|r (boss)
-    .complete 6502,1
-    .mob General Drakkisath
-step
-    #completewith dq1583_run2
-    >>|cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[LBRS]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scarshield Infiltrator|r
+    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
+    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
     .target Scarshield Infiltrator
-    >>|cRXP_WARN_Only if Seal of Ascension is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP)
 step
     #label dq1583_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Blackrock Spire (run 2)
+    +Tick this when you are finished inside Blackrock Spire (run 2); what is not done stays in your quest log
 step
     .goto 1428,65.2,24.0
     >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
@@ -6266,6 +5630,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Dire Maul quests (Alliance). Dungeon level 56-60.|r 9 quests for the dungeon, 1 quest that has to be done first. Known quest XP: 70,610.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r Dire Maul is three instances. East is open; West and North need the Crescent Key (from Pusillin in East) or someone who has it. Lines are marked with their wing.
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Rogue: Garona: A Study on Stealth and Treachery (+6,600 XP); Warrior: Codex of Defense (+6,600 XP); Mage: The Arcanist's Cookbook (+6,600 XP); Paladin: The Light and How To Swing It (+6,600 XP); Warlock: Harnessing Shadows (+6,600 XP); Hunter: The Greatest Race of Hunters (+6,600 XP); Priest: Holy Bologna: What the Light Won't Tell You (+6,600 XP); Shaman: Frost Shock and You (+6,600 XP); Druid: The Emerald Dream... (+6,600 XP)
     >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r] (The Gordok Ogre Suit); 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r] (The Gordok Ogre Suit); 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r] (The Gordok Ogre Suit)
     >>|cRXP_WARN_Not in this guide:|r Arcane Refreshment (needs level 60, pays no XP at the level cap); Nostro's Compendium (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Prison's Bindings (needs level 60, pays no XP at the level cap); Dreadsteed of Xoroth (needs level 60, pays no XP at the level cap); Ancient Equine Spirit (needs level 60, pays no XP at the level cap); Blessed Arcanite Barding (needs level 60, pays no XP at the level cap) and 14 more
@@ -6288,8 +5653,6 @@ step
 step
     .goto 1451,63.2,55.4
     >>|cRXP_WARN_Travel to Silithus|r
-    >>|cRXP_WARN_A Reliquary of Purity:|r Travel to Silithus and search for a Reliquary of Purity within the ruins of Southwind Village. If you are able to find it, return with it to Rabine Saturna in Nighthaven, Moonglade.
-    >>Get {icon:22201}[|cRXP_LOOT_Reliquary of Purity|r] from |cRXP_PICK_Dusty Reliquary|r
     .complete 5527,1
 step
     .goto 1444,30.4,46.2
@@ -6312,177 +5675,112 @@ step
 step
     #completewith dq2557_run1
     .goto 1444,59.2,45.1
-    >>|cRXP_WARN_The run: Dire Maul.|r Entrance: Feralas (59, 45). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_Dire Maul is three instances. East is open; West and North need the Crescent Key (from Pusillin in East) or someone who has it. Lines are marked with their wing.|r
-    +Go to the entrance of Dire Maul with your group
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Knot Thimblejack|r
+    >>|cRXP_WARN_The run: Dire Maul|r
+    >>|cRXP_WARN_Shards of the Felvine:|r Get {icon:18540}[|cRXP_LOOT_Sealed Reliquary of Purity|r]: |cRXP_WARN_loot a Felvine Shard after Alzzin the Wildshaper dies (Dire Maul East) and use the Reliquary of Purity on it (quest text)|r
+    .complete 5526,1
+    >>|cRXP_WARN_[North]|r
     >>|cRXP_WARN_Have in your bags for The Gordok Ogre Suit:|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r], 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r], 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r]
-    .accept 5518 >>Accept The Gordok Ogre Suit
+    .accept 5518 >>Accept The Gordok Ogre Suit (|cRXP_FRIENDLY_Knot Thimblejack|r)
     .target Knot Thimblejack
-    >>|cRXP_WARN_The Gordok Ogre Suit:|r Bring 4 Bolts of Runecloth, 8 Rugged Leather, 2 Rune Threads, and Ogre Tannin to Knot Thimblejack. He is currently chained inside the Gordok wing of Dire Maul.
-    >>|cRXP_WARN_[North]|r Get {icon:18240}[|cRXP_LOOT_Ogre Tannin|r] from |cRXP_PICK_Ogre Tannin Basket|r, |cRXP_PICK_Knot Thimblejack's Cache|r
     .complete 5518,1
     .complete 5518,2
     .complete 5518,3
     .complete 5518,4
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Knot Thimblejack|r
-    .turnin 5518 >>Turn in The Gordok Ogre Suit (+6,600 XP)
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Knot Thimblejack|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Free Knot! cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5525 >>Accept Free Knot!
-    .target Knot Thimblejack
-    >>|cRXP_WARN_Free Knot!:|r (no quest text on record)
-    >>|cRXP_WARN_[North]|r Get {icon:18250}[|cRXP_LOOT_Gordok Shackle Key|r] from |cRXP_ENEMY_Gordok Bushwacker|r, |cRXP_ENEMY_Guard Mol'dar|r, |cRXP_ENEMY_Guard Fengus|r and 6 more
+    .turnin 5518 >>Turn in The Gordok Ogre Suit (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
+    .xp 57 >>|cRXP_WARN_Free Knot!:|r needs level 57
+    .accept 5525 >>Accept Free Knot! (|cRXP_FRIENDLY_Knot Thimblejack|r)
     .complete 5525,1
     .mob Gordok Bushwacker
     .mob Guard Mol'dar
     .mob Guard Fengus
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Knot Thimblejack|r
-    >>|cRXP_WARN_Only if Free Knot! is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5525 >>Turn in Free Knot! (+6,600 XP)
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Shen'dralar Ancient|r
-    .accept 7461 >>Accept The Madness Within
+    .turnin 5525 >>Turn in Free Knot! (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
+    >>|cRXP_WARN_Unfinished Gordok Business:|r |cRXP_WARN_Captain Kromcrush is hostile in a normal run. He only turns friendly and offers Unfinished Gordok Business after a tribute run, when you have the King of the Gordok buff. He has to be alive for that, so do not kill him.|r
+    .accept 7703 >>Accept Unfinished Gordok Business (|cRXP_FRIENDLY_Captain Kromcrush|r)
+    .target Captain Kromcrush
+    .complete 7703,1
+    .turnin 7703 >>Turn in Unfinished Gordok Business (+8,300 XP; |cRXP_FRIENDLY_Captain Kromcrush|r)
+    >>|cRXP_WARN_[West]|r
+    .accept 7461 >>Accept The Madness Within (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
     .target Shen'dralar Ancient
-    >>|cRXP_WARN_The Madness Within:|r You must destroy the guardians surrounding the 5 Pylons that power the Prison of Immol'thar. Once the Pylons have powered down, the force field surrounding Immol'thar will have dissipated. Enter the Prison of Immol'thar and eradicate the foul demon that stands at its heart. Finally, confront Prince...
-    >>|cRXP_WARN_[West]|r Kill |cRXP_ENEMY_Immol'thar|r
-    >>|cRXP_WARN_[West]|r Kill |cRXP_ENEMY_Prince Tortheldrin|r
     .complete 7461,1
     .complete 7461,2
     .mob Immol'thar
     .mob Prince Tortheldrin
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Shen'dralar Ancient|r
-    .turnin 7461 >>Turn in The Madness Within (+9,950 XP)
-step << Rogue
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18356}[|cRXP_LOOT_Garona: A Study on Stealth and Treachery|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18356,1,7498
-    .accept 7498 >>Accept Garona: A Study on Stealth and Treachery
-    .use 18356
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Kildrath|r
-    .target Lorekeeper Kildrath
-    .turnin 7498 >>Turn in Garona: A Study on Stealth and Treachery (+6,600 XP)
-step << Warrior
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18357}[|cRXP_LOOT_Codex of Defense|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18357,1,7499
-    .accept 7499 >>Accept Codex of Defense
-    .use 18357
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Kildrath|r
-    .target Lorekeeper Kildrath
-    .turnin 7499 >>Turn in Codex of Defense (+6,600 XP)
-step << Mage
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18358}[|cRXP_LOOT_The Arcanist's Cookbook|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18358,1,7500
-    .accept 7500 >>Accept The Arcanist's Cookbook
-    .use 18358
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Kildrath|r
-    .target Lorekeeper Kildrath
-    .turnin 7500 >>Turn in The Arcanist's Cookbook (+6,600 XP)
-step << Paladin
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18359}[|cRXP_LOOT_The Light and How to Swing It|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18359,1,7501
-    .accept 7501 >>Accept The Light and How To Swing It
-    .use 18359
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Mykos|r
-    .target Lorekeeper Mykos
-    .turnin 7501 >>Turn in The Light and How To Swing It (+6,600 XP)
-step << Warlock
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18360}[|cRXP_LOOT_Harnessing Shadows|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18360,1,7502
-    .accept 7502 >>Accept Harnessing Shadows
-    .use 18360
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Mykos|r
-    .target Lorekeeper Mykos
-    .turnin 7502 >>Turn in Harnessing Shadows (+6,600 XP)
-step << Hunter
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18361}[|cRXP_LOOT_The Greatest Race of Hunters|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18361,1,7503
-    .accept 7503 >>Accept The Greatest Race of Hunters
-    .use 18361
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Mykos|r
-    .target Lorekeeper Mykos
-    .turnin 7503 >>Turn in The Greatest Race of Hunters (+6,600 XP)
-step << Priest
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18362}[|cRXP_LOOT_Holy Bologna: What the Light Won't Tell You|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18362,1,7504
-    .accept 7504 >>Accept Holy Bologna: What the Light Won't Tell You
-    .use 18362
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Javon|r
-    .target Lorekeeper Javon
-    .turnin 7504 >>Turn in Holy Bologna: What the Light Won't Tell You (+6,600 XP)
-step << Shaman
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18363}[|cRXP_LOOT_Frost Shock and You|r] from |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18363,1,7505
-    .accept 7505 >>Accept Frost Shock and You
-    .use 18363
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Javon|r
-    .target Lorekeeper Javon
-    .turnin 7505 >>Turn in Frost Shock and You (+6,600 XP)
-step << Druid
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r get {icon:18364}[|cRXP_LOOT_The Emerald Dream|r] from |cRXP_ENEMY_Captain Kromcrush|r, |cRXP_PICK_A Dusty Tome|r, then use it to start the quest
-    .collect 18364,1,7506
-    .accept 7506 >>Accept The Emerald Dream...
-    .use 18364
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lorekeeper Javon|r
-    .target Lorekeeper Javon
-    .turnin 7506 >>Turn in The Emerald Dream... (+6,600 XP)
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Captain Kromcrush is hostile in a normal run. He only turns friendly and offers Unfinished Gordok Business after a tribute run, when you have the King of the Gordok buff. He has to be alive for that, so do not kill him.|r
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Captain Kromcrush|r
-    .accept 7703 >>Accept Unfinished Gordok Business
-    .target Captain Kromcrush
-    >>|cRXP_WARN_Unfinished Gordok Business:|r Find the Gauntlet of Gordok Might and return it to Captain Kromcrush in Dire Maul. According to Kromcrush, the "old timey story" says that Tortheldrin - a "creepy" elf who called himself a prince - stole it from one of the Gordok kings.
-    >>|cRXP_WARN_[West]|r Get {icon:18336}[|cRXP_LOOT_Gauntlet of Gordok Might|r] from |cRXP_PICK_The Prince's Chest|r
-    .complete 7703,1
-    >>|cRXP_WARN_Inside:|r |cRXP_WARN_[North]|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Captain Kromcrush|r
-    .turnin 7703 >>Turn in Unfinished Gordok Business (+8,300 XP)
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Shards of the Felvine:|r Find the Felvine in Dire Maul and acquire a shard from it. Chances are you'll only be able to procure one with the demise of Alzzin the Wildshaper. Use the Reliquary of Purity to securely seal the shard inside, and return it to Rabine Saturna in Nighthaven, Moonglade.
-    >>Get {icon:18540}[|cRXP_LOOT_Sealed Reliquary of Purity|r]: |cRXP_WARN_loot a Felvine Shard after Alzzin the Wildshaper dies (Dire Maul East) and use the Reliquary of Purity on it (quest text)|r
-    .complete 5526,1
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Pusillin and the Elder Azj'Tordin:|r Travel to Dire Maul and locate the Imp, Pusillin. Convince Pusillin to give you Azj'Tordin's Book of Incantations through any means necessary. Return to Azj'Tordin at the Lariss Pavilion in Feralas should you recover the Book of Incantations.
-    >>|cRXP_WARN_[East]|r Get {icon:18261}[|cRXP_LOOT_Book of Incantations|r] from |cRXP_ENEMY_Pusillin|r
+    .turnin 7461 >>Turn in The Madness Within (+9,950 XP; |cRXP_FRIENDLY_Shen'dralar Ancient|r)
+    .accept 7877 >>Accept The Treasure of the Shen'dralar (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
+    .turnin 7877 >>Turn in The Treasure of the Shen'dralar (+660 XP; click |cRXP_PICK_Treasure of the Shen'dralar|r)
+    >>|cRXP_WARN_[East]|r
     .complete 7441,1
     .mob Pusillin
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Elven Legends:|r Search Dire Maul for Telmius Dreamseeker. Report back to Scholar Runethorn at Feathermoon with whatever information that you may find.
-    >>|cRXP_WARN_[East]|r Use |cRXP_PICK_Skeletal Remains of Telmius Dreamseeker|r
     .complete 7482,1
-step
-    #completewith dq2557_run1
-    >>|cRXP_WARN_Lethtendris's Web:|r Bring Lethtendris' Web to Latronicus Moonspear at the Feathermoon Stronghold in Feralas.
-    >>|cRXP_WARN_[East]|r Get {icon:18426}[|cRXP_LOOT_Lethtendris's Web|r] from |cRXP_ENEMY_Lethtendris|r
     .complete 7488,1
     .mob Lethtendris
-step
+step << Rogue
     #completewith dq2557_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Shen'dralar Ancient|r
-    .accept 7877 >>Accept The Treasure of the Shen'dralar
-    .target Shen'dralar Ancient
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Treasure of the Shen'dralar|r
-    .turnin 7877 >>Turn in The Treasure of the Shen'dralar (+660 XP)
+    .collect 18356,1,7498
+    .accept 7498 >>Accept Garona: A Study on Stealth and Treachery (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18356
+    .turnin 7498 >>Turn in Garona: A Study on Stealth and Treachery (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Kildrath|r)
+    .target Lorekeeper Kildrath
+step << Warrior
+    #completewith dq2557_run1
+    .collect 18357,1,7499
+    .accept 7499 >>Accept Codex of Defense (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18357
+    .turnin 7499 >>Turn in Codex of Defense (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Kildrath|r)
+    .target Lorekeeper Kildrath
+step << Mage
+    #completewith dq2557_run1
+    .collect 18358,1,7500
+    .accept 7500 >>Accept The Arcanist's Cookbook (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18358
+    .turnin 7500 >>Turn in The Arcanist's Cookbook (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Kildrath|r)
+    .target Lorekeeper Kildrath
+step << Paladin
+    #completewith dq2557_run1
+    .collect 18359,1,7501
+    .accept 7501 >>Accept The Light and How To Swing It (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18359
+    .turnin 7501 >>Turn in The Light and How To Swing It (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Mykos|r)
+    .target Lorekeeper Mykos
+step << Warlock
+    #completewith dq2557_run1
+    .collect 18360,1,7502
+    .accept 7502 >>Accept Harnessing Shadows (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18360
+    .turnin 7502 >>Turn in Harnessing Shadows (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Mykos|r)
+    .target Lorekeeper Mykos
+step << Hunter
+    #completewith dq2557_run1
+    .collect 18361,1,7503
+    .accept 7503 >>Accept The Greatest Race of Hunters (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18361
+    .turnin 7503 >>Turn in The Greatest Race of Hunters (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Mykos|r)
+    .target Lorekeeper Mykos
+step << Priest
+    #completewith dq2557_run1
+    .collect 18362,1,7504
+    .accept 7504 >>Accept Holy Bologna: What the Light Won't Tell You (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18362
+    .turnin 7504 >>Turn in Holy Bologna: What the Light Won't Tell You (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Javon|r)
+    .target Lorekeeper Javon
+step << Shaman
+    #completewith dq2557_run1
+    .collect 18363,1,7505
+    .accept 7505 >>Accept Frost Shock and You (use the item; from |cRXP_PICK_A Dusty Tome|r)
+    .use 18363
+    .turnin 7505 >>Turn in Frost Shock and You (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Javon|r)
+    .target Lorekeeper Javon
+step << Druid
+    #completewith dq2557_run1
+    .collect 18364,1,7506
+    .accept 7506 >>Accept The Emerald Dream... (use the item; from |cRXP_ENEMY_Captain Kromcrush|r or |cRXP_PICK_A Dusty Tome|r)
+    .use 18364
+    .turnin 7506 >>Turn in The Emerald Dream... (+6,600 XP; |cRXP_FRIENDLY_Lorekeeper Javon|r)
+    .target Lorekeeper Javon
 step
     #label dq2557_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Dire Maul
+    +Tick this when you are finished inside Dire Maul; what is not done stays in your quest log
 step
     .goto 1444,30.4,46.2
     >>|cRXP_WARN_Travel to Feralas|r
@@ -6520,6 +5818,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 step
     >>|cRXP_WARN_Scholomance quests (Alliance). Dungeon level 58-60.|r 8 quests for the dungeon, 16 quests that have to be done first, 5 follow-ups after the dungeon. Known quest XP: 170,660. Needs 2 runs to finish everything.
     >>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it
+    >>|cRXP_WARN_Entrance:|r The gate needs a Skeleton Key holder in the group (the key chain is in this guide before the run) or a rogue to open it (Classic; not checked on Forever). Eva Sarkhoff and Magistrate Marduke stand at the door: step out to them and go straight back in (same instance).
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Shaman: The Darkreaver Menace
     >>|cRXP_WARN_Not in this guide:|r Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Imp Delivery (needs level 60, pays no XP at the level cap); Judgment and Redemption (needs level 60, pays no XP at the level cap); An Earnest Proposition (Druid); An Earnest Proposition (Paladin); Just Compensation (Druid); Just Compensation (Mage); Just Compensation (Warlock) and 18 more
     >>|cRXP_WARN_Left out as out of the way:|r A Call to Arms: The Plaguelands! (+470 XP); A Call to Arms: The Plaguelands! (+470 XP); A Call to Arms: The Plaguelands! (+470 XP)
@@ -6548,8 +5847,6 @@ step
     .goto 1422,50.1,76.9,0
     .goto 1422,38.0,54.7,0
     .goto 1422,37.4,57.3,0
-    >>|cRXP_WARN_Clear the Way:|r Kill 10 Skeletal Flayers and 10 Slavering Ghouls in Sorrow Hill. Return to Commander Ashlam Valorfist at Chillwind Camp, Western Plaguelands.
-    >>Kill |cRXP_ENEMY_Slavering Ghoul|r
     .complete 5092,2
     .mob Slavering Ghoul
 step
@@ -6558,8 +5855,6 @@ step
     .goto 1422,51.6,81.0,0
     .goto 1422,50.8,77.6,0
     .goto 1422,47.3,82.2,0
-    >>|cRXP_WARN_Clear the Way:|r Kill 10 Skeletal Flayers and 10 Slavering Ghouls in Sorrow Hill. Return to Commander Ashlam Valorfist at Chillwind Camp, Western Plaguelands.
-    >>Kill |cRXP_ENEMY_Skeletal Flayer|r
     .complete 5092,1
     .mob Skeletal Flayer
 step
@@ -6573,7 +5868,6 @@ step
     .goto 1422,42.3,66.2,0
     .goto 1422,44.3,63.2,0
     .goto 1422,46.6,71.0,0
-    >>|cRXP_WARN_All Along the Watchtowers:|r Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it. Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in Chillwind Camp, Western Plaguelands.
     >>Mark |cRXP_PICK_Andorhal Tower One|r: stand in its doorway with the Beacon Torch
     >>Mark |cRXP_PICK_Andorhal Tower Two|r: stand in its doorway with the Beacon Torch
     >>Mark |cRXP_PICK_Andorhal Tower Three|r: stand in its doorway with the Beacon Torch
@@ -6600,8 +5894,6 @@ step
     .goto 1422,37.2,57.4,0
     .goto 1422,52.6,78.7,0
     .goto 1422,52.4,80.9,0
-    >>|cRXP_WARN_Skeletal Fragments:|r Bring 15 Skeletal Fragments to Alchemist Arbington at Chillwind Point, Western Plaguelands.
-    >>Get {icon:14619}[|cRXP_LOOT_Skeletal Fragments|r] from |cRXP_ENEMY_Skeletal Acolyte|r, |cRXP_ENEMY_Skeletal Executioner|r, |cRXP_ENEMY_Skeletal Flayer|r and 3 more
     .complete 5537,1
     .mob Skeletal Acolyte
     .mob Skeletal Executioner
@@ -6631,8 +5923,6 @@ step
 step
     .goto 1449,48.9,47.0
     >>|cRXP_WARN_Travel to Un'Goro Crater|r
-    >>|cRXP_WARN_Fire Plume Forged:|r Take the Skeleton Key Mold and 2 Thorium Bars to the top of Fire Plume Ridge in Un'Goro Crater. Use the Skeleton Key Mold by the lava lake to forge the Unfinished Skeleton Key. Bring the Unfinished Skeleton Key to Alchemist Arbington at Chillwind Point, Western Plaguelands.
-    >>Get {icon:14645}[|cRXP_LOOT_Unfinished Skeleton Key|r] from |cRXP_PICK_Fire Plume Ridge Lava Lake|r
     .complete 5801,1
 step
     .goto 1422,42.7,83.8
@@ -6643,9 +5933,7 @@ step
     .target Alchemist Arbington
 step
     .goto 1422,45.3,69.2
-    >>|cRXP_WARN_Araj's Scarab:|r Destroy Araj the Summoner and bring Araj's Scarab to Alchemist Arbington at Chillwind Point, Western Plaguelands.
     >>|cRXP_WARN_Araj the Summoner (Andorhal) is elite: bring help.|r
-    >>Get {icon:14610}[|cRXP_LOOT_Araj's Scarab|r] from |cRXP_PICK_Araj's Phylactery|r
     .complete 5803,1
 step
     .goto 1422,42.7,83.8
@@ -6658,73 +5946,35 @@ step
 step
     #completewith dq2057_run1
     .goto 1422,69.7,73.2
-    >>|cRXP_WARN_Run 1 of 2: Scholomance.|r Entrance: Western Plaguelands (70, 73). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_The gate needs a Skeleton Key holder in the group (the key chain is in this guide before the run) or a rogue to open it (Classic; not checked on Forever). Eva Sarkhoff and Magistrate Marduke stand at the door: step out to them and go straight back in (same instance).|r
-    +Go to the entrance of Scholomance with your group
-step
-    #completewith dq2057_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .accept 5382 >>Accept Doctor Theolen Krastinov, the Butcher
+    >>|cRXP_WARN_Run 1 of 2: Scholomance|r
+    .accept 5382 >>Accept Doctor Theolen Krastinov, the Butcher (|cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
     .target Eva Sarkhoff
-    >>|cRXP_WARN_Doctor Theolen Krastinov, the Butcher:|r Find Doctor Theolen Krastinov inside the Scholomance. Destroy him, then burn the Remains of Eva Sarkhoff and the Remains of Lucien Sarkhoff. Return to Eva Sarkhoff when the task is complete.
-    >>Kill |cRXP_ENEMY_Doctor Theolen Krastinov|r
-    >>Use |cRXP_PICK_Remains of Eva Sarkhoff Burned|r
-    >>Use |cRXP_PICK_Remains of Lucien Sarkhoff Burned|r
     .complete 5382,1
     .complete 5382,2
     .complete 5382,3
     .mob Doctor Theolen Krastinov
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .turnin 5382 >>Turn in Doctor Theolen Krastinov, the Butcher (+6,600 XP)
-step
-    #completewith dq2057_run1
-    >>|cRXP_WARN_Barov Family Fortune:|r Venture to the Scholomance and recover the Barov family fortune. Four deeds make up this fortune: The Deed to Caer Darrow; The Deed to Brill; The Deed to Tarren Mill; and The Deed to Southshore. Return to Weldon Barov when you have completed this task.
-    >>Get {icon:13471}[|cRXP_LOOT_The Deed to Brill|r] from |cRXP_PICK_The Deed to Brill|r
-    >>Get {icon:13448}[|cRXP_LOOT_The Deed to Caer Darrow|r] from |cRXP_PICK_The Deed to Caer Darrow|r
-    >>Get {icon:13450}[|cRXP_LOOT_The Deed to Southshore|r] from |cRXP_PICK_The Deed to Southshore|r
-    >>Get {icon:13451}[|cRXP_LOOT_The Deed to Tarren Mill|r] from |cRXP_PICK_The Deed to Tarren Mill|r
+    .turnin 5382 >>Turn in Doctor Theolen Krastinov, the Butcher (+6,600 XP; |cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
     .complete 5343,1
     .complete 5343,2
     .complete 5343,3
     .complete 5343,4
-step
-    #completewith dq2057_run1
-    >>|cRXP_WARN_Plagued Hatchlings:|r Kill 20 Plagued Hatchlings, then return to Betina Bigglezink at the Light's Hope Chapel.
-    >>Kill |cRXP_ENEMY_Plagued Hatchling|r
     .complete 5529,1
     .mob Plagued Hatchling
+    .accept 5515 >>Accept Krastinov's Bag of Horrors (|cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
+    .complete 5515,1
+    .mob Jandice Barov
+    .turnin 5515 >>Turn in Krastinov's Bag of Horrors (+6,600 XP; |cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
+    .accept 5384 >>Accept Kirtonos the Herald (|cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
+    .complete 5384,1
+    .mob Kirtonos the Herald
+    .turnin 5384 >>Turn in Kirtonos the Herald (+8,300 XP; |cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
 step << Shaman
     #completewith dq2057_run1
-    >>|cRXP_WARN_The Darkreaver Menace:|r Use the Divination Scryer in the heart of the Great Ossuary's basement in the Scholomance. Doing so will bring forth spirits you must fight. Defeating these spirits will summon forth Death Knight Darkreaver; defeat him. Bring Darkreaver's Head to Eldrun Stormbreaker in the Forlorn Caverns,...
-    >>Get {icon:18880}[|cRXP_LOOT_Darkreaver's Head|r] from |cRXP_ENEMY_Death Knight Darkreaver|r
     .complete 97169,1
     .mob Death Knight Darkreaver
 step
-    #completewith dq2057_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .accept 5515 >>Accept Krastinov's Bag of Horrors
-    .target Eva Sarkhoff
-    >>|cRXP_WARN_Krastinov's Bag of Horrors:|r Locate Jandice Barov in the Scholomance and destroy her. From her corpse recover Krastinov's Bag of Horrors. Return the bag to Eva Sarkhoff.
-    >>Get {icon:13725}[|cRXP_LOOT_Krastinov's Bag of Horrors|r] from |cRXP_ENEMY_Jandice Barov|r
-    .complete 5515,1
-    .mob Jandice Barov
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .turnin 5515 >>Turn in Krastinov's Bag of Horrors (+6,600 XP)
-step
-    #completewith dq2057_run1
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .accept 5384 >>Accept Kirtonos the Herald
-    .target Eva Sarkhoff
-    >>|cRXP_WARN_Kirtonos the Herald:|r Return to the Scholomance with the Blood of Innocents. Find the porch and place the Blood of Innocents in the brazier. Kirtonos will come to feast upon your soul. Fight valiantly, do not give an inch! Destroy Kirtonos and return to Eva Sarkhoff.
-    >>Kill |cRXP_ENEMY_Kirtonos the Herald|r
-    .complete 5384,1
-    .mob Kirtonos the Herald
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eva Sarkhoff|r
-    .turnin 5384 >>Turn in Kirtonos the Herald (+8,300 XP)
-step
     #label dq2057_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Scholomance (run 1)
+    +Tick this when you are finished inside Scholomance (run 1); what is not done stays in your quest log
 step
     .goto 1422,70.6,74.1
     >>|cRXP_WARN_Travel to Western Plaguelands|r
@@ -6751,8 +6001,6 @@ step
     .goto 1417,28.5,65.5,0
     .goto 1417,29.3,62.8,0
     >>|cRXP_WARN_Travel to Arathi Highlands|r
-    >>|cRXP_WARN_The Human, Ras Frostwhisper:|r Travel to the Arathi Highlands, to the ruins of Stromgarde. Search Stromgarde for a Keepsake of Remembrance. If you find such an item, return with it to Magistrate Marduke.
-    >>Get {icon:13585}[|cRXP_LOOT_Keepsake of Remembrance|r] from |cRXP_PICK_Keepsake of Remembrance|r
     .complete 5461,1
 step
     .goto 1422,70.6,74.1
@@ -6789,8 +6037,6 @@ step
     .goto 1428,90.2,45.5,0
     .goto 1428,74.7,27.6,0
     .goto 1428,59.4,31.4,0
-    >>|cRXP_WARN_Broodling Essence:|r Bring 8 Broodling Essence and the Draco-Incarcinatrix 900 to Tinkee Steamboil at the Flame Crest in the Burning Steppes.
-    >>Get {icon:12283}[|cRXP_LOOT_Broodling Essence|r] from |cRXP_PICK_Broodling Essence|r
     .complete 4726,1
 step
     .goto 1428,65.2,24.0
@@ -6811,8 +6057,6 @@ step
     .goto 1452,59.5,43.9,0
     .goto 1452,59.8,13.6,0
     .goto 1452,66.3,28.6,0
-    >>|cRXP_WARN_Chillwind Horns:|r Bring 8 Uncracked Chillwind Horns to Felnok Steelspring.
-    >>Get {icon:12444}[|cRXP_LOOT_Uncracked Chillwind Horn|r] from |cRXP_ENEMY_Chillwind Chimaera|r, |cRXP_ENEMY_Chillwind Ravager|r, |cRXP_ENEMY_Fledgling Chillwind|r
     .complete 4809,1
     .mob Chillwind Chimaera
     .mob Chillwind Ravager
@@ -6832,7 +6076,6 @@ step
     .target Tinkee Steamboil
 step
     >>|cRXP_WARN_Not here: this part is done inside Blackrock Spire.|r Use the guide for Blackrock Spire, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Blackrock Spire: Use |cRXP_PICK_Rookery Egg|r
     .complete 4734,1
 step
     .goto 1428,65.2,24.0
@@ -6844,7 +6087,6 @@ step
     .target Tinkee Steamboil
 step
     >>|cRXP_WARN_Not here: this part is done inside Blackrock Spire.|r Use the guide for Blackrock Spire, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Blackrock Spire: Use |cRXP_PICK_Rookery Egg|r
     .complete 4735,1
 step
     .goto 1428,65.2,24.0
@@ -6858,9 +6100,7 @@ step
     #completewith dq2057_s2
     .goto 1420,83.1,71.6
     >>|cRXP_WARN_Travel to Tirisfal Glades|r
-    >>|cRXP_WARN_The Last Barov:|r Travel to the Bulwark - Horde territory - and assassinate Alexi Barov. Take his head and return to Weldon Barov. Be warned, Alexi will probably be well protected by Horde filth.
     >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway.|r
-    >>Get {icon:13470}[|cRXP_LOOT_Head of Alexi Barov|r] from |cRXP_ENEMY_Alexi Barov|r
     >>|cRXP_WARN_Alexi Barov is elite: bring your group|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 5344,1
@@ -6902,32 +6142,18 @@ step
 step
     #completewith dq2057_run2
     .goto 1422,69.7,73.2
-    >>|cRXP_WARN_Run 2 of 2: Scholomance.|r Entrance: Western Plaguelands (70, 73). Everything listed below this stays on screen until it is done or you tick the run as finished
-    >>|cRXP_WARN_The gate needs a Skeleton Key holder in the group (the key chain is in this guide before the run) or a rogue to open it (Classic; not checked on Forever). Eva Sarkhoff and Magistrate Marduke stand at the door: step out to them and go straight back in (same instance).|r
-    +Go to the entrance of Scholomance with your group
-step
-    #completewith dq2057_run2
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Marduke|r
-    .accept 5466 >>Accept The Lich, Ras Frostwhisper
+    >>|cRXP_WARN_Run 2 of 2: Scholomance|r
+    .accept 5466 >>Accept The Lich, Ras Frostwhisper (|cRXP_FRIENDLY_Magistrate Marduke|r, at the door: step out, same instance)
     .target Magistrate Marduke
-    >>|cRXP_WARN_The Lich, Ras Frostwhisper:|r Find Ras Frostwhisper in the Scholomance. When you have found him, use the Soulbound Keepsake on his undead visage. Should you succeed in reverting him to a mortal, strike him down and recover the Human Head of Ras Frostwhisper. Take the head back to Magistrate Marduke.
-    >>Get {icon:13626}[|cRXP_LOOT_Human Head of Ras Frostwhisper|r] from |cRXP_ENEMY_Ras Frostwhisper|r
     .complete 5466,1
     .mob Ras Frostwhisper
-    >>|cRXP_WARN_At the door (step out, same instance):|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Marduke|r
-    .turnin 5466 >>Turn in The Lich, Ras Frostwhisper (+9,950 XP)
-step
-    #completewith dq2057_run2
-    >>|cRXP_WARN_Dawn's Gambit:|r Place Dawn's Gambit in the Viewing Room of the Scholomance. Defeat Vectus, then return to Betina Bigglezink.
-    >>Kill |cRXP_ENEMY_Vectus|r
-    >>|cRXP_WARN_Event:|r Place Dawn's Gambit
+    .turnin 5466 >>Turn in The Lich, Ras Frostwhisper (+9,950 XP; |cRXP_FRIENDLY_Magistrate Marduke|r, at the door: step out, same instance)
     .complete 4771,1
     .complete 4771,2
     .mob Vectus
 step
     #label dq2057_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Scholomance (run 2)
+    +Tick this when you are finished inside Scholomance (run 2); what is not done stays in your quest log
 step
     .goto 1423,71.7,49.9
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
@@ -7000,8 +6226,6 @@ step
     .goto 1423,12.1,52.9,0
     .goto 1423,37.9,61.8,0
     .goto 1423,5.8,44.1,0
-    >>|cRXP_WARN_Demon Dogs:|r Slay 20 Plaguehound Runts, 5 Plaguehounds and 5 Frenzied Plaguehounds. Return to Tirion Fordring when the task is complete.
-    >>Kill |cRXP_ENEMY_Plaguehound Runt|r
     .complete 5542,1
     .mob Plaguehound Runt
 step
@@ -7010,8 +6234,6 @@ step
     .goto 1423,45.9,67.0,0
     .goto 1423,36.4,59.3,0
     .goto 1423,14.7,60.6,0
-    >>|cRXP_WARN_Blood Tinged Skies:|r Slay 30 Plaguebats and return to Tirion Fordring.
-    >>Kill |cRXP_ENEMY_Plaguebat|r
     .complete 5543,1
     .mob Plaguebat
 step
@@ -7020,8 +6242,6 @@ step
     .goto 1423,59.1,50.9,0
     .goto 1423,59.3,58.7,0
     .goto 1423,49.5,49.8,0
-    >>|cRXP_WARN_Demon Dogs:|r Slay 20 Plaguehound Runts, 5 Plaguehounds and 5 Frenzied Plaguehounds. Return to Tirion Fordring when the task is complete.
-    >>Kill |cRXP_ENEMY_Plaguehound|r
     .complete 5542,2
     .mob Plaguehound
 step
@@ -7030,8 +6250,6 @@ step
     .goto 1423,60.2,59.8,0
     .goto 1423,42.6,52.6,0
     .goto 1423,29.3,60.7,0
-    >>|cRXP_WARN_Carrion Grubbage:|r Seek out the Carrion Grubs and Devourers of the region. Slay them and harvest their meat. Return to Tirion Fordring when you have gathered 15 Slabs of Carrion Worm Meat.
-    >>Get {icon:13853}[|cRXP_LOOT_Slab of Carrion Worm Meat|r] from |cRXP_ENEMY_Carrion Devourer|r, |cRXP_ENEMY_Carrion Grub|r
     .complete 5544,1
     .mob Carrion Devourer
     .mob Carrion Grub
@@ -7041,8 +6259,6 @@ step
     .goto 1423,52.5,21.7,0
     .goto 1423,53.2,27.4,0
     .goto 1423,59.7,28.3,0
-    >>|cRXP_WARN_Demon Dogs:|r Slay 20 Plaguehound Runts, 5 Plaguehounds and 5 Frenzied Plaguehounds. Return to Tirion Fordring when the task is complete.
-    >>Kill |cRXP_ENEMY_Frenzied Plaguehound|r
     .complete 5542,3
     .mob Frenzied Plaguehound
 step
@@ -7055,8 +6271,6 @@ step
     .target Tirion Fordring
 step
     .goto 1423,5.2,35.6
-    >>|cRXP_WARN_Redemption:|r Listen to what Tirion Fordring has to say.
-    >>Speak with |cRXP_FRIENDLY_Tirion Fordring|r
     .complete 5742,1
 step
     .goto 1423,5.2,35.6
@@ -7066,8 +6280,6 @@ step
     .target Tirion Fordring
 step
     .goto 1423,23.9,74.2
-    >>|cRXP_WARN_Of Forgotten Memories:|r Travel to the Undercroft - at the southernmost section of the Eastern Plaguelands - and recover Taelan's Hammer. Return to Tirion Fordring upon completion of your objective.
-    >>Get {icon:14613}[|cRXP_LOOT_Taelan's Hammer|r] from |cRXP_ENEMY_Mercutio Filthgorger|r
     .complete 5781,1
     .mob Mercutio Filthgorger
 step
@@ -7084,8 +6296,6 @@ step
     .target Egan
 step
     .goto 1423,62.5,26.8
-    >>|cRXP_WARN_Of Lost Honor:|r Travel to Northdale, in the northeastern region of the Eastern Plaguelands, and recover the Symbol of Lost Honor. Return to Tirion Fordring upon completion of your objective.
-    >>Get {icon:14625}[|cRXP_LOOT_Symbol of Lost Honor|r] from |cRXP_PICK_Symbol of Lost Honor|r
     .complete 5845,1
 step
     .goto 1423,5.2,35.6
@@ -7109,66 +6319,28 @@ step
     #completewith dq2017_run1
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 1 of 3: Stratholme.|r Entrance: Eastern Plaguelands (27, 10) and Eastern Plaguelands (41, 18). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Stratholme with your group
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aurius|r
-    .accept 5122 >>Accept The Medallion of Faith
+    >>|cRXP_WARN_Run 1 of 3: Stratholme|r
+    .accept 5122 >>Accept The Medallion of Faith (|cRXP_FRIENDLY_Aurius|r)
     .target Aurius
-    >>|cRXP_WARN_The Medallion of Faith:|r (no quest text on record)
-    >>Get {icon:12845}[|cRXP_LOOT_Medallion of Faith|r] from |cRXP_PICK_Malor's Strongbox|r
     .complete 5122,1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aurius|r
-    .turnin 5122 >>Turn in The Medallion of Faith
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_The Flesh Does Not Lie:|r Recover 10 Plagued Flesh Samples from Stratholme and return them to Betina Bigglezink. You suspect that any creature in Stratholme would have said flesh sample.
-    >>Get {icon:13174}[|cRXP_LOOT_Plagued Flesh Sample|r] from |cRXP_ENEMY_Baron Rivendare|r, |cRXP_ENEMY_Baroness Anastari|r, |cRXP_ENEMY_Bile Spewer|r and 17 more
+    .turnin 5122 >>Turn in The Medallion of Faith (|cRXP_FRIENDLY_Aurius|r)
     .complete 5212,1
     .mob Baron Rivendare
     .mob Baroness Anastari
     .mob Bile Spewer
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_The Great Ezra Grimm:|r Find Ezra Grimm's smoke shop in Stratholme and recover a box of Grimm's Premium Tobacco. Return to Smokey LaRue when the job is done.
-    >>Get {icon:13172}[|cRXP_LOOT_Grimm's Premium Tobacco|r] from |cRXP_ENEMY_Ezra Grimm|r
     .complete 5214,1
     .mob Ezra Grimm
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_Houses of the Holy:|r Travel to Stratholme, in the north. Search the supply crates that litter the city and recover 5 Stratholme Holy Water. Return to Leonid Barthalomew the Revered when you have collected enough of the blessed fluid.
-    >>Get {icon:13180}[|cRXP_LOOT_Stratholme Holy Water|r] from |cRXP_PICK_Supply Crate|r, |cRXP_PICK_Stratholme Supply Crate|r
     .complete 5243,1
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_The Archivist:|r Travel to Stratholme and find Archivist Galford of the Scarlet Crusade. Destroy him and burn down the Scarlet Archive.
-    >>Kill |cRXP_ENEMY_Archivist Galford|r
-    >>Use |cRXP_PICK_Archive Burned|r
     .complete 5251,1
     .complete 5251,2
     .mob Archivist Galford
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_The Restless Souls:|r Use Egan's Blaster on the ghostly and spectral citizens of Stratholme. When the restless souls break free from their ghostly shells, use the blaster again - freedom will be theirs! Free 15 Restless Souls and return to Egan.
-    >>Souls Freed
     .complete 5282,1
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_Of Love and Family:|r Travel to Stratholme, in the northern part of the Plaguelands. It is in the Scarlet Bastion that you will find the painting 'Of Love and Family,' hidden behind another painting depicting the twin moons of our world. Return the painting to Tirion Fordring.
-    >>Get {icon:14679}[|cRXP_LOOT_Of Love and Family|r] from |cRXP_PICK_Unfinished Painting|r
     .complete 5848,1
-step
-    #completewith dq2017_run1
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aurius|r
-    .accept 5125 >>Accept Aurius' Reckoning
-    .target Aurius
-    >>|cRXP_WARN_Inside:|r |Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Aurius|r
-    .turnin 5125 >>Turn in Aurius' Reckoning (+8,300 XP)
+    .accept 5125 >>Accept Aurius' Reckoning (|cRXP_FRIENDLY_Aurius|r)
+    .turnin 5125 >>Turn in Aurius' Reckoning (+8,300 XP; |cRXP_FRIENDLY_Aurius|r)
 step
     #label dq2017_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Stratholme (run 1)
+    +Tick this when you are finished inside Stratholme (run 1); what is not done stays in your quest log
 step
     .goto 1423,11.4,26.6
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
@@ -7207,28 +6379,16 @@ step
     #completewith dq2017_run2
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 2 of 3: Stratholme.|r Entrance: Eastern Plaguelands (27, 10) and Eastern Plaguelands (41, 18). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Stratholme with your group
-step
-    #completewith dq2017_run2
-    >>|cRXP_WARN_Inside:|r get {icon:13250}[|cRXP_LOOT_Head of Balnazzar|r] from |cRXP_ENEMY_Grand Crusader Dathrohan|r, then use it to start the quest
+    >>|cRXP_WARN_Run 2 of 3: Stratholme|r
     .collect 13250,1,5262
-    .accept 5262 >>Accept The Truth Comes Crashing Down
+    .accept 5262 >>Accept The Truth Comes Crashing Down (use the item; from |cRXP_ENEMY_Grand Crusader Dathrohan|r)
     .use 13250
-step
-    #completewith dq2017_run2
-    >>|cRXP_WARN_The Active Agent:|r Travel to Stratholme and search the ziggurats. Find and return new Scourge Data to Betina Bigglezink.
-    >>Get {icon:13176}[|cRXP_LOOT_Scourge Data|r] from |cRXP_PICK_Scourge Data|r
     .complete 5213,1
 step
     #label dq2017_run2
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Stratholme (run 2)
+    +Tick this when you are finished inside Stratholme (run 2); what is not done stays in your quest log
 step
     >>|cRXP_WARN_Not here: this part is done inside Scholomance.|r Use the guide for Scholomance, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Scholomance: Kill |cRXP_ENEMY_Doctor Theolen Krastinov|r
-    >>Inside Scholomance: Use |cRXP_PICK_Remains of Eva Sarkhoff Burned|r
-    >>Inside Scholomance: Use |cRXP_PICK_Remains of Lucien Sarkhoff Burned|r
     .complete 5382,1
     .complete 5382,2
     .complete 5382,3
@@ -7243,7 +6403,6 @@ step
     .target Eva Sarkhoff
 step
     >>|cRXP_WARN_Not here: this part is done inside Scholomance.|r Use the guide for Scholomance, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Scholomance: Get {icon:13725}[|cRXP_LOOT_Krastinov's Bag of Horrors|r] from |cRXP_ENEMY_Jandice Barov|r
     .complete 5515,1
 step
     .goto 1422,70.2,73.7
@@ -7255,7 +6414,6 @@ step
     .target Eva Sarkhoff
 step
     >>|cRXP_WARN_Not here: this part is done inside Scholomance.|r Use the guide for Scholomance, then come back. Tick the lines to go on without it; what depends on them cannot be done
-    >>Inside Scholomance: Kill |cRXP_ENEMY_Kirtonos the Herald|r
     .complete 5384,1
 step
     .goto 1422,70.2,73.7
@@ -7275,9 +6433,7 @@ step
     .goto 1417,28.5,65.5,0
     .goto 1417,29.3,62.8,0
     >>|cRXP_WARN_Travel to Arathi Highlands|r
-    >>|cRXP_WARN_The Human, Ras Frostwhisper:|r Travel to the Arathi Highlands, to the ruins of Stromgarde. Search Stromgarde for a Keepsake of Remembrance. If you find such an item, return with it to Magistrate Marduke.
     >>|cRXP_WARN_Only if you did the Scholomance part of this chain (the Scholomance guide); otherwise tick this.|r
-    >>Get {icon:13585}[|cRXP_LOOT_Keepsake of Remembrance|r] from |cRXP_PICK_Keepsake of Remembrance|r
     .complete 5461,1
 step
     .goto 1422,70.6,74.1
@@ -7311,26 +6467,14 @@ step
     #completewith dq2017_run3
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 3 of 3: Stratholme.|r Entrance: Eastern Plaguelands (27, 10) and Eastern Plaguelands (41, 18). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of Stratholme with your group
-step
-    #completewith dq2017_run3
-    >>|cRXP_WARN_Above and Beyond:|r Venture to Stratholme and destroy Baron Rivendare. Take his head and return to Duke Nicholas Zverenhoff.
-    >>Get {icon:13251}[|cRXP_LOOT_Head of Baron Rivendare|r] from |cRXP_ENEMY_Baron Rivendare|r
+    >>|cRXP_WARN_Run 3 of 3: Stratholme|r
     .complete 5263,1
     .mob Baron Rivendare
-step
-    #completewith dq2017_run3
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Menethil's Gift|r
-    .turnin 5463 >>Turn in Menethil's Gift (+6,600 XP)
-step
-    #completewith dq2017_run3
-    >>|cRXP_WARN_Inside:|r Click |cRXP_PICK_Menethil's Gift|r
-    .accept 5464 >>Accept Menethil's Gift
+    .turnin 5463 >>Turn in Menethil's Gift (+6,600 XP; click |cRXP_PICK_Menethil's Gift|r)
+    .accept 5464 >>Accept Menethil's Gift (click |cRXP_PICK_Menethil's Gift|r)
 step
     #label dq2017_run3
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside Stratholme (run 3)
+    +Tick this when you are finished inside Stratholme (run 3); what is not done stays in your quest log
 step
     .goto 1423,71.6,50.1
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
@@ -7381,39 +6525,22 @@ step
 step
     #completewith dq16667_run1
     .goto 1449,48.0,6.0
-    >>|cRXP_WARN_The run: The Shaper's Terrace.|r Entrance: Un'Goro Crater (48, 6). Everything listed below this stays on screen until it is done or you tick the run as finished
-    +Go to the entrance of The Shaper's Terrace with your group
-step
-    #completewith dq16667_run1
-    >>|cRXP_WARN_Inside (presumed): the database has no starting place for this quest.|r
-    >>|cRXP_WARN_Digestible Research:|r Collect 15 Partially Digested Journal Pages from the Shaper's Terrace.
-    .accept 95790 >>Accept Digestible Research
-    >>Get {icon:271972}[|cRXP_LOOT_Partially Digested Journal Page|r] from |cRXP_ENEMY_Ironhide Ravasaur|r, |cRXP_ENEMY_Ravasaur Hunter|r, |cRXP_ENEMY_Ravasaur Juvenile|r and 2 more
+    >>|cRXP_WARN_The run: The Shaper's Terrace|r
+    .accept 95790 >>Accept Digestible Research (starting place not on record: presumed inside)
     .complete 95790,1
     .mob Ironhide Ravasaur
     .mob Ravasaur Hunter
     .mob Ravasaur Juvenile
-step
-    #completewith dq16667_run1
-    >>|cRXP_WARN_Panic at the Digsite:|r Slay 6 Ravasaur Matriarchs, 9 Ironhide Ravasaurs and Venomridge in Shaper's Terrace.
-    >>Kill |cRXP_ENEMY_Venomridge|r
-    >>Kill |cRXP_ENEMY_Ravasaur Matriarch|r
-    >>Kill |cRXP_ENEMY_Ironhide Ravasaur|r
     .complete 95924,1
     .complete 95924,2
     .complete 95924,3
     .mob Venomridge
     .mob Ravasaur Matriarch
-    .mob Ironhide Ravasaur
-step
-    #completewith dq16667_run1
-    >>|cRXP_WARN_Mapping the Way Forward:|r Find Interesting Landmarks in Shaper's Terrace and fill out the explorer's map at each.
-    >>|cRXP_WARN_The database has no objectives for this quest: go by the text above|r
+    >>|cRXP_WARN_Mapping the Way Forward:|r objectives not on record: see your quest log
     .complete 95925,1
 step
     #label dq16667_run1
-    >>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r
-    +Tick this when you are finished inside The Shaper's Terrace
+    +Tick this when you are finished inside The Shaper's Terrace; what is not done stays in your quest log
 step
     .goto 1455,71.5,15.7
     >>|cRXP_WARN_Travel to Ironforge|r
