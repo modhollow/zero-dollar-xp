@@ -2871,7 +2871,11 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                 n_, gs, who = camp(reach, lvl, _targets | own, 25, max(0, 6 - gn))
                 act += gs; gn += n_; gwho = gwho or who; tg += gs
         if v["escort"] and prev is not None and prev.get("q") == s0["q"] and prev["kind"] == "A":
-            tr = max(yards(prev["p"], s0["p"]) / WALK_YPS, 180.0); act += 3 * KILL_SEC      # walked, with ambushes
+            # an escort: the way is walked at the escorted NPC's pace (at least 3 minutes), with ambushes. The part of it
+            # beyond the ordinary ride is work, not travel (same total; the guide's travel line still shows the whole walk)
+            esc_ = max(yards(prev["p"], s0["p"]) / WALK_YPS, 180.0)
+            act += esc_ - tr + 3 * KILL_SEC
+            if note is not None: note["escort_s"] = esc_ - tr
         elif (v["q"].get("24") or 0) & 2 and not r["kills"] and not any(x.get("picks") for x in subs):
             act += EVENT_SEC             # the data flags a scripted event (wait, defend or follow): not a click
         if note is not None and gn: note["guards"] = (gn, gwho[0], gwho[1])
@@ -3137,7 +3141,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     prev = None
     for s0 in steps:
         s0["yards"], s0["dir"], s0["travel_s"] = 0, None, 0
-        s0.pop("guards", None)
+        s0.pop("guards", None); s0.pop("escort_s", None)
         if s0.get("cond"):
             # optional steps: a character without the quest skips them, so they cost the plan no time
             s0["act_s"] = 0
@@ -3314,6 +3318,17 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         P["travel_secs"] = sum(s["travel_s"] for s in S)
         P["hearths"] = sum(1 for s in S if s["kind"] == "S")
         P["hearth_saved"] = sum(s.get("saved", 0) for s in S if s["kind"] == "S")
+        # the walk the optional steps add for a player who has their quests (every race and class step left out): the
+        # legs through the optional steps as well, minus the planned character's legs. Not in the guide's hours.
+        def _walk_s(ss):
+            t_, prev_ = 0.0, None
+            for s in ss:
+                if s["kind"] in "BG": prev_ = None if s["kind"] == "B" else prev_; continue
+                if prev_ is not None and s["kind"] != "S" and prev_["kind"] != "S": t_ += yards(prev_["p"], s["p"]) / speed(s["level"])
+                prev_ = s
+            return t_
+        P["cond_travel_secs"] = max(0.0, _walk_s([s for s in S if not (s.get("q") and quests[s["q"]].get("charq"))]) -
+                                         _walk_s([s for s in S if not s.get("cond")]))
         lv = [quests[i]["lvl"] for i in P["home"]] or [P["arrive"]]
         P["qlo"], P["qhi"] = min(lv), max(lv)
         P["gained"] = P["end"] + P.get("pct", 0) - P["arrive"]
@@ -4005,6 +4020,8 @@ def emit_part(z, P, k, suggestions):
     _opt = [i for i in P["optional"] if not quests[i].get("extra")]        # race and class quests are named in their own line
     opt = f" {len(_opt)} more hand-ins are optional, unconfirmed or cannot be followed by the guide: they appear only if you have the quest or its lead-in, and are not counted." if _opt else ""
     if P.get("opt_kills"): opt += f" Optional steps hold about {P['opt_kills']:,} more kills, also not counted."
+    if P.get("cond_travel_secs", 0) >= 90:
+        opt += f" Doing the optional steps adds about {round(P['cond_travel_secs'] / 60)} min of walking, not in the hours above."
     summary = (f">>|cRXP_WARN_{z['name']}: arrive at level {P['arrive']}, leave at about level {P['end']} ({P.get('pct', 0) * 100:.0f}% into it). "
                f"Quests here are level {P['qlo']}-{P['qhi']}. {len(P['home'])} quests = {P['xp']:,} XP, about {P['kills']:,} quest kills = "
                f"{P['kill_xp']:,} XP{grind}. Total about {total:,} XP in roughly {P['secs'] / 3600:.1f} hours.{opt}|r")
@@ -4583,7 +4600,7 @@ def emit_part(z, P, k, suggestions):
         _pin_prev_w = _pin_prev
         if s["kind"] not in "SB" and here_pin: _pin_prev = here_pin
         if s.get("yards", 0) >= 500 and s["kind"] not in "SB" and (geo_ >= 500 or not same_):
-            mins = s["travel_s"] / 60
+            mins = (s["travel_s"] + s.get("escort_s", 0)) / 60        # an escort's way at its walking pace
             if same_ and s.get("yards"): mins *= geo_ / s["yards"]      # minutes for the yards printed, not the route model's leg
             how = "into the next zone" if s["dir"] == "zone" else f"{compass(_pin_prev_w, here_pin) if same_ else s['dir']}, about {int(round(geo_, -1)):,} yards"
             if s.get("swim"): how += ", part of it across water (swim, or take a boat if one runs)"
@@ -6938,6 +6955,190 @@ if __name__ == "__main__":
             single_, group_, parent_ = pre_of(q_)
             single_ = [x_ for x_ in single_ if x_ in seen]
             return (bool(single_) and all(x_ in of for x_ in single_)) or any(x_ in of for x_ in group_) or parent_ in of
+        # The order of a part's steps. The dungeon guide's order follows its quest chains one after another, which sends the
+        # player across the sea many times (Blackrock Spire: eleven crossings). Between two runs through the dungeon the
+        # steps are put in a travel order instead: from the written order and from a nearest-first order (the steps on the
+        # other continent(s) first, then the ones on the continent of the next run's entrance, or of the host guide after
+        # the last run), each improved by moving one to three steps in a row while the stretch gets shorter. A step never passes an
+        # earlier step it is linked to (a quest in common, a gate on that quest, a prerequisite, a field-33/34 link), and a
+        # step with a 'reach level' line stays after every earlier hand-in. Side steps ('#completewith') travel with the
+        # steps up to their label, and a step without a map point with the step before it. Where the written order goes
+        # away between a quest's pickup and its hand-in at the same spot, the new order does too (with a step every
+        # character sees, or with the same steps). The new order is kept only where it is shorter by the chain's own
+        # travel model.
+        _m2a = {}
+        for a_, m_ in sorted(AREA2MAP.items()):
+            if m_ > 0 and (a_ in WORLD_AT or a_ in CITY_WORLD) and m_ not in _m2a: _m2a[m_] = a_
+        GOTO_RE = re.compile(r"\s*\.goto (\d+),([\d.]+),([\d.]+)")
+        TRAVEL_RE = re.compile(r"^    >>\|cRXP_WARN_Travel to (.+?)(?: \((?:Kalimdor|Eastern Kingdoms)\))?\|r$")
+        SHOWGATE_RE = re.compile(r"\s*\.(is[A-Z]\w*|questcount|maxlevel|itemcount|cooldown|bindlocation|zoneskip|skill)\b")
+        def pin_of(lines):
+            for l_ in lines:
+                m_ = GOTO_RE.match(l_)
+                if m_ and int(m_.group(1)) in _m2a: return (float(m_.group(2)), float(m_.group(3)), _m2a[int(m_.group(1))])
+            return None
+        def cont_of(p_):
+            w_ = world_pos(p_) if p_ else None
+            return w_[2] if w_ else None
+        def links(q_):
+            s_, g_, p_ = pre_of(q_)
+            qq_ = Q.get(q_) or {}
+            return set(s_) | set(g_) | ({p_} if p_ else set()) | {x_ for x_ in (qq_.get("33"), qq_.get("34")) if x_}
+        def part_route(steps_, relabel, host_text, c):
+            info = []
+            for sub in steps_:
+                lab = next((re.match(r"\s*#label (\S+)", l_).group(1) for l_ in sub if re.match(r"\s*#label ", l_)), None)
+                cw = next((re.match(r"\s*#completewith (\S+)", l_).group(1) for l_ in sub if re.match(r"\s*#completewith ", l_)), None)
+                info.append((relabel.get(lab, lab) if lab else None, relabel.get(cw, cw) if cw else None))
+            units, i_ = [], 0
+            while i_ < len(steps_):
+                cw = info[i_][1]
+                j_ = next((k_ for k_ in range(i_, len(steps_)) if info[k_][0] == cw), len(steps_) - 1) if cw else i_
+                blk = list(range(i_, j_ + 1))
+                # a step without a map point goes with the step before it, unless it has no quest (an opening or closing
+                # line of the dungeon guide: it keeps its place)
+                if units and not cw and pin_of(steps_[i_]) is None and quests_in("\n".join(steps_[i_])): units[-1] += blk
+                else: units.append(blk)
+                i_ = j_ + 1
+            F = []
+            for blk in units:
+                acc, tin, allq, gate, xp_ = set(), set(), set(), set(), False
+                for k_ in blk:
+                    for l_ in steps_[k_]:
+                        q_ = quest_of(l_)
+                        if q_ is not None:
+                            allq.add(q_)
+                            if re.match(r"\s*\.accept ", l_): acc.add(q_)
+                            elif re.match(r"\s*\.turnin ", l_): tin.add(q_)
+                        m_ = re.match(r"\s*\.(isOnQuest|isQuestTurnedIn|isQuestAvailable|questcount)\s+([\d,]+)", l_)
+                        if m_: gate |= {int(x_) for x_ in m_.group(2).split(",")[(1 if m_.group(1) == "questcount" else 0):] if x_}
+                        if re.match(r"\s*\.xp ", l_): xp_ = True
+                pins = [p_ for p_ in (pin_of(steps_[k_]) for k_ in blk) if p_]
+                run_ = any(info[k_][1] and re.search(r"_run\d+$", info[k_][1]) for k_ in blk) or (not pins and not allq)
+                F.append(dict(acc=acc, tin=tin, allq=allq, gate=gate, xp=xp_, run=run_, first=pins[0] if pins else None,
+                              last=pins[-1] if pins else None, lk=set().union(*(links(q_) for q_ in allq)) if allq else set()))
+            def dep(a_, b_):
+                A_, B_ = F[a_], F[b_]
+                return bool(A_["allq"] & (B_["allq"] | B_["gate"] | B_["lk"]) or B_["allq"] & A_["lk"] or A_["gate"] & B_["allq"]
+                            or (B_["xp"] and A_["tin"]))
+            lvl_ = max(c["level"], MOUNT_LEVEL)
+            def tsec(a_, b_):
+                if a_ is None or b_ is None: return 0.0
+                s_ = travel_secs(a_, b_, None, lvl_)
+                return 1e6 if s_ is None else s_
+            def length(us, start, end):
+                pos_, t_ = start, 0.0
+                for u_ in us:
+                    if F[u_]["first"] is not None: t_ += tsec(pos_, F[u_]["first"]); pos_ = F[u_]["last"]
+                return t_ + tsec(pos_, end)
+            at_ = host_text.rindex("\nstep")
+            gl_ = re.findall(r"^\s*\.goto (\d+),([\d.]+),([\d.]+)", host_text[:at_], re.M)
+            home = next(((float(x_), float(y_), _m2a[int(m_)]) for m_, x_, y_ in reversed(gl_) if int(m_) in _m2a), None)
+            segs, seg = [], []
+            for u_ in range(len(units)):
+                if F[u_]["run"]: segs.append((seg, u_)); seg = []
+                else: seg.append(u_)
+            segs.append((seg, None))
+            def valid(o_):
+                return not any(o_[j_] < o_[i_] and dep(o_[j_], o_[i_]) for i_ in range(len(o_)) for j_ in range(i_ + 1, len(o_)))
+            def near_quests(order_):
+                """quests picked up and handed in at one spot (within 100 yards), each with the ordinary steps between the
+                two that go more than 100 yards away (a run's own steps are side steps)"""
+                seq_ = [k_ for u_ in order_ for k_ in units[u_]]
+                at_, out_ = {}, {}
+                def far(k_, pa_):
+                    pm_ = pin_of(steps_[k_]) if info[k_][1] is None else None
+                    return bool(pm_) and (pm_[2] != pa_[2] or yards0(pm_, pa_) > 100)
+                for i2_, k_ in enumerate(seq_):
+                    for l_ in steps_[k_]:
+                        q_ = quest_of(l_)
+                        if q_ is None: continue
+                        if re.match(r"\s*\.accept ", l_): at_.setdefault(q_, i2_)
+                        elif re.match(r"\s*\.turnin ", l_) and q_ in at_:
+                            pa_, pt_ = pin_of(steps_[seq_[at_[q_]]]), pin_of(steps_[k_])
+                            if pa_ and pt_ and pa_[2] == pt_[2] and yards0(pa_, pt_) <= 100:
+                                out_[q_] = frozenset(m_ for m_ in seq_[at_[q_] + 1:i2_] if far(m_, pa_))
+                return out_
+            def sure(k_):
+                """a step every character sees: no race or class filter, no quest or item gate"""
+                return "<<" not in steps_[k_][0] and not any(SHOWGATE_RE.match(l_) for l_ in steps_[k_])
+            def joined(ch_): return [u_ for (seg, bar), use in zip(segs, ch_) for u_ in use + ([bar] if bar is not None else [])]
+            chosen = [list(seg) for seg, bar in segs]
+            base_ = near_quests(joined(chosen))
+            def keeps_away(o_):
+                """a new order must not hand a quest in at its pickup spot without going away first where the written order
+                does go away: between the two it keeps a step every character sees that goes away, or every step of the
+                written order that goes away"""
+                for q_, aw_ in near_quests(o_).items():
+                    was_ = base_.get(q_)
+                    if was_ is not None and not was_: continue
+                    if any(sure(k_) for k_ in aw_) or (was_ is not None and aw_ >= was_): continue
+                    return False
+                return True
+            def improve(o_, start, end, ok):
+                """moves of one to three steps in a row to another place, while the stretch gets shorter"""
+                best_ = length(o_, start, end)
+                while True:
+                    for ln_ in (1, 2, 3):
+                        hit_ = None
+                        for i_ in range(len(o_) - ln_ + 1):
+                            rest_ = o_[:i_] + o_[i_ + ln_:]
+                            for j_ in range(len(rest_) + 1):
+                                if j_ == i_: continue
+                                c_ = rest_[:j_] + o_[i_:i_ + ln_] + rest_[j_:]
+                                if valid(c_):
+                                    l_ = length(c_, start, end)
+                                    if l_ < best_ - 1 and ok(c_): hit_ = (c_, l_); break
+                            if hit_: break
+                        if hit_: break
+                    if not hit_: return o_
+                    o_, best_ = hit_
+            pos = home
+            for si_, (seg, bar) in enumerate(segs):
+                # the stretch ends where the next fixed step with a map point is (a run's entrance), else at the host guide
+                end = next((F[b2_]["first"] for _, b2_ in segs[si_:] if b2_ is not None and F[b2_]["first"]), None) or home or pos
+                def ok(o_): return keeps_away(joined(chosen[:si_] + [o_] + chosen[si_ + 1:]))
+                tgt, left, placed, p_ = cont_of(end), list(seg), [], pos
+                while left:
+                    avail = [u_ for u_ in left if not any(dep(v_, u_) for v_ in left if v_ < u_)]
+                    off = any(F[u_]["first"] is not None and cont_of(F[u_]["first"]) not in (tgt, None) for u_ in left)
+                    u_ = min(avail, key=lambda u_: (1 if off and F[u_]["first"] is not None and cont_of(F[u_]["first"]) == tgt else 0,
+                                                     round(tsec(p_, F[u_]["first"])), u_))
+                    placed.append(u_); left.remove(u_)
+                    if F[u_]["last"] is not None: p_ = F[u_]["last"]
+                # the better of the two starts (as written, and nearest first), each improved by moves
+                starts_ = [list(seg)] + ([placed] if ok(placed) else [])
+                best = min((improve(o_, pos, end, ok) for o_ in starts_), key=lambda o_: length(o_, pos, end))
+                if length(best, pos, end) < length(seg, pos, end) - 30: chosen[si_] = best
+                for u_ in chosen[si_] + ([bar] if bar is not None else []):
+                    if F[u_]["last"] is not None: pos = F[u_]["last"]
+            final = joined(chosen)
+            if final == list(range(len(units))): return steps_
+            def total(order_):
+                return length([u_ for u_ in order_], home, home)
+            t_old, t_new = total(list(range(len(units)))), total(final)
+            say(f"dungeon part {c['dungeon']} ({c['tag']}): its steps in a travel order, {t_old / 60:.0f} -> {t_new / 60:.0f} min of travel")
+            new_ = [steps_[k_] for u_ in final for k_ in units[u_]]
+            # the 'Travel to' lines follow the new order: one where the zone changes (with the continent when that
+            # changes too), none where it does not. Steps for some races or classes keep theirs.
+            zname = {}
+            for sub in steps_:
+                p_ = pin_of(sub)
+                tl_ = next((TRAVEL_RE.match(l_) for l_ in sub if TRAVEL_RE.match(l_)), None)
+                if p_ and tl_: zname.setdefault(p_[2], tl_.group(1))
+            out_, prev_ = [], home
+            for sub in new_:
+                p_ = pin_of(sub)
+                if "<<" in sub[0] or p_ is None or p_[2] not in zname:
+                    out_.append(sub); continue
+                sub = [l_ for l_ in sub if not TRAVEL_RE.match(l_)]
+                if prev_ is None or prev_[2] != p_[2]:
+                    cs_ = cont_of(p_)
+                    suf = f" ({'Kalimdor' if cs_ == 1 else 'Eastern Kingdoms'})" if prev_ is not None and cs_ is not None and cont_of(prev_) not in (cs_, None) else ""
+                    k_ = max(i2_ for i2_, l_ in enumerate(sub) if GOTO_RE.match(l_)) + 1
+                    sub = sub[:k_] + [f"    >>|cRXP_WARN_Travel to {zname[p_[2]]}{suf}|r"] + sub[k_:]
+                out_.append(sub); prev_ = p_
+            return out_
         # where the zone guides do each quest, and where they pick it up: chain position (a starting zone counts as before
         # the chain)
         zpos, zacc, side_q = collections.defaultdict(list), collections.defaultdict(list), set()
@@ -7031,7 +7232,8 @@ if __name__ == "__main__":
                             if pre_: gates.append("    .isQuestTurnedIn " + ",".join(map(str, pre_)))
                     sub[1:1] = [f"    #dungeon {tag}"] + gates
                     steps_.append(sub)
-            if not steps_: continue
+            if not steps_ or host not in emit_order: continue          # (a single-zone build without the host guide)
+            steps_ = part_route(steps_, relabel, out[emit_order.index(host)], c)
             kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
@@ -7415,6 +7617,7 @@ if __name__ == "__main__":
                            xp=P["xp"], kills=P["kills"], kill_xp=P["kill_xp"], grind_kills=P["grind_kills"], grind_xp=P["grind_xp"],
                            gained=round(P["gained"], 1), steps=text.count("\nstep"), problems=probs,
                            hours=round(P["secs"] / 3600, 2), travel_hours=round(P["travel_secs"] / 3600, 2),
+                           optional_walk_hours=round(P.get("cond_travel_secs", 0) / 3600, 2),
                            hearths=P["hearths"], hearth_saved_min=round(P["hearth_saved"] / 60),
                            dropped=z["dropped"] if k == 0 else [],
                            grinds=[(s["need"], s["kxp"], s["kills"], s["why"]) for s in P["steps"] if s["kind"] == "G" and not s.get("catch")],
