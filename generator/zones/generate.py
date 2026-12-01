@@ -7069,10 +7069,21 @@ if __name__ == "__main__":
                      [((tuple(PI[s_]["last"]), tuple(PI[t]["first"]), known_fps(frozenset({s_[0]}), s_[0]), P["arrive"]), s_[0])
                       for s_ in sorted(PI) if PI[s_].get("kind") == "start" and tuple(PI[s_].get("next") or ()) == t and PI[s_].get("last") and PI[t].get("first")])
             pay_ = {}
+            turned_ = {st["q"] for P_ in z["parts"] for st in P_["steps"] if st["kind"] == "T"}
+            def opened(ids):
+                """The quests this guide hands in that hang on these lead-ins (their follow-ups, at any depth)."""
+                got_ = set(ids); out_ = set()
+                for _ in range(8):
+                    new_ = {i for i in turned_ - got_ - out_ if set((Q.get(i) or {}).get("13") or []) & (got_ | out_)
+                            or {abs(g_) for g_ in ((Q.get(i) or {}).get("12") or [])} & (got_ | out_) or (Q.get(i) or {}).get("25") in (got_ | out_)}
+                    if not new_: break
+                    out_ |= new_
+                return out_
             for c_ in city_:
                 cid_ = [i for i in ids_ if z["quests"][i]["city"] == c_ and i in at_]
                 if not cid_: continue
-                worth_ = sum(adjusted_xp(i, P["arrive"]) for i in cid_) / grind_rate(P["arrive"])
+                # what the lead-ins pay: their own XP and that of the quests of this guide that open only with them
+                worth_ = sum(adjusted_xp(i, P["arrive"]) for i in set(cid_) | opened(cid_)) / grind_rate(P["arrive"])
                 for way_, from_ in ways_:
                     if not way_: continue
                     last_, first_, kn_, lvl_ = way_
