@@ -3329,15 +3329,19 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     #   new    new in Forever and above the character at the pickup: the recorded requirement is unverified
     acc_part = {s["q"]: s["part"] for s in steps if s["kind"] == "A"}
     tur_part = {s["q"]: s["part"] for s in steps if s["kind"] == "T"}
+    # "above" is judged at the lower of the level the pickup is reached at and the level its part is entered at, so a route
+    # that comes to the pickup late (above the quest's level) does not turn the unverified requirement into a step that waits
+    in_at = {id(s_): P_["arrive"] for P_ in parts for s_ in P_["steps"]}
     for s in steps:
         v = quests[s["q"]] if s["kind"] == "A" else None
         if v is None or s["g"].kind == "item": continue
+        low_ = min(s["level"], in_at.get(id(s), s["level"]))
         if v["soft"]:       # already classed by its NPCs; an unverified level still makes the pickup itself uncertain
-            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or v["lvl"] > s["level"]))
+            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or v["lvl"] > low_))
             continue
         if v["q"].get("27"): v["soft"], v["soft_why"] = "crumb", clean((Q.get(v["q"]["27"]) or {}).get("1"))
         elif v["id"] >= 10000 and not v["q"].get("4"): v["soft"] = "lvl"
-        elif v["id"] >= 10000 and v["lvl"] > s["level"]: v["soft"] = "new"
+        elif v["id"] >= 10000 and v["lvl"] > low_: v["soft"] = "new"
         v["soft_pick"] = bool(v["soft"])
     gated = {i: bool(v["cond"] or v["soft_pick"] or v["inbound"]) for i, v in quests.items()}
     def lead_open(i, p):      # is prerequisite p something the character may not have done when quest i is offered?
@@ -4292,7 +4296,8 @@ def emit_part(z, P, k, suggestions):
         elif cls == "lvl":
             m = [f"Optional pickup. The data has no required level for {nm}, a level {v['lvl']} quest. If {who} does not offer it you are probably too low for it: {go}."]
         elif cls == "new":
-            m = [f"Optional pickup. {nm} is a level {v['lvl']} quest, above you here, and its recorded requirement (level {v['req']}) is not confirmed. If {who} does not offer it, {go}."]
+            m = [f"Optional pickup. {nm} is a level {v['lvl']} quest" + (", above you here," if v["lvl"] > t.get("level", 0) else "") +
+                 f" and its recorded requirement (level {v['req']}) is not confirmed. If {who} does not offer it, {go}."]
         elif cls == "crumb":
             m = [f"Optional pickup. {nm} only leads to {v['soft_why'] or 'another quest'}; the game stops offering it once that quest is started. If it is not offered, {go}."]
         elif cls == "repq": m = [f"Optional pickup. {nm}: {v['soft_why']}. If {who} does not offer it, {go}."]
