@@ -17,7 +17,9 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
 - **With a group: dungeon parts.** Uldaman, Maraudon, Blackrock Depths, Blackrock Spire, Dire Maul, Stratholme
   and Scholomance can be part of the chain where it passes them. Tick a dungeon in the addon's options (Guide
   Routing, Dungeons) and its quests, the run and the hand-ins appear in the zone guide at that point; untick it to
-  leave them out. Playing alone, leave them unticked.
+  leave them out. Playing alone, leave them unticked. Between the runs, a part's pickups and hand-ins are put in a
+  travel order (one continent, then the other, nearest first) where that is shorter than the dungeon guide's
+  quest-by-quest order; a step never comes before a step of the same quest chain that it follows there.
 - **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
   the dungeon, the quests that have to be done first, the run itself and the hand-ins. Nothing in these guides
   skips itself: a step ends when you do it or tick it.
