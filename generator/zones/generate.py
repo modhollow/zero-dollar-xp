@@ -287,6 +287,13 @@ def step_kills(o, qid, cond, log, since, at):
         log.append((tuple(sorted(ks)), new, at, cond, item, qid, K))
         total += new; each.append(new)
     return total, each
+def kill_xp(o, kills, each, lvl):
+    """XP of an objective step's kills at level lvl: in a step covering several objectives, each objective's kills (`each`,
+    from step_kills) at its own mobs' level, not every kill at the highest level of the step."""
+    subs = o.get("subs")
+    if subs and each and len(each) == len(subs):
+        return sum(k * mob_xp(lvl, round(x.get("moblvl") or o["moblvl"])) for x, k in zip(subs, each))
+    return kills * mob_xp(lvl, round(o["moblvl"]))
 _HUB = {}
 def in_hub(pts, area, yd=60.0):
     """Does any of these spawn records stand within `yd` yards of an NPC marked Alliance in the same area?"""
@@ -2259,8 +2266,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         if kind == "A": accepted.add(i); v["accept_level"] = level; acc_seq[i] = len(steps)
         elif kind == "O":
             done_objs.add((i, o["idx"]))
-            kills, _ = step_kills(o, i, v["cond"], olog, acc_seq.get(i, 0), len(steps))
-            gain = int(kills * mob_xp(level, round(o["moblvl"]))) if kills and not v["cond"] else 0
+            kills, subk_ = step_kills(o, i, v["cond"], olog, acc_seq.get(i, 0), len(steps))
+            gain = int(kill_xp(o, kills, subk_, level)) if kills and not v["cond"] else 0
             gain_xp(gain)
         else:
             turned.add(i)
@@ -2324,7 +2331,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     dobj.add((i, o["idx"]))
                     kills, r["subk"] = step_kills(o, i, v["cond"], olog2, acc2.get(i, 0), len(out))
                     r["kills"] = kills
-                    r["dxp"] = int(kills * mob_xp(lvl, round(o["moblvl"]))) if kills else 0   # what the kills pay
+                    r["dxp"] = int(kill_xp(o, kills, r["subk"], lvl)) if kills else 0   # what the kills pay
                     r["kxp"] = 0 if v["cond"] else r["dxp"]                                   # what the plan counts
                     add(r["kxp"])
                 else:
