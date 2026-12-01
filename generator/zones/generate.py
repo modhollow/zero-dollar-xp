@@ -7299,9 +7299,10 @@ if __name__ == "__main__":
             lo_, hi_, body = dg[c["dungeon"]]
             blocks = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
             every_ = [l_ for b_ in blocks[1:] if b_.split("\n")[0].strip() == "step" for l_ in b_.split("\n") if re.match(r"\s*\.turnin ", l_)]
-            if not every_ or sum(1 for l_ in every_ if "XP)" not in l_) * 2 > len(every_):
+            noxp_ = sum(1 for l_ in every_ if not re.search(r"\(\+[\d,]+ XP\b", l_))     # "(+285 XP)" or "(+285 XP; <who>)"
+            if not every_ or noxp_ * 2 > len(every_):
                 say(f"(dungeon part {c['dungeon']}: " + ("no quest that every character gets" if not every_ else
-                    f"{sum(1 for l_ in every_ if 'XP)' not in l_)} of its {len(every_)} hand-ins for every character have no XP on record") + "; left out)")
+                    f"{noxp_} of its {len(every_)} hand-ins for every character have no XP on record") + "; left out)")
                 continue
             own = set().union(*(quests_in(b_) for b_ in blocks)) if blocks else set()
             need = max([pp_ for q_ in own for pp_ in zpos.get(q_, ())] or [(-2, 0)])
@@ -7375,7 +7376,11 @@ if __name__ == "__main__":
                 # others is split into one step per kind at the same place, so that each can carry its own gate
                 groups_ = [g_ for g_ in (left & shared, (left & gated) - shared, left - shared - gated) if g_]
                 subs = [lines]
-                if len(groups_) > 1:
+                # a run's side step (#completewith ..._runN) holds all the run's quests: it is never split (its first pieces
+                # would lose #completewith and hold the guide) and, holding more than one kind, gets no gate; the run's
+                # finish tick closes it, and the line of a quest done or not held asks for nothing
+                run_step_ = any(re.match(r"\s*#completewith \S*_run\d+\s*$", l_) for l_ in lines)
+                if len(groups_) > 1 and not run_step_:
                     nm_ = {q_: clean((Q.get(q_) or {}).get("1")) for q_ in left}
                     def of_quest(l_):
                         q_ = quest_of(l_)
@@ -7387,7 +7392,7 @@ if __name__ == "__main__":
                                           (of_quest(l_) is None and (i2_ == len(groups_) - 1 or not last_only(l_)))]
                             for i2_, g_ in enumerate(groups_)]
                 for sub in subs:
-                    sq = quests_in("\n".join(sub))
+                    sq = quests_in("\n".join(sub)) if not (run_step_ and len(groups_) > 1) else set()
                     gates = []
                     if sq and sq <= shared:             # closes by itself once the earlier part has handed them in
                         gates.append("    .isQuestAvailable " + ",".join(map(str, sorted(sq))))
