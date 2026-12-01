@@ -6784,7 +6784,9 @@ if __name__ == "__main__":
         gap = f", then {r['gap']:,} XP of grinding" if r["gap"] else ""
         if r["gap"] and P.get("catch"):
             left_ = r["gap"] - P.get("catch_before", 0)
-            gap = (f": {r['gap']:,} XP below this plan" + (f", {left_:,} XP of it after the grind stops of the guide before" if P.get("catch_before") else "") +
+            nb_ = P.get("catch_before_n", 1)
+            gap = (f": {r['gap']:,} XP below this plan" + (f", {left_:,} XP of it after the grind stops of the "
+                   f"{'guide' if nb_ <= 1 else f'{nb_} guides'} before" if P.get("catch_before") else "") +
                    f", made up at {len(P['catch'])} grind stop{'s' if len(P['catch']) > 1 else ''} at this guide's own quest mobs (at most about "
                    f"{max(m_ for m_, _ in P['catch'])} min each)" +
                    (f"; the last {P['carry_out']:,} XP at stops in the guides after it" if P.get("carry_out") else ""))
@@ -7173,12 +7175,12 @@ if __name__ == "__main__":
         # the last guide: one series of stops for its gap and the grind to 60 after it
         D_ = r["gap"] + (to60_ if (n, k) == last_ else 0)
         title_, t60_ = (r["title"] if D_ == r["gap"] else "level 60"), D_ != r["gap"]
-        # Where to stop: the guide itself and the one before (the guide alone when that gives shorter stops); when their kill
-        # steps give stops longer than CATCH_MAX, also
+        # Where to stop: the guide itself and the one before; when their kill steps give stops longer than CATCH_MAX, also
         # up to six guides before it (any kill step not taken yet: the player's level there counts the stops already
-        # written and the deficit still open) and up to two after it that have no gap of their own (the
-        # player is still below the plan there: their pickups' required levels are kept). The layout with the fewest guides
-        # whose longest stop is CATCH_MAX or less, else the one with the shortest longest stop.
+        # written and the deficit still open), and only when those are not enough, up to two after it that have no gap of
+        # their own (the player is still below the plan there: their pickups' required levels are kept). The layout with
+        # the fewest guides after and then before the gap whose longest stop is CATCH_MAX or less, else the one with the
+        # shortest longest stop (the guide alone when that is shorter still).
         back_segs, fwd_segs = [], []
         def open_at(t_):
             """XP the player is below the plan at the start of guide part t_, before the stops written in it: its own gap
@@ -7196,21 +7198,23 @@ if __name__ == "__main__":
                 fn_, fk_ = order[pos_ + fwd_]; fr_ = PI[(fn_, fk_)]
                 fwd_segs.append((fn_, fk_, max(fr_["x_before"], XP_AT[fr_["arrive"]]), -r["gap"] - open_at((fn_, fk_)), 0, "fwd"))
         best_, alone_ = None, None
-        for nb_ in range(0, len(back_segs) + 1):
-            for nf_ in range(0, len(fwd_segs) + 1):
+        for nf_ in range(0, len(fwd_segs) + 1):
+            for nb_ in range(0, len(back_segs) + 1):
                 segs_ = list(reversed(back_segs[:nb_])) + [(n, k, XP_AT[r["arrive"]], -r["gap"] - open_at((n, k)), 0, "gap")] + fwd_segs[:nf_]
                 dry_ = catch_up(segs_, D_, title_, to60=t60_, dry=True)
                 if not dry_: continue
                 long_ = max(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60 for s_ in dry_)
                 if nb_ == 0 and back_segs:
-                    # without the guide before: used only when that alone gives shorter stops (an early pickup that needs a
-                    # level can crowd the stops before it into the guide before)
+                    # without the guide before: used only when no layout with it reaches CATCH_MAX and this one gives
+                    # shorter stops (an early pickup that needs a level can crowd the stops before it into the guide before)
                     if alone_ is None or long_ < alone_[0]: alone_ = (long_, segs_)
                     continue
-                key_ = (max(long_, CATCH_MAX), nb_ + nf_, long_)
+                key_ = (max(long_, CATCH_MAX), nf_, nb_, long_)
                 if best_ is None or key_ < best_[0]: best_ = (key_, segs_)
-            if nb_ and best_ and best_[0][0] <= CATCH_MAX: break
-        if alone_ and (best_ is None or alone_[0] < best_[0][2]): best_ = ((alone_[0], 0, alone_[0]), alone_[1])
+                if best_[0][0] <= CATCH_MAX: break
+            if best_ and best_[0][0] <= CATCH_MAX: break
+        if alone_ and (best_ is None or (best_[0][0] > CATCH_MAX and alone_[0] < best_[0][3])):
+            best_ = ((alone_[0], 0, 0, alone_[0]), alone_[1])
         if not best_: continue
         segs = best_[1]
         bi_ = next(i_ for i_, s_ in enumerate(segs) if (s_[0], s_[1]) == (n, k))       # the guide of the gap in the layout
@@ -7234,6 +7238,7 @@ if __name__ == "__main__":
             if si_ == bi_ + 1: carry_ = left_
         P2["carry_out"] = carry_
         P2["catch_before"] = sum(x_ for si_ in range(bi_) for _, x_ in _stops_of(out, si_))
+        P2["catch_before_n"] = sum(1 for si_ in range(bi_) if _stops_of(out, si_))        # guides before it holding its stops
         P2["enter_at"] = min(P2.get("enter_at", 99), max(min(r.get("need", r["arrive"]), r["arrive"]),
                                                          level_of(r["x_before"] + P2["catch_before"])[0]))
     if order and order[-1][0] in BUILT and to60_:
