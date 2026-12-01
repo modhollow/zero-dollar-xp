@@ -1024,13 +1024,16 @@ def spawns_in(entity, spawn_key, zone):
 def has_spawns(entity, spawn_key):
     return bool(area_map(entity.get(spawn_key)))
 
-def clusters(points, cell=6.0):
-    """Grid clusters -> [(x, y, count)], biggest first; keeps the ones worth walking to."""
+def clusters(points, cell=6.0, every=False):
+    """Grid clusters -> [(x, y, count)], biggest first; keeps the ones worth walking to (the six biggest that hold at least
+    12% of the points). every=True: every cell with two points or more (the final choice of a kill step's spot weighs the
+    walk inside the camp itself, so a smaller group beside the route may win)."""
     if not points: return []
     grid = collections.defaultdict(list)
     for x, y, a in points: grid[(a, int(x // cell), int(y // cell))].append((x, y, a))
     cl = sorted(((sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps), ps[0][2], len(ps)) for ps in grid.values()),
                 key=lambda c: -c[3])
+    if every: return [c for c in cl if c[3] >= 2] or cl[:1]
     keep = [c for c in cl if c[3] >= max(2, 0.12 * len(points))] or cl[:1]
     return keep[:6]
 
@@ -1042,6 +1045,11 @@ def outside_camp(pts, c, r=CAMP_PCT):
     if not pp or any(math.hypot(q[0] - c[0], q[1] - c[1]) <= r for q in pp): return 0.0, c
     q = min(pp, key=lambda q: yards0(c, q))
     return 2 * yards0(c, q), (q[0], q[1], q[2])
+
+def one_camp(objs, r=CAMP_PCT):
+    """Do the objectives share a camp: a spawn group of the first with a spawn of every other one within r map percent?"""
+    return any(all(any(q[2] == c[2] and math.hypot(q[0] - c[0], q[1] - c[1]) <= r for q in o2["pts"]) for o2 in objs[1:])
+               for c in clusters(objs[0]["pts"], every=True))
 
 def dist(a, b):
     """Map-percent distance; crossing into another zone's map costs a fixed 70."""
@@ -1877,8 +1885,11 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         in_zone_objs = [o for o in objs if o["pts"]]
         outside_objs = [o for o in objs if not o["pts"] and o["exists"]]
         kinds_ = [("kill" if o["kind"] in ("creature", "killcredit") else o["kind"]) for o in objs]
+        # several objectives become one step only where one camp holds them all; an objective far from the others (a
+        # single object or mob across the zone) keeps a step of its own, routed like any other, instead of a map pin
+        # the step's loop would keep cycling to
         if (len(set(kinds_)) > 1 or (qid >= 90000 and len(kinds_) > len(set(kinds_)))) and len(in_zone_objs) > 1 \
-                and not any(o["kind"] == "blind" for o in objs):
+                and not any(o["kind"] == "blind" for o in objs) and one_camp(in_zone_objs):
             m = dict(in_zone_objs[0])
             m.update(idx=0, kind="mixed", idxs=[o["idx"] for o in objs] if not outside_objs else [o["idx"] for o in in_zone_objs],
                      pts=[p for o in in_zone_objs for p in o["pts"]], subpts=[o["pts"] for o in in_zone_objs],
