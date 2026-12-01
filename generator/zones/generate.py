@@ -6698,7 +6698,7 @@ if __name__ == "__main__":
         grind = f"about {kills:,} kills, {honest(secs)}"
         alts = alt_text(L, x_out, r2)
         dg_ = dungeon_line(L, r2["arrive"])
-        stops = BUILT[nxt[0]][0]["parts"][nxt[1]].get("catch") if nxt[0] in BUILT else None
+        stops = (BUILT[nxt[0]][0]["parts"][nxt[1]].get("catch") or BUILT[nxt[0]][0]["parts"][nxt[1]].get("catch_carry")) if nxt[0] in BUILT else None
         need = min(r2.get("need", r2["arrive"]), r2["arrive"])
         if stops:
             # the grind is cut into stops at the next guide's own quest mobs (written there)
@@ -6761,7 +6761,7 @@ if __name__ == "__main__":
         r2 = PI[nxt]
         L.append(f"    >>|cRXP_WARN_Next guide: {r2['title']}|r ({r2['continent']})." +
                  ("" if r["kind"] == "chain" else " It is the chain guide for your level."))
-        lines, ask = gap_text(r["x_out"] + sum(x_ for _, x_ in P.get("catch_next", [])), nxt); L += lines
+        lines, ask = gap_text(r["x_out"] + sum(x_ for _, x_ in P.get("catch_next", [])) - P.get("carry_out", 0), nxt); L += lines
         L.append(INN_LINE)
         here = r.get("cont_out", r["continent"])            # where this guide really ends
         if r.get("kept_hs") and r2["continent"] != here:
@@ -6811,12 +6811,19 @@ if __name__ == "__main__":
         gap = f", then {r['gap']:,} XP of grinding" if r["gap"] else ""
         if r["gap"] and P.get("catch"):
             left_ = r["gap"] - P.get("catch_before", 0)
-            gap = (f": {r['gap']:,} XP below this plan" + (f", {left_:,} XP of it after the grind stops of the guide before" if P.get("catch_before") else "") +
+            nb_ = P.get("catch_before_n", 1)
+            gap = (f": {r['gap']:,} XP below this plan" + (f", {left_:,} XP of it after the grind stops of the "
+                   f"{'guide' if nb_ <= 1 else f'{nb_} guides'} before" if P.get("catch_before") else "") +
                    f", made up at {len(P['catch'])} grind stop{'s' if len(P['catch']) > 1 else ''} at this guide's own quest mobs (at most about "
-                   f"{max(m_ for m_, _ in P['catch'])} min each)")
+                   f"{max(m_ for m_, _ in P['catch'])} min each)" +
+                   (f"; the last {P['carry_out']:,} XP at stops in the guides after it" if P.get("carry_out") else ""))
         elif r["gap"] and r["grind_secs"] > LONG_GRIND_MIN * 60:           # the closing step before does not force it
             gap = (f": {r['gap']:,} XP below this plan. You need not grind it all first: the quests can be picked up from level "
                    f"{min(r.get('need', r['arrive']), r['arrive'])}, and the guide stops before each pickup that needs more")
+        if P.get("carry_in") and P.get("catch_carry"):
+            # the grind stops of a gap before an earlier guide that this guide takes over
+            gap += (f". You come about {P['carry_in']:,} XP below that: {len(P['catch_carry'])} grind stop{'s' if len(P['catch_carry']) > 1 else ''} at "
+                    f"this guide's quest mobs (at most about {max(m_ for m_, _ in P['catch_carry'])} min each) make it up")
         return f"    >>|cRXP_WARN_Planned for level {r['arrive']}.|r {came}{gap}. {low}"
     def header_fix(text, n, k):
         """The guide's summary line: the levels the chain brings and leaves the
@@ -7294,26 +7301,32 @@ if __name__ == "__main__":
             mr = mob_range(o)
             if mr and OKNAME(o["mobs"][0]): out.append((i, mr))
         return out
-    def plan_xs(P, x0):
-        """XP of the planned character before each step of a part entered at x0 (grind stops left out)."""
+    def _real_xs(P, x0):
+        """XP of the player before each step of a part entered at x0, counting the grind stops already written in it
+        (the part's own deficit is the caller's offset)."""
         xs, x_ = [], x0
         for st in P["steps"]:
             xs.append(x_)
-            if not st.get("catch"): x_ += (st.get("xp") or 0) + (st.get("kxp") or 0)
+            x_ += (st.get("cxp") or 0) if st.get("catch") else (st.get("xp") or 0) + (st.get("kxp") or 0)
         return xs
-    def catch_up(segs, D, title, to60=False):
-        """Cut D XP of grinding into stops after kill steps. segs: [(zone, part, x0, offset, from_step)]: the part's planned
-        character starts at x0, the player is `offset` XP off the plan there before any stop (negative: below it), and
-        stops come only after step from_step. Every stop raises the player for the steps after it. -> the stops written."""
-        spots = []                       # (segment, step index, mob range, plan XP before the step)
-        for si, (n, k, x0, off, frm) in enumerate(segs):
-            P = BUILT[n][0]["parts"][k]; xs = plan_xs(P, x0)
+    def catch_up(segs, D, title, to60=False, dry=False):
+        """Cut D XP of grinding into stops after kill steps. segs: [(zone, part, x0, offset, from_step, role)]: the part's
+        planned character starts at x0, the player is `offset` XP off the plan there before any stop of this gap (negative:
+        below it; the stops already written in the part are counted on top), stops come only after step from_step, and
+        role says where the part stands: "back" (before the gap's guide), "gap" (that guide) or "fwd" (after it). Every
+        stop raises the player for the steps after it. -> the stops written (dry: the stops it would write, nothing written)."""
+        spots = []                       # (segment, step index, mob range, player XP after the step before this gap's stops)
+        for si, (n, k, x0, off, frm, role) in enumerate(segs):
+            P = BUILT[n][0]["parts"][k]; xs = _real_xs(P, x0)
             spots += [(si, i, mr, xs[i] + (P["steps"][i].get("kxp") or 0)) for i, mr in catch_spots(n, P) if i >= frm]
         if not spots or D <= 0: return []
         def fits(sp, done):
+            # mobs from 3 levels above the player down to 3 below (5 below in a guide before the gap, where the player is
+            # ahead of the plan: they still pay, and the stop's kills are counted at what they pay)
             x_me = sp[3] + segs[sp[0]][3] + done
             Lp = level_of(max(1, x_me))[0]
-            return not (sp[2][1] < Lp - 3 or sp[2][0] > Lp + 3), x_me
+            low_ = 5 if segs[sp[0]][5] == "back" else 3
+            return not (sp[2][1] < Lp - low_ or sp[2][0] > Lp + 3 or mob_xp(Lp, sp[2][1]) <= 0), x_me
         n_fit = max(1, sum(1 for sp in spots if fits(sp, D / 2)[0]))      # (judged half way through the grind)
         floor_ = CATCH_MIN / 3 * 60 * grind_rate(level_of(max(1, spots[0][3] + segs[spots[0][0]][3]))[0])
         # the stops: kill steps whose mobs suit the player there (judged with an even split of the grind)
@@ -7324,11 +7337,11 @@ if __name__ == "__main__":
         # what must be ground by each stop: enough for the required level of every pickup before the next stop
         need = []
         for j_, sp in enumerate(el):
-            si, i = sp[0], sp[1]; n, k, x0, off, frm = segs[si]
+            si, i = sp[0], sp[1]; n, k, x0, off, frm, role = segs[si]
             nxt_i = next((sp2[1] for sp2 in el[j_ + 1:] if sp2[0] == si), len(BUILT[n][0]["parts"][k]["steps"]))
             need_ = 0
-            if off < 0:
-                P = BUILT[n][0]["parts"][k]; S = P["steps"]; qs_ = BUILT[n][0]["quests"]; xs = plan_xs(P, x0)
+            if role != "back":
+                P = BUILT[n][0]["parts"][k]; S = P["steps"]; qs_ = BUILT[n][0]["quests"]; xs = _real_xs(P, x0)
                 for t in range(i + 1, nxt_i):
                     st_ = S[t]
                     if st_["kind"] == "A" and st_.get("q") in qs_ and not st_.get("cond"):
@@ -7355,12 +7368,14 @@ if __name__ == "__main__":
                             kills=kills, kxp=0, cxp=int(p_), need=Lt, need_frac=int(ft * 100) if Lt < 60 else 0, mob=S[i]["o"]["mobs"][0],
                             moblvl=round(ml), mob_lo=mr[0], mob_hi=mr[1], part=S[i].get("part"), why="", why_req=0, why_lvl=0,
                             why_mob=0, secs=kills * (KILL_SEC + GRIND_WALK), after=i, seg=si, to60=to60, piece=(c_ + 1, len(cut)), for_title=title))
+        if dry: return out
         for s_ in sorted(out, key=lambda s_: (s_["seg"], -s_["after"])):
             S_ = BUILT[segs[s_["seg"]][0]][0]["parts"][segs[s_["seg"]][1]]["steps"]
             S_[s_["after"]]["stop_after"] = True                 # one stop per kill step: two in a row would be one long block
             S_.insert(s_["after"] + 1, s_)
         return out
     CATCH_MIN = 30            # minutes a grind stop aims at; the grind before a guide is cut into stops when it is longer than 2/3 of this
+    CATCH_MAX = 45            # longest stop wanted: more guides before (up to 6) and after (up to 2) the gap give their kill steps until then
     # (a stop's XP is the gap's, already in the chain's numbers: it is kept as cxp, never as the guide's own kxp, so the
     # guide's XP replay, the quest list's running totals and the plan export are unchanged)
     def _stops_of(out, si): return [(round(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60), s_["cxp"]) for s_ in out if s_["seg"] == si]
@@ -7369,34 +7384,79 @@ if __name__ == "__main__":
     for pos_, (n, k) in enumerate(order):
         r = PI[(n, k)]
         if n not in BUILT or not r["gap"] or r["grind_secs"] <= CATCH_MIN * 2 / 3 * 60: continue
-        segs = [(n, k, XP_AT[r["arrive"]], -r["gap"], 0)]
-        # the guide before as well, and the one before that when the two have too few kill steps for stops of CATCH_MIN
-        want_ = r["gap"] / (CATCH_MIN * 60 * grind_rate(level_of(r["x_before"])[0]))
-        for back_ in (1, 2):
-            have_ = sum(len(catch_spots(s_[0], BUILT[s_[0]][0]["parts"][s_[1]])) for s_ in segs)
-            if back_ == 2 and have_ >= want_: break
-            if pos_ - back_ < 0 or order[pos_ - back_][0] not in BUILT: break
-            pn, pk = order[pos_ - back_]; pr = PI[(pn, pk)]
-            # after that guide's own stops (until then the player is still below its plan)
-            frm_ = max([i_ + 1 for i_, st_ in enumerate(BUILT[pn][0]["parts"][pk]["steps"]) if st_.get("catch")] or [0])
-            segs.insert(0, (pn, pk, max(pr["x_before"], XP_AT[pr["arrive"]]), 0, frm_))
         # the last guide: one series of stops for its gap and the grind to 60 after it
         D_ = r["gap"] + (to60_ if (n, k) == last_ else 0)
-        out = catch_up(segs, D_, r["title"] if D_ == r["gap"] else "level 60", to60=D_ != r["gap"])
+        title_, t60_ = (r["title"] if D_ == r["gap"] else "level 60"), D_ != r["gap"]
+        # Where to stop: the guide itself and the one before; when their kill steps give stops longer than CATCH_MAX, also
+        # up to six guides before it (any kill step not taken yet: the player's level there counts the stops already
+        # written and the deficit still open), and only when those are not enough, up to two after it that have no gap of
+        # their own (the player is still below the plan there: their pickups' required levels are kept). The layout with
+        # the fewest guides after and then before the gap whose longest stop is CATCH_MAX or less, else the one with the
+        # shortest longest stop (the guide alone when that is shorter still).
+        back_segs, fwd_segs = [], []
+        def open_at(t_):
+            """XP the player is below the plan at the start of guide part t_, before the stops written in it: its own gap
+            less what was ground for it in the guides before, and what an earlier gap left to it."""
+            PP_ = BUILT[t_[0]][0]["parts"][t_[1]]
+            own_ = (PI[t_]["gap"] - PP_.get("catch_before", 0)) if PI[t_].get("stops_n") else 0
+            return own_ + PP_.get("carry_in", 0)
+        for back_ in range(1, 7):
+            if pos_ - back_ < 0 or order[pos_ - back_][0] not in BUILT: break
+            pn, pk = order[pos_ - back_]; pr = PI[(pn, pk)]
+            back_segs.append((pn, pk, max(pr["x_before"], XP_AT[pr["arrive"]]), -open_at((pn, pk)), 0, "back"))
+        if not t60_:
+            for fwd_ in (1, 2):
+                if pos_ + fwd_ >= len(order) or order[pos_ + fwd_][0] not in BUILT or PI[order[pos_ + fwd_]]["gap"]: break
+                fn_, fk_ = order[pos_ + fwd_]; fr_ = PI[(fn_, fk_)]
+                fwd_segs.append((fn_, fk_, max(fr_["x_before"], XP_AT[fr_["arrive"]]), -r["gap"] - open_at((fn_, fk_)), 0, "fwd"))
+        best_, alone_ = None, None
+        for nf_ in range(0, len(fwd_segs) + 1):
+            for nb_ in range(0, len(back_segs) + 1):
+                segs_ = list(reversed(back_segs[:nb_])) + [(n, k, XP_AT[r["arrive"]], -r["gap"] - open_at((n, k)), 0, "gap")] + fwd_segs[:nf_]
+                dry_ = catch_up(segs_, D_, title_, to60=t60_, dry=True)
+                if not dry_: continue
+                long_ = max(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60 for s_ in dry_)
+                if nb_ == 0 and back_segs:
+                    # without the guide before: used only when no layout with it reaches CATCH_MAX and this one gives
+                    # shorter stops (an early pickup that needs a level can crowd the stops before it into the guide before)
+                    if alone_ is None or long_ < alone_[0]: alone_ = (long_, segs_)
+                    continue
+                key_ = (max(long_, CATCH_MAX), nf_, nb_, long_)
+                if best_ is None or key_ < best_[0]: best_ = (key_, segs_)
+                if best_[0][0] <= CATCH_MAX: break
+            if best_ and best_[0][0] <= CATCH_MAX: break
+        if alone_ and (best_ is None or (best_[0][0] > CATCH_MAX and alone_[0] < best_[0][3])):
+            best_ = ((alone_[0], 0, 0, alone_[0]), alone_[1])
+        if not best_: continue
+        segs = best_[1]
+        bi_ = next(i_ for i_, s_ in enumerate(segs) if (s_[0], s_[1]) == (n, k))       # the guide of the gap in the layout
+        out = catch_up(segs, D_, title_, to60=t60_)
         if not out: continue
+        r["stops_n"] = len(out)
         P2 = BUILT[n][0]["parts"][k]
-        P2["catch"] = _stops_of(out, len(segs) - 1)
+        P2["catch"] = _stops_of(out, bi_)
         if D_ != r["gap"]: P2["to60"] = True; to60_ = 0
-        for si_ in range(len(segs) - 1):
+        for si_ in range(bi_):
             PA_ = BUILT[segs[si_][0]][0]["parts"][segs[si_][1]]
             PA_["catch_next"] = PA_.get("catch_next", []) + _stops_of(out, si_)
-        P2["catch_before"] = sum(x_ for si_ in range(len(segs) - 1) for _, x_ in _stops_of(out, si_))
+        carry_ = 0
+        for si_ in range(bi_ + 1, len(segs)):
+            # stops for this gap in a guide after it: that guide is entered below its plan by what is still left
+            PF_ = BUILT[segs[si_][0]][0]["parts"][segs[si_][1]]
+            left_ = sum(x_ for j_ in range(si_, len(segs)) for _, x_ in _stops_of(out, j_))
+            PF_["catch_carry"] = PF_.get("catch_carry", []) + _stops_of(out, si_)
+            PF_["carry_in"] = PF_.get("carry_in", 0) + left_
+            PF_["enter_at"] = min(PF_.get("enter_at", 99), level_of(PI[(segs[si_][0], segs[si_][1])]["x_before"] - left_)[0])
+            if si_ == bi_ + 1: carry_ = left_
+        P2["carry_out"] = carry_
+        P2["catch_before"] = sum(x_ for si_ in range(bi_) for _, x_ in _stops_of(out, si_))
+        P2["catch_before_n"] = sum(1 for si_ in range(bi_) if _stops_of(out, si_))        # guides before it holding its stops
         P2["enter_at"] = min(P2.get("enter_at", 99), max(min(r.get("need", r["arrive"]), r["arrive"]),
                                                          level_of(r["x_before"] + P2["catch_before"])[0]))
     if order and order[-1][0] in BUILT and to60_:
         n, k = order[-1]; r = PI[(n, k)]
         if XP_60 - r["x_out"] > 0:
-            out = catch_up([(n, k, max(r["x_before"], XP_AT[r["arrive"]]), 0, 0)], XP_60 - r["x_out"], "level 60", to60=True)
+            out = catch_up([(n, k, max(r["x_before"], XP_AT[r["arrive"]]), 0, 0, "gap")], XP_60 - r["x_out"], "level 60", to60=True)
             if out: BUILT[n][0]["parts"][k]["catch60"] = _stops_of(out, 0)
     # The hearthstone over the chain: each guide part plans its hearths with the stone ready at its start; on the chain's
     # clock (the parts with their grind stops and the ways between them) the hearth before may be less than an hour back.
@@ -7880,21 +7940,25 @@ end
                longest_grind_hours=round(max([PI[t]["grind_secs"] for t in order] + [grind_secs(x_end, XP_60)]) / 3600, 2),
                longest_grind_before=max([(PI[t]["grind_secs"], PI[t]["title"]) for t in order] + [(grind_secs(x_end, XP_60), "level 60")])[1] if order else None)
     # grinding with no quest in it: the largest gap of the plan, and the longest block left once gaps are cut into grind stops
-    _gaps, _blocks = [], []
+    # (every grind written in the guides: each stop wherever it stands, the builder's own level breaks, and a gap or the
+    # grind to 60 only where no stops were written for it)
+    _gaps, _blocks, _nstops = [], [], 0
     for t in order:
         P_ = BUILT[t[0]][0]["parts"][t[1]] if t[0] in BUILT else {}
         if PI[t]["gap"]:
             _gaps.append(PI[t]["grind_secs"] / 60)
-            _blocks.append(max(m_ for m_, _ in P_["catch"]) if P_.get("catch") else PI[t]["grind_secs"] / 60)
-        _blocks += [m_ for m_, _ in P_.get("catch_next", [])]
-        _blocks += [s_["kills"] * (KILL_SEC + GRIND_WALK) / 60 for s_ in P_.get("steps", []) if s_["kind"] == "G" and not s_.get("catch")]
+            if not PI[t].get("stops_n"): _blocks.append((PI[t]["grind_secs"] / 60, f"gap before {PI[t]['title']}"))
+        for s_ in P_.get("steps", []):
+            if s_["kind"] != "G": continue
+            _nstops += 1 if s_.get("catch") else 0
+            _blocks.append((s_["kills"] * (KILL_SEC + GRIND_WALK) / 60, ("grind stop in " if s_.get("catch") else "level break in ") + PI[t]["title"]))
     if order and x_end < XP_60:
         _gaps.append(grind_secs(x_end, XP_60) / 60)
         P_ = BUILT[order[-1][0]][0]["parts"][order[-1][1]] if order[-1][0] in BUILT else {}
-        _blocks.append(max(m_ for m_, _ in P_["catch60"]) if P_.get("catch60") else
-                       0 if P_.get("to60") else grind_secs(x_end, XP_60) / 60)
-    run.update(largest_gap_min=round(max(_gaps or [0])), largest_grind_block_min=round(max(_blocks or [0])),
-               grind_stops=sum(len(BUILT[t[0]][0]["parts"][t[1]].get(c_, [])) for t in order if t[0] in BUILT for c_ in ("catch", "catch_next", "catch60")))
+        if not (P_.get("catch60") or P_.get("to60")): _blocks.append((grind_secs(x_end, XP_60) / 60, "after the last guide"))
+    _blocks.sort(key=lambda b_: -b_[0])
+    run.update(largest_gap_min=round(max(_gaps or [0])), largest_grind_block_min=round(_blocks[0][0]) if _blocks else 0,
+               largest_grind_blocks=[[round(m_), w_] for m_, w_ in _blocks[:3]], grind_stops=_nstops)
     model = dict(travel_same_min=TRAVEL_SAME_MIN, travel_sea_min=TRAVEL_SEA_MIN, travel="travel.json" if TRAVEL else "flat", grind_weight=GRIND_WEIGHT,
                  beams=BEAMS, local_rounds=LOCAL_ROUNDS, grind_eff=GRIND_EFF, kill_sec=KILL_SEC, grind_walk=GRIND_WALK,
                  min_gain_minutes=CHAIN_MIN_GAIN_MIN, named_two_visits=sorted(TWO_VISITS), one_visit=sorted(ONE_VISIT))
@@ -7923,6 +7987,6 @@ end
         f"to 60 after the last guide {run['grind_hours_to_60_after']} ({run['xp_short_of_60']:,} XP). Grinding everything: {run['pure_grind_hours']} h. "
         f"Longest pure grind: {run['longest_grind_hours']} h (before {run['longest_grind_before']}).")
     say(f"  largest single gap {run['largest_gap_min']} min; with {run['grind_stops']} grind stops at quest mobs, the longest grinding with no quest "
-        f"in it is {run['largest_grind_block_min']} min.")
+        f"in it is {run['largest_grind_block_min']} min" + (" (" + "; ".join(f"{m_} min, {w_}" for m_, w_ in run.get("largest_grind_blocks", [])) + ")" if run.get("largest_grind_blocks") else "") + ".")
     for t in SIDE: say(f"  outside the chain: {PI[t]['title']}")
     _cache_summary()
