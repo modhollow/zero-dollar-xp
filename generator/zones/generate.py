@@ -3552,6 +3552,7 @@ def short_title(title):
 MAX_SIDE = 2
 _SHORT_SIDE = ("blind", "onway", "vendor")
 _EARLY_ORDER = ("blind", "chance", "onway", "vendor", "hearth", "ah", "fp", "side", "level", "class", "try")
+_SAME_ABOVE = re.compile(r"^    >>\|cRXP_WARN_Optional as well: same as the step above \((.+)\)\.\|r$")
 def side_kind(body, cw, filt):
     txt = "\n".join(body)
     if re.search(r"^\s*#czgtry\b", txt, re.M): return "try"
@@ -3599,6 +3600,21 @@ def few_boxes(text, k):
         cw_ = steps[s]["cw"]
         if cw_ == "next": return s + 1
         return next((i for i, x in enumerate(steps) if x["label"] == cw_), None)
+    def full_note(s):
+        """Step s comes right after a tick step and says "same as the step above (X)", but the step above is now the
+        tick step, and the one that carried the note is closed by it: that note comes back in full on step s."""
+        body = steps[s]["body"]
+        at = next((n_ for n_, l in enumerate(body) if _SAME_ABOVE.match(l)), None)
+        if at is None: return
+        who = _SAME_ABOVE.match(body[at]).group(1)
+        r = s - 1
+        while r >= 0 and steps[r]["side"] and any((m_ := _SAME_ABOVE.match(l)) and m_.group(1) == who for l in steps[r]["body"]): r -= 1
+        nm_ = who[4:] if who.startswith("the ") else who            # an object: "the Legashi Cauldron"
+        if r < 0 or not steps[r]["side"] or not any(f"_{nm_}|r" in l for l in steps[r]["body"]): return
+        pos = sum(1 for l in body[:at] if l.startswith("    >>"))
+        notes = [l for l in steps[r]["body"] if l.startswith("    >>")]
+        if pos < len(notes) and notes[pos].startswith("    >>|cRXP_WARN_") and not _SAME_ABOVE.match(notes[pos]):
+            body[at] = notes[pos]
     # notes with no work of their own: shown with the next ordinary step only
     for s, st in enumerate(steps):
         if not st["side"] or st["dun"] or st["kind"] not in _SHORT_SIDE: continue
@@ -3650,6 +3666,7 @@ def few_boxes(text, k):
                 out_steps.append(dict(line="step", body=[f"    #label {lab_}", "    #czgnote bridge",
                                                          "    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r"],
                                       filt=None, cw=None, label=lab_, kind=None, side=False, dun=False))
+                full_note(s)
                 cnt, since = dict(carried), []
             out_steps.append(steps[s]); since.append(s)
             for v in sees: cnt[v] += 1
