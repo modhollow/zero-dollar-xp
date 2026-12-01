@@ -2783,7 +2783,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         k, lvl, tr = s0["kind"], r["level"], 0.0
         if prev is not None and k != "B":
             if k == "S": tr = HS_CAST
-            elif prev["kind"] != "S": tr = yards(prev["p"], s0["p"]) / speed(lvl)        # (after a hearth you are already there)
+            elif prev["kind"] != "S" or prev.get("partial"): tr = yards(prev["p"], s0["p"]) / speed(lvl)   # (after a hearth you are already there, or run on from the inn)
         if k in "AT":
             if prev is not None and prev["kind"] in "ATO" and prev["p"][2] == s0["p"][2] and yards0(prev["p"], s0["p"]) < 40:
                 return tr, TALK_SEC                                   # same spot as the step before: already cleared
@@ -2960,24 +2960,29 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                 c_ += tr_ + act_; prev_ = s0
             return out_ + [c_]
         def hearth_plan(seg, res, jb, inn_p, exit_p):
-            """where to hearth back to the inn bound before seg[jb]: [(k, saved)], a hearth before seg[k]; k == len(seg)
+            """where to hearth back to the inn bound before seg[jb]: [(k, saved, partial)], a hearth before seg[k]; k == len(seg)
             is after the last step, to leave from the flight master by the inn. Every return to the inn that saves at least
-            HS_MIN seconds is a candidate; the largest savings are taken first, at least an hour apart on the plan's clock."""
+            HS_MIN seconds is a candidate, and so is every stop that lies nearer to the inn than to the step before it
+            (partial: the hearth takes the player to the inn and the run goes on from there); the largest savings are
+            taken first, at least an hour apart on the plan's clock."""
             clk, cands, prev_, lvl_ = clock_of(seg, res), [], None, None
             for k, (s0, r0) in enumerate(zip(seg, res)):
                 if s0.get("cond") or r0["drop"] or s0["kind"] == "B": continue
                 if k > jb and prev_ is not None and s0["kind"] not in "HFS" and s0["p"][2] == inn_p[2] and yards0(s0["p"], inn_p) < 300:
                     run_ = yards(prev_["p"], s0["p"]) / speed(r0["level"])
-                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k]))
+                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k], False))
+                elif k > jb and prev_ is not None and s0["kind"] not in "HFSBG" and prev_["kind"] not in "HFS" and s0["p"][2] == inn_p[2]:
+                    run_ = (yards(prev_["p"], s0["p"]) - yards(inn_p, s0["p"])) / speed(r0["level"])
+                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k], True))
                 prev_, lvl_ = s0, r0["level"]
             if exit_p is not None and prev_ is not None and where(seg, prev_) >= jb and prev_["p"][2] == exit_p[2] \
                     and not any(f_[1][2] == prev_["p"][2] and yards0(f_[1], prev_["p"]) < 300 for f_ in fms):    # not beside another flight master
                 run_ = yards(prev_["p"], exit_p) / speed(lvl_)
-                if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, len(seg), clk[-1]))
+                if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, len(seg), clk[-1], False))
             picked = []
-            for sv_, k, c_ in sorted(cands, key=lambda x: (-x[0], x[1])):
-                trial, ok_, last_, shift_, lsv_ = sorted(picked + [(k, sv_, c_)]), True, None, 0.0, 0.0
-                for kk_, sv2, c2 in trial:                    # an earlier hearth makes the later ones come sooner
+            for sv_, k, c_, pa_ in sorted(cands, key=lambda x: (-x[0], x[1])):
+                trial, ok_, last_, shift_, lsv_ = sorted(picked + [(k, sv_, c_, pa_)]), True, None, 0.0, 0.0
+                for kk_, sv2, c2, _pa in trial:                    # an earlier hearth makes the later ones come sooner
                     c2 -= shift_
                     if last_ is not None and c2 - last_ < HS_COOLDOWN: ok_ = False; break
                     # a smaller hearth less than an hour and a quarter before a larger one: a faster player would
@@ -2985,7 +2990,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     if last_ is not None and c2 - last_ < HS_COOLDOWN + HS_MARGIN and lsv_ < sv2: ok_ = False; break
                     last_, shift_, lsv_ = c2, shift_ + sv2, sv2
                 if ok_: picked = trial
-            return [(k, sv_) for k, sv_, c_ in picked]
+            return [(k, sv_, pa_) for k, sv_, c_, pa_ in picked]
         for pn, (a, b) in enumerate(ranges):
             if b - a < 6: continue
             seg = best[a:b]
@@ -3007,21 +3012,21 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     near_fm = min(fms, key=lambda f_: yards(inn[1], f_[1])) if fms else None
                     near_hub = bool(near_fm and near_fm[2] and yards(inn[1], near_fm[1]) < 400)
                     uses = hearth_plan(seg, res0[a:b], jb, inn[1], near_fm[1] if near_hub else None)
-                    net = sum(sv_ for _, sv_ in uses) - (added(jb) / speed(res0[a + min(jb, len(seg) - 1)]["level"]) + TALK_SEC)
-                    if _os.environ.get("CZG_DEBUG"): print("BIND", inn[0], "at", jb, "uses", [(k, round(sv_)) for k, sv_ in uses], "net", round(net), file=sys.stderr)
+                    net = sum(sv_ for _, sv_, _p in uses) - (added(jb) / speed(res0[a + min(jb, len(seg) - 1)]["level"]) + TALK_SEC)
+                    if _os.environ.get("CZG_DEBUG"): print("BIND", inn[0], "at", jb, "uses", [(k, round(sv_), p_) for k, sv_, p_ in uses], "net", round(net), file=sys.stderr)
                     if uses and net >= HS_MIN and (choice is None or net > choice[0]):
                         choice = (net, inn, jb, uses, near_fm[2] if near_hub else None)
                 if choice is not None:
                     _, inn, jb, uses, hub_ = choice
                     inserts.append((a + jb, 0, blank("H", inn[1], npc=inn[0], hub=hub_)))
-                    for k, sv_ in uses:
-                        tgt = seg[k]["p"] if k < len(seg) else inn[1]
+                    for k, sv_, pa_ in uses:
+                        tgt = seg[k]["p"] if (k < len(seg) and not pa_) else inn[1]
                         # optional steps right before the stop at the inn that stand beside it come after the
                         # hearth (McManus 130 yards from the Southshore inn, Kreldig in Nijel's Point): hearthing after them saves nothing
                         k2 = k
                         while k2 > jb + 1 and seg[k2 - 1].get("cond") and seg[k2 - 1]["kind"] not in "GBHFS" and \
                                 seg[k2 - 1]["p"][2] == inn[1][2] and yards0(seg[k2 - 1]["p"], inn[1]) < 300: k2 -= 1
-                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg))))   # no town name: the inn, as on the .home step
+                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg), partial=pa_)))   # no town name: the inn, as on the .home step
             for fi_, fm in enumerate(fms if (hub and pn == 0) else []):
                 if not fm[2]: continue
                 def added2(j):
@@ -3029,7 +3034,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     pb = seg[j]["p"] if j < len(seg) else None
                     return (yards(pa, fm[1]) if pa else 0) + (yards(fm[1], pb) if pb else 0) - (yards(pa, pb) if pa and pb else 0)
                 first_visit = next((j for j, t in enumerate(seg) if yards(t["p"], fm[1]) < 300), None)
-                if first_visit is None and fi_ > 0: continue          # a second flight master the route never passes
+                # a second flight master the route never passes is left out, unless it stands on another map of a grouped
+                # guide that the route visits (Nighthaven in Moonglade, for the Mount Hyjal guide)
+                other_map_ = fm[1][2] != fms[0][1][2] and any(not t.get("cond") and t["p"][2] == fm[1][2] for t in seg)
+                if first_visit is None and fi_ > 0 and not other_map_: continue
                 j = first_visit if first_visit is not None else min(range(0, len(seg) + 1), key=added2)
                 inserts.append((a + j, 0, blank("F", fm[1], npc=fm[0], hub=fm[2])))
         # back to front, so that the positions stay right; at one position a bind or flight path comes before a hearth
@@ -3086,7 +3094,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
             if s0["kind"] == "O" and not s0["o"].get("noobj"): step_secs(None, s0, s0, s0)       # (only for the "guarded" note)
             continue
         s0["travel_s"], s0["act_s"] = step_secs(prev, s0, s0, s0)
-        if prev is not None and s0["kind"] not in "BS" and prev["kind"] != "S":
+        if prev is not None and s0["kind"] not in "BS" and (prev["kind"] != "S" or prev.get("partial")):
             s0["yards"] = yards(prev["p"], s0["p"])
             s0["yards_geo"], s0["swim"] = yards0(prev["p"], s0["p"]), swims(prev["p"], s0["p"])
             s0["dir"] = compass(prev["p"], s0["p"]) if prev["p"][2] == s0["p"][2] else "zone"
@@ -3916,8 +3924,16 @@ def emit_part(z, P, k, suggestions):
     # other step of the part, including the hand-ins and side steps that the passes below put at the end
     end_hs = [t for t in S if t["kind"] == "S" and t.get("last")]
     S = [t for t in S if not (t["kind"] == "S" and t.get("last"))]
-    END_HS = [ln for t in end_hs for ln in ("step", f"    .hs >>Hearth to {t['hub']} and leave from the flight master there "
-                                                    f"(saves about {max(1, round(t['saved'] / 60))} min of running)", "    .cooldown item,6948,>0,1")]
+    def end_hs_lines(t):
+        if t.get("kept_area"):                 # the stone kept on the other continent: this hearth crosses the sea
+            return ["step", f"    .hs >>Hearth to {t['hub']}: your hearthstone is still set there from {t['kept_from']}, on the continent of the "
+                            f"next guide (saves about {max(1, round(t['saved'] / 60))} min of travel)",
+                    f"    >>|cRXP_WARN_Not checked on Forever yet: this step should only show while your hearthstone is set to {t['hub']}. "
+                    f"If it shows although it is set elsewhere, skip it and travel on as the closing step says.|r",
+                    f"    .bindlocation {t['kept_area']},1", "    .cooldown item,6948,>0,1"]
+        return ["step", f"    .hs >>Hearth to {t['hub']} and leave from the flight master there (saves about {max(1, round(t['saved'] / 60))} min of running)"] + \
+               ([f"    .bindlocation {t['skip_area']}"] if t.get("skip_area") else []) + ["    .cooldown item,6948,>0,1"]
+    END_HS = [ln for t in end_hs for ln in end_hs_lines(t)]
     def GATED(t): return bool(t.get("q")) and bool(quests[t["q"]]["gated"] or t.get("cond"))     # quest-level or step-level (later parts)
     def WHO(t): return quests[t["q"]]["who"] if t.get("q") and t["q"] in quests else ""    # the step filter of its quest
     def NOTE(t): return t["kind"] == "O" and t["o"]["kind"] == "blind" and not t["o"].get("located")   # the side note for work with no place
@@ -4521,6 +4537,10 @@ def emit_part(z, P, k, suggestions):
                      "your kill XP until it is used up.")
             ba = BIND_AREA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["npc"]) or {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(s["npc"])
             if ba: L.append(f"    .bindlocation {ba}")
+            if s.get("keep_area"):                 # a run that keeps the stone bound on the other continent
+                L.append(f"    >>|cRXP_WARN_Skip this if your hearthstone is still set to {s['keep_hub']} ({s['keep_from']}): keep it there, "
+                         f"you hearth back to it at the end of {s['keep_until']}.|r")
+                L.append(f"    .bindlocation {s['keep_area']}")
             if OKTARGET(s["npc"]): L.append(f"    .target {s['npc']}")
         elif s["kind"] == "F":
             L.append(f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{s['npc']}|r")
@@ -4528,6 +4548,7 @@ def emit_part(z, P, k, suggestions):
             if OKTARGET(s["npc"]): L.append(f"    .target {s['npc']}")
         elif s["kind"] == "S":
             L.append(f"    .hs >>Hearth to {s['hub']} (saves about {s['saved'] / 60:.0f} min of running)")
+            if s.get("skip_area"): L.append(f"    .bindlocation {s['skip_area']}")      # not while the stone is kept on the other continent
             L.append("    .cooldown item,6948,>0,1")
         elif s["kind"] == "G" and s.get("catch"):
             a_, b_ = s["piece"]
@@ -6239,6 +6260,72 @@ if __name__ == "__main__":
     if PLAN_IN and _only:
         for row in PLAN_IN["guides"]:
             PI.setdefault((row["zone"], row["part"]), row)
+    # Keep the hearthstone bound on the other continent. The chain crosses the sea between runs of guides on one continent;
+    # a run that binds nowhere keeps the stone at the last inn of the run before it, and one hearth at its end crosses
+    # back. The run's own hearths go (for the planned character: a character whose stone is set elsewhere still binds and
+    # hearths there, every changed step is gated on where the stone is set). A run is kept when the shorter way out gains
+    # more than its own hearths save; no two neighbouring runs (a kept run binds nowhere, so the run after it has nothing
+    # to keep). CZG_KEEPBIND=0 turns it off.
+    def kb_area(st_):
+        return BIND_AREA.get(st_.get("hub")) or BIND_AREA_EXTRA.get(st_.get("hub")) or BIND_AREA_EXTRA.get(st_.get("npc")) or \
+               {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(st_.get("npc"))
+    def kb_part(t_): return BUILT[t_[0]][0]["parts"][t_[1]]
+    KEPT_BIND = []
+    if TRAVEL and order and os.environ.get("CZG_KEEPBIND", "1") == "1" and all(t_[0] in BUILT for t_ in order):
+        ks_ = [k_ for (n_, k_) in PI if n_ == ref and n_ in BUILT]
+        kb_seq = ([(ref, max(ks_))] if ks_ else []) + list(order)
+        kb_runs = []
+        for t_ in kb_seq:
+            if kb_runs and PI[t_]["continent"] == PI[kb_runs[-1][-1]]["continent"]: kb_runs[-1].append(t_)
+            else: kb_runs.append([t_])
+        def kb_last_bind(run_):
+            for t_ in reversed(run_):
+                hb_ = [st for st in kb_part(t_)["steps"] if st["kind"] == "H" and not st.get("cond")]
+                if hb_: return t_, hb_[-1]
+            return None, None
+        kb_cands = []
+        for r_ in range(1, len(kb_runs) - 1):
+            run_ = kb_runs[r_]; kt_, kh_ = kb_last_bind(kb_runs[r_ - 1])
+            last_ = run_[-1]; i_ = kb_seq.index(last_); nxt_ = kb_seq[i_ + 1]
+            area_ = kb_area(kh_) if kh_ else None
+            if not area_ or not PI[last_].get("last") or not PI[nxt_].get("first"): kb_cands.append(None); continue
+            done_ = frozenset([ref] + [z_ for z_, _ in kb_seq[1:i_ + 1]])
+            x_ = xp_pos(PI[last_]["end"], PI[last_]["pct"])
+            way_ = leg_secs((last_[0], PI[last_]), PI[nxt_], nxt_[0], frozenset(z_ for z_ in done_ if z_ != nxt_[0] or nxt_[1] > 0), x_, ref)
+            via_ = travel_secs(tuple(kh_["p"]), tuple(PI[nxt_]["first"]), known_fps(done_, ref), level_of(x_)[0])
+            if via_ is None: kb_cands.append(None); continue
+            cost_ = sum(st.get("saved", 0) for t_ in run_ for st in kb_part(t_)["steps"] if st["kind"] == "S" and not st.get("cond"))
+            kb_cands.append(dict(run=run_, kt=kt_, kh=kh_, area=area_, via=via_, gain=way_ - via_ - HS_CAST, cost=cost_))
+        kb_best, kb_take = [0.0] * (len(kb_cands) + 1), {}
+        for i_, c_ in enumerate(kb_cands):
+            v_ = c_["gain"] - c_["cost"] if c_ and c_["gain"] - c_["cost"] > 60 else None
+            b_ = ((kb_best[i_ - 1] if i_ else 0.0) + v_) if v_ is not None else -1.0
+            kb_take[i_] = b_ > kb_best[i_]; kb_best[i_ + 1] = max(kb_best[i_], b_)
+        i_ = len(kb_cands) - 1
+        while i_ >= 0:
+            if kb_take.get(i_): KEPT_BIND.insert(0, kb_cands[i_]); i_ -= 2
+            else: i_ -= 1
+        for c_ in KEPT_BIND:
+            hub_ = c_["kh"].get("hub") or next((nm_ for nm_, a_ in BIND_AREA.items() if a_ == c_["area"]), None) or f"{c_['kh']['npc']}'s inn"
+            from_, until_ = PI[c_["kt"]]["title"], PI[c_["run"][-1]]["title"]
+            for t_ in c_["run"]:
+                PP_, add_ = kb_part(t_), 0.0
+                for st in PP_["steps"]:
+                    if st.get("cond"): continue
+                    if st["kind"] == "H":
+                        st.update(keep_area=c_["area"], keep_hub=hub_, keep_from=from_, keep_until=until_)
+                        add_ -= st.get("travel_s", 0) + st.get("act_s", 0)        # the planned character skips the bind
+                    elif st["kind"] == "S":
+                        st["skip_area"] = c_["area"]; add_ += st.get("saved", 0)    # and runs where the hearth was
+                PP_["secs"] += add_; PI[t_]["secs"] = PP_["secs"]
+            PP_ = kb_part(c_["run"][-1])
+            PP_["steps"].append(dict(kind="S", q=None, p=tuple(c_["kh"]["p"]), g=None, o=None, gate=[], inbound=False, saved=c_["gain"], hub=hub_,
+                                    last=True, kept_area=c_["area"], kept_from=from_, part=PP_["steps"][-1].get("part"), level=PP_["end"],
+                                    travel_s=HS_CAST, act_s=0.0, xp=0, kxp=0, dxp=0, kills=0, cond=False, yards=0, dir=None))
+            PP_["secs"] += HS_CAST
+            PI[c_["run"][-1]].update(secs=PP_["secs"], last=list(c_["kh"]["p"]), kept_hs=hub_)
+            say(f"kept bind: {' + '.join(PI[t_]['title'] for t_ in c_['run'])} keep the stone at {hub_} ({from_}): the way on "
+                f"{(c_['gain'] + c_['via'] + HS_CAST) / 60:.1f} -> {(c_['via'] + HS_CAST) / 60:.1f} min, their own hearths {c_['cost'] / 60:.1f} min")
     # the planned character
     x, cont, prev, t_guides, t_grind, t_travel = x_ref, cont_ref, None, 0.0, 0.0, 0.0
     ks_ = [k_ for (n_, k_) in PI if n_ == ref]
@@ -6446,6 +6533,9 @@ if __name__ == "__main__":
         lines, ask = gap_text(r["x_out"] + sum(x_ for _, x_ in P.get("catch_next", [])), nxt); L += lines
         L.append(INN_LINE)
         here = r.get("cont_out", r["continent"])            # where this guide really ends
+        if r.get("kept_hs") and r2["continent"] != here:
+            L.append(f"    >>|cRXP_WARN_The hearth above takes you across:|r your hearthstone is still set to {r['kept_hs']}. "
+                     f"Without it:")
         if r2["continent"] != here:
             L.append(f"    >>|cRXP_WARN_{r2['zone']} is on the other continent.|r Cross by boat: Menethil Harbor (Wetlands) sails to Auberdine "
                      f"(Darkshore) and to Theramore (Dustwallow Marsh), Booty Bay (Stranglethorn) to Ratchet (The Barrens). Stormwind and "
@@ -6891,6 +6981,37 @@ if __name__ == "__main__":
         if XP_60 - r["x_out"] > 0:
             out = catch_up([(n, k, max(r["x_before"], XP_AT[r["arrive"]]), 0, 0)], XP_60 - r["x_out"], "level 60", to60=True)
             if out: BUILT[n][0]["parts"][k]["catch60"] = _stops_of(out, 0)
+    # The hearthstone over the chain: each guide part plans its hearths with the stone ready at its start; on the chain's
+    # clock (the parts with their grind stops and the ways between them) the hearth before may be less than an hour back.
+    # Such a hearth step stays in the guide (it closes by itself while the stone cools down) but the planned character
+    # runs that leg instead: the plan counts it so.
+    if order and all(t_[0] in BUILT for t_ in order):
+        ks_ = [k_ for (n_, k_) in PI if n_ == ref and n_ in BUILT]
+        hs_clock, hs_last, hs_late = 0.0, -1e18, []
+        for t_ in ([(ref, max(ks_))] if ks_ else []) + list(order):
+            PP_ = BUILT[t_[0]][0]["parts"][t_[1]]
+            hs_clock += PI[t_]["travel_secs"] if PI[t_].get("kind") == "chain" else 0.0
+            add_ = 0.0
+            for st in PP_["steps"]:
+                if st.get("cond"): continue
+                if st["kind"] == "S" and not st.get("skip_area"):
+                    if hs_clock - hs_last >= HS_COOLDOWN: hs_last = hs_clock
+                    else:
+                        st["on_cooldown"] = True; add_ += st.get("saved", 0); hs_late.append((PI[t_]["title"], st.get("saved", 0)))
+                        hs_clock += st.get("saved", 0)
+                if st["kind"] == "H" and st.get("keep_area"): continue
+                if st["kind"] == "S" and st.get("skip_area"): hs_clock += st.get("saved", 0); continue
+                hs_clock += st.get("travel_s", 0) + (st.get("act_s", 0) if "act_s" in st else st.get("secs", 0))
+            if add_:
+                PP_["secs"] += add_; PI[t_]["secs"] = PP_["secs"]
+                if t_ in order: t_guides += add_
+        for t_ in PI:
+            if t_[0] in BUILT and t_[1] < len(BUILT[t_[0]][0]["parts"]):
+                PP_ = BUILT[t_[0]][0]["parts"][t_[1]]
+                used_ = [st for st in PP_["steps"] if st["kind"] == "S" and not st.get("cond") and not st.get("skip_area") and not st.get("on_cooldown")]
+                PP_["hearths"], PP_["hearth_saved"] = len(used_), sum(st.get("saved", 0) for st in used_)
+        if hs_late: say(f"hearths on cooldown from the guide before: {len(hs_late)}, {sum(x_ for _, x_ in hs_late) / 60:.1f} min run instead "
+                        f"({', '.join(f'{a_} {b_ / 60:.1f}' for a_, b_ in hs_late)})")
     built = [BUILT[n] for n in names]          # the finished guides as a list (never_picked_up() reads it by this name)
     emit_order = [(n, k) for n in sorted(STARTERS & set(names)) for k in range(len(BUILT[n][0]["parts"]))] + \
                  [t for t in order if t[0] in BUILT] + [t for t in SIDE if t[0] in BUILT]
