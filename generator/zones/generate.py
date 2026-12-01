@@ -2789,7 +2789,11 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                 n_, gs, who = camp(reach, lvl, _targets | own, 25, max(0, 6 - gn))
                 act += gs; gn += n_; gwho = gwho or who; tg += gs
         if v["escort"] and prev is not None and prev.get("q") == s0["q"] and prev["kind"] == "A":
-            tr = max(yards(prev["p"], s0["p"]) / WALK_YPS, 180.0); act += 3 * KILL_SEC      # walked, with ambushes
+            # an escort: the way is walked at the escorted NPC's pace (at least 3 minutes), with ambushes. The part of it
+            # beyond the ordinary ride is work, not travel (same total; the guide's travel line still shows the whole walk)
+            esc_ = max(yards(prev["p"], s0["p"]) / WALK_YPS, 180.0)
+            act += esc_ - tr + 3 * KILL_SEC
+            if note is not None: note["escort_s"] = esc_ - tr
         elif (v["q"].get("24") or 0) & 2 and not r["kills"] and not any(x.get("picks") for x in subs):
             act += EVENT_SEC             # the data flags a scripted event (wait, defend or follow): not a click
         if note is not None and gn: note["guards"] = (gn, gwho[0], gwho[1])
@@ -3028,7 +3032,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     prev = None
     for s0 in steps:
         s0["yards"], s0["dir"], s0["travel_s"] = 0, None, 0
-        s0.pop("guards", None)
+        s0.pop("guards", None); s0.pop("escort_s", None)
         if s0.get("cond"):
             # optional steps: a character without the quest skips them, so they cost the plan no time
             s0["act_s"] = 0
@@ -4374,7 +4378,7 @@ def emit_part(z, P, k, suggestions):
         _pin_prev_w = _pin_prev
         if s["kind"] not in "SB" and here_pin: _pin_prev = here_pin
         if s.get("yards", 0) >= 500 and s["kind"] not in "SB" and (geo_ >= 500 or not same_):
-            mins = s["travel_s"] / 60
+            mins = (s["travel_s"] + s.get("escort_s", 0)) / 60        # an escort's way at its walking pace
             if same_ and s.get("yards"): mins *= geo_ / s["yards"]      # minutes for the yards printed, not the route model's leg
             how = "into the next zone" if s["dir"] == "zone" else f"{compass(_pin_prev_w, here_pin) if same_ else s['dir']}, about {int(round(geo_, -1)):,} yards"
             if s.get("swim"): how += ", part of it across water (swim, or take a boat if one runs)"
