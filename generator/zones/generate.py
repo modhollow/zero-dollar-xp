@@ -2157,6 +2157,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     away = {i for i in unl if quests[i]["inbound"]}
     unl_end = {i: quests[i]["ends"][0].pts[0] for i in unl if quests[i]["ends"]}       # where each of them is handed in
     def far_from(p_, e_): return e_[2] != p_[2] or yards0(p_, e_) > LEAVE_YD
+    if not any(not v["inbound"] for v in quests.values()): return None, stats        # every quest of its own was left out
     level = min(max(1, min(v["req"] for v in quests.values() if not v["inbound"]), lo), hi)
     level = max(level, entry)
     xp_bank, pool, olog, acc_seq = 0, collections.Counter(), [], {}
