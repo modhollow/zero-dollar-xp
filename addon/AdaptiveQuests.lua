@@ -2468,7 +2468,7 @@ XP.Setup = function()
         for _, el in ipairs(step.elements or {}) do
             if el.textOnly and not el.tag and type(el.text) == "string" and el.text ~= "" and not el.aqBare then
                 local t = OriginalText(el) or ""
-                if t:find("About [%d,]+ kills?") then return el end
+                if t:find("[Aa]bout [%d,]+ kills?") then return el end
                 first = first or el
             end
         end
@@ -2547,8 +2547,7 @@ XP.Setup = function()
         end
         local each = (Round(hi) - Round(lo) >= 5) and fmt("%s-%s", Comma(lo), Comma(hi)) or Comma(here)
         if math.abs(here - planned) <= math.max(1, planned * 0.05) then
-            -- as planned: nothing to add to the step, but for an elite the plan's assumption is said
-            return elite and "Elite, counted as normal mobs: an elite pays double in Classic (not confirmed on Forever)" or nil, false
+            return nil, false          -- as planned: nothing to add to the step
         end
         local poor = here < planned * 0.5
         return fmt("At your level (%d): about %s XP each (planned %s at %d)%s%s", L, each, Comma(planned), planLevel,
