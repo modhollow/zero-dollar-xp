@@ -7361,23 +7361,25 @@ if __name__ == "__main__":
                 # others is split into one step per kind at the same place, so that each can carry its own gate
                 groups_ = [g_ for g_ in (left & shared, (left & gated) - shared, left - shared - gated) if g_]
                 subs = [lines]
-                # a run's side step (#completewith ..._runN) holds all the run's quests: it is never split (its first pieces
-                # would lose #completewith and hold the guide) and, holding more than one kind, gets no gate; the run's
-                # finish tick closes it, and the line of a quest done or not held asks for nothing
+                # a run's side step (#completewith ..._runN) holds all the run's quests. Only the quests an earlier part also
+                # has go to a side step of their own (it closes once that part has handed them in); the rest stays one side
+                # step, without a gate when it holds quests that wait for a zone guide's quest and others. Every piece keeps
+                # #completewith (a piece without it would hold the guide); the run's finish tick closes them.
                 run_step_ = any(re.match(r"\s*#completewith \S*_run\d+\s*$", l_) for l_ in lines)
-                if len(groups_) > 1 and not run_step_:
+                if run_step_: groups_ = [g_ for g_ in (left & shared, left - shared) if g_]
+                if len(groups_) > 1:
                     nm_ = {q_: clean((Q.get(q_) or {}).get("1")) for q_ in left}
                     def of_quest(l_):
                         q_ = quest_of(l_)
                         if q_ is not None: return q_
                         return next((x_ for x_, n2_ in nm_.items() if n2_ and l_.startswith("    >>") and
                                      (f"_{n2_}:|r" in l_ or f"_{n2_} (quest text):|r" in l_)), None)
-                    def last_only(l_): return re.match(r"\s*(#label|#completewith|\.xp)\b", l_)
+                    def last_only(l_): return re.match(r"\s*(#label|\.xp)\b" if run_step_ else r"\s*(#label|#completewith|\.xp)\b", l_)
                     subs = [[lines[0]] + [l_ for l_ in lines[1:] if of_quest(l_) in g_ or
                                           (of_quest(l_) is None and (i2_ == len(groups_) - 1 or not last_only(l_)))]
                             for i2_, g_ in enumerate(groups_)]
                 for sub in subs:
-                    sq = quests_in("\n".join(sub)) if not (run_step_ and len(groups_) > 1) else set()
+                    sq = quests_in("\n".join(sub))
                     gates = []
                     if sq and sq <= shared:             # closes by itself once the earlier part has handed them in
                         gates.append("    .isQuestAvailable " + ",".join(map(str, sorted(sq))))
