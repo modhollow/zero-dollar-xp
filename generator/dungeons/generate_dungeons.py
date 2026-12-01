@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dq_data import Data, clean, pos
 from dq_model import Model, DUNGEONS
 from dq_verdicts import Verdicts
-from dq_who import Who
+from dq_who import Who, VALID
 import dq_config as CFG
 
 DATA, QDB, QUESTIE, OUT = sys.argv[1:5]
@@ -337,7 +337,7 @@ def describe(o, inside=False):
         return "Kill |cRXP_ENEMY_%s|r%s" % (lua_safe(o["name"]), tag)
     if k == "object": return "Use |cRXP_PICK_%s|r" % lua_safe(o["name"])
     if k == "event": return "|cRXP_WARN_Event:|r " + lua_safe(o["name"])
-    if k == "unknown": return "|cRXP_WARN_The database has no objectives for this quest: go by the text above|r"
+    if k == "unknown": return "|cRXP_WARN_Objectives not on record: see your quest log|r"
     if k == "reputation": return "Reach the reputation the quest asks for"
     if k == "spell": return lua_safe(o["name"])
     item = "{icon:%d}[|cRXP_LOOT_%s|r]" % (o["ids"][0], lua_safe(o["name"]))
@@ -923,6 +923,7 @@ def xp_note(q):
     x = xp_of(q)
     return " (+%s XP)" % fmt_xp(x) if x else ""
 
+RUN_NOTES = []        # a run where one character would see more than one race or class step (printed at the end)
 NEXT_MAIN = "#completewith @NEXT_MAIN@"     # placeholder: closed by the next step that is not a side step
 
 def npc_rule(loc):
@@ -937,7 +938,7 @@ class Writer:
         self.hinted = False
         self.abbr = "dq%d" % info["id"]
         self.level0 = info["level0"]
-        self.pending, self.nlab = [], 0
+        self.pending, self.pending_who, self.nlab = [], [], 0
         self.verdict_steps = []           # (step number, NPC name, kind) for the notes file
         # quests started or finished at an NPC that needs a standing or a condition: their other steps say so
         self.gated_start, self.gated_end = {}, {}
@@ -991,7 +992,12 @@ class Writer:
         """A side step written with NEXT_MAIN is closed by the next step that is not itself a side step: that step
         gets a label (or keeps its own). '#completewith next' is not used for these: the addon closes it only when
         step n+1 is done, and n+1 is often another side step (GuideWindow.lua:698-713). A step with a race or class
-        filter ("step << Paladin") is never that step: other characters do not see it."""
+        filter ("step << Paladin") is never that step: other characters do not see it.
+        At most two side steps are open at once for any character, so that no more than three steps are on screen:
+        a third one is preceded by a step that closes the first two (flush)."""
+        if NEXT_MAIN in lines and self.pending:
+            mine = W.covers(who)
+            if any(sum(1 for w_ in self.pending_who if c in W.covers(w_)) >= 2 for c in mine): self.flush()
         if self.pending and not who and not any(l.startswith("#completewith") for l in lines):
             lab = next((l.split(None, 1)[1] for l in lines if l.startswith("#label ")), None)
             if lab is None:
@@ -1000,13 +1006,7 @@ class Writer:
                 lines = ["#label " + lab] + lines
             for idx in self.pending:
                 self.L[idx] = "    #completewith " + lab
-                if re.search(r"_run\d+$", lab):
-                    # the next main step is the end of a run: these side steps stay open until the run is ticked
-                    j = idx + 1
-                    while j < len(self.L) and not self.L[j].startswith("step"):
-                        self.L[j] = self.L[j].replace("closes by itself when you do the next one", "closes by itself when you tick the run as finished")
-                        j += 1
-            self.pending = []
+            self.pending, self.pending_who = [], []
         lines = self.resolve_travel(lines, who)
         # the same bring line or level line twice in one step (two quests of one NPC): once is enough
         seen_, kept = set(), []
@@ -1016,9 +1016,14 @@ class Writer:
         lines = kept
         self.L.append("step << " + who if who else "step")
         for l in lines:
-            if l == NEXT_MAIN: self.pending.append(len(self.L))
+            if l == NEXT_MAIN: self.pending.append(len(self.L)); self.pending_who.append(who)
             self.L.append("    " + l)
         self.steps += 1
+    def flush(self):
+        """A step that closes the side steps still open: before a run (none stays on screen through it), before a third
+        open side step, and before the guide's last step (the guide is never past its last step)."""
+        self.step([">>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them",
+                   "+Tick this when you are done with them, or to go on without them"])
     def verdict_lines(self, r, quests, inside=False):
         """The lines a talk step at a rule NPC carries: the verdict's sentence, and where the sources disagree on
         the standing, that sentence too. Out in the world the step is a side step, so it says how it ends."""
@@ -1186,11 +1191,30 @@ class Writer:
             i += 1
     def inside_work(self, q):
         return any(p["where"] == "inside" for p in self.i["parts"].get(q, []))
-    def quest_text(self, q, limit=300):
-        t = lua_safe(" ".join(D.Q[q].get("8") or []))
-        if not t: return [">>|cRXP_WARN_%s:|r (no quest text on record)" % qname(q)]
-        if len(t) > limit: t = t[:limit].rsplit(" ", 1)[0] + "..."
-        return [">>|cRXP_WARN_%s:|r %s" % (qname(q), t)]
+    def keep_line(self, o):
+        """Whether an objective keeps an instruction line beside the addon's own objective line (which shows the game's
+        objective text): only where it says what that text does not (a corrected objective, an NPC that needs a
+        standing or a condition, an item that does not drop, an item two quests share)."""
+        k = o["kind"]
+        if (o.get("q"), o.get("idx")) in CFG.OBJ_LINE: return True
+        if k in ("creature", "killcredit") and o.get("talk"): return any(V.rule(n) for n in o["ids"])
+        if k == "item": return bool(o.get("shared")) or not o.get("srcs")
+        return False
+    def objective_lines(self, q, part, inside=False):
+        """A part's objectives, one line each: the addon's objective line (`.complete` ticks itself), and an instruction
+        line only where keep_line says so. Where the objectives cannot be named by number: their instructions and a tick
+        box (in the open world), or one line (in a run, whose step the 'finished inside' tick closes). No objectives on
+        record: one line that says so. No quest text anywhere: the quest log has it."""
+        cl = self.complete_lines(q, part)
+        nm = qname(q)
+        def say(t): return ">>|cRXP_WARN_%s:|r %s" % (nm, t) if inside else ">>" + t
+        if any(o["kind"] == "unknown" for o in part["objs"]):
+            return [">>|cRXP_WARN_%s:|r objectives not on record: see your quest log" % nm] + cl
+        if any(l.startswith("+") for l in cl):
+            ds = [d_ for d_ in (describe(o, True) for o in part["objs"]) if d_]
+            if inside: return [say("; ".join(ds) or "see your quest log")]
+            return [say(d_) for d_ in ds] + cl
+        return [say(d_) for d_ in (describe(o, True) for o in part["objs"] if self.keep_line(o)) if d_] + cl
     def complete_lines(self, q, part):
         """`.complete` lines for one part of a quest. Whole quest in one place: every objective. Part of a mixed quest:
         the objective numbers are only reliable when all objectives are of one kind; otherwise a tick box."""
@@ -1233,13 +1257,12 @@ class Writer:
             pass
         else:
             self.i["gaps"].append((q, "open-world objective with no location on record"))
-            lines.append(">>|cRXP_WARN_No location on record for this: go by the quest text and your map|r")
-        lines += self.quest_text(q) + self.dependent_lines(q) + self.cond_lines([a])
+            lines.append(">>|cRXP_WARN_No location on record for this: go by your quest log and your map|r")
+        lines += self.dependent_lines(q) + self.cond_lines([a])
         if q in self.sideq: lines.append(">>|cRXP_WARN_%s|r" % lua_safe(self.sideq[q]))
         if q in CFG.OBJ_NOTES: lines.append(">>|cRXP_WARN_%s|r" % lua_safe(CFG.OBJ_NOTES[q]))
         for o in part["objs"]:
             d_ = describe(o, True)
-            if d_: lines.append(">>" + d_)
             if d_ and not o.get("talk") and o.get("rank") in ("elite", "rare elite", "boss"): lines.append(">>|cRXP_WARN_%s is %s: bring help|r" % (lua_safe(o["name"]), o["rank"]))
             if d_ and o["kind"] == "item":
                 # the item drops from elites (Foreman Thistlenettle, the undead miners)
@@ -1248,7 +1271,7 @@ class Writer:
         if pins and q in self.i["coreset"] and self.near_dungeon(pins[0]):
             lines.append(">>|cRXP_WARN_This is at the dungeon itself (outside the entrance, or in the open part of it): do it on the way in|r")
         if q in self.gated_start or q in self.sideq: lines.append(">>|cRXP_WARN_This step closes by itself when you do the next one.|r")
-        lines += self.complete_lines(q, part) + self.mob_lines(part)
+        lines += self.objective_lines(q, part) + self.mob_lines(part)
         self.step(lines, self.wq(q))
     def near_dungeon(self, pin):
         w = D.world(*pin)
@@ -1278,8 +1301,7 @@ class Writer:
         else:
             where = " (it should be in %s)" % D.area_name(loc.area) if loc.area and loc.area > 0 else ""
             self.i["gaps"].append((q, "no starting place on record"))
-            lines.append(">>|cRXP_WARN_The database has no starting place for this quest%s. Its text:|r" % where)
-            lines += self.quest_text(q)
+            lines.append(">>|cRXP_WARN_The database has no starting place for this quest%s.|r" % where)
             lines += self.accept_lines(a)
         self.step(lines, self.wq(q))
     def odd_turnin(self, a):
@@ -1287,8 +1309,8 @@ class Writer:
         where = " (it should be in %s)" % D.area_name(loc.area) if loc.area and loc.area > 0 else ""
         self.i["gaps"].append((q, "no hand-in place on record"))
         lines = [NEXT_MAIN] if q in self.gated_start or q in self.sideq else []
-        lines += [">>|cRXP_WARN_The database has no hand-in place for this quest%s. Its text:|r" % where]
-        lines += self.quest_text(q) + self.cond_lines([a])
+        lines += [">>|cRXP_WARN_The database has no hand-in place for this quest%s.|r" % where]
+        lines += self.cond_lines([a])
         lines += self.turnin_lines(a)
         self.step(lines, self.wq(q))
 
@@ -1313,9 +1335,7 @@ class Writer:
                     else: lines.append(".accept %d >>Accept %s (inside %s%s)" % (a.q, qname(a.q), ename, ", from " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 elif a.kind == "turnin": lines.append(".turnin %d >>Turn in %s (inside %s%s)" % (a.q, qname(a.q), ename, ", to " + a.loc.name + self.short_note(a.loc) if a.loc.name else ""))
                 else:
-                    if any(o["kind"] == "unknown" for o in a.part["objs"]): lines += self.quest_text(a.q)   # "go by the text above"
-                    lines += [">>Inside %s: %s" % (ename, d_) for d_ in (describe(o, True) for o in a.part["objs"]) if d_]
-                    lines += self.complete_lines(a.q, a.part)
+                    lines += [l_.replace(">>", ">>Inside %s: " % ename, 1) if l_.startswith(">>") else l_ for l_ in self.objective_lines(a.q, a.part)]
             self.step(lines, who_)
         self.zone, self.where_who, self.dirty = None, {}, False
 
@@ -1334,30 +1354,101 @@ class Writer:
         out += [t_[2] for t_ in o.get("srcs") or []]
         return out
     def place(self, a):
-        """Where a pickup or hand-in of the run is made: inside, or at the door (step out and straight back in)."""
-        return "|cRXP_WARN_At the door (step out, same instance):|r " if getattr(a, "door", False) else "|cRXP_WARN_Inside:|r "
+        """Where a pickup or hand-in of the run is made, after the NPC's name: inside, or at the door (step out and
+        straight back in)."""
+        return ", at the door: step out, same instance" if getattr(a, "door", False) else ""
+    def by_whom(self, loc, a, more=()):
+        """The NPC or object of a pickup or hand-in in the run, and what else the line says (the XP first, as readers of
+        this file take it from "(+N XP"), in one parenthesis."""
+        w_ = "click |cRXP_PICK_%s|r" % loc.name if loc.kind == "object" else "|cRXP_FRIENDLY_%s|r" % loc.name if loc.kind == "npc" and loc.name else ""
+        t_ = "; ".join(x_ for x_ in list(more) + [w_ + self.place(a) if w_ else ""] if x_)
+        return " (%s)" % t_ if t_ else ""
+    def xp_word(self, q):
+        x = xp_of(q)
+        return ["+%s XP" % fmt_xp(x)] if x else []
+    def run_quest(self, q, lst, pre_tins):
+        """One quest's lines in its run step: the pickup, the objectives and the hand-in, one line each, each ticking
+        itself. A line of its own, headed by the quest's name, only for what those lines cannot say (a condition of the
+        NPC, a note, an objective the game does not name). No quest text: the quest log has it.
+        Returns (wing, lines, [(NPC, verdict kind)]); the run step puts a quest's lines under its wing's line."""
+        info = self.i
+        nm = qname(q)
+        def say(t): return ">>|cRXP_WARN_%s:|r %s" % (nm, t)
+        lines, verdicts = [], []
+        acc = next((a for a in lst if a.kind == "accept"), None)
+        tin = next((a for a in lst if a.kind == "turnin"), None)
+        objs = [a for a in lst if a.kind == "obj"]
+        names = [x_.loc.name for x_ in [acc, tin] + pre_tins if x_] + [n_ for a in objs for o in a.part["objs"] for n_ in self.obj_names(o)]
+        wing = self.wing(names)
+        for pt in pre_tins:
+            lines.append(".turnin %d >>Turn in %s first%s" % (pt.q, qname(pt.q), self.by_whom(pt.loc, pt, self.xp_word(pt.q))))
+        if acc:
+            loc = acc.loc
+            if q in NOTES: lines.append(say(lua_safe(NOTES[q])))
+            cn = CFG.CHAIN_NOTES.get(info["id"], {}).get(q)
+            if cn: lines.append(say(lua_safe(cn)))
+            lines += self.bring_line(q)
+            req = D.Q[q].get("4") or 1
+            if req > self.level0:
+                lines.append(".xp %d >>|cRXP_WARN_%s:|r needs level %d%s" % (req, nm, req, " by the database (%s)" % lua_safe(CFG.LEVEL_NOTE[q]).rstrip(".") if q in CFG.LEVEL_NOTE else ""))
+            if loc.kind == "item":
+                srcs = drop_sources(loc.id, 2)[0] if loc.id else []
+                if not srcs: info["gaps"].append((q, "starts from an item with no source on record; presumed to drop inside"))
+                frm = " or ".join(SRC_COLOR[s_[0]] % s_[2] for s_ in srcs) or "a source not on record (presumed inside)"
+                lines += [".collect %d,1,%d" % (loc.id, q), ".accept %d >>Accept %s (use the item; from %s)" % (q, nm, frm), ".use %d" % loc.id]
+            elif loc.note == "nostart":
+                info["gaps"].append((q, "no starting place on record; presumed to start inside"))
+                lines.append(".accept %d >>Accept %s (starting place not on record: presumed inside)" % (q, nm))
+            else:
+                r = npc_rule(loc)
+                if r:
+                    lines += [say(l_[2:]) for l_ in self.verdict_lines(r, [q], inside=True)]
+                    verdicts.append((loc.name, r["kind"]))
+                lines.append(".accept %d >>Accept %s%s" % (q, nm, self.by_whom(loc, acc)))
+                if loc.kind == "npc" and loc.name and "," not in loc.name: lines.append(".target " + loc.name)
+        if q in CFG.OBJ_NOTES and (objs or not info["parts"].get(q)): lines.append(say(lua_safe(CFG.OBJ_NOTES[q])))
+        for a in objs:
+            for o in a.part["objs"]:
+                if o["kind"] == "unknown": info["gaps"].append((q, "no objectives on record; the step says to see the quest log"))
+                elif not o.get("ds") and o["kind"] in ("creature", "killcredit", "object", "item"):
+                    info["gaps"].append((q, "objective \"%s\" has no location on record; presumed inside" % o["name"]))
+            lines += self.objective_lines(q, a.part, inside=True) + self.mob_lines(a.part)
+        if tin:
+            loc = tin.loc
+            for e, part in info["elsewhere"].get(q, []):
+                ds = [d_ for d_ in (describe(o, True) for o in part["objs"]) if d_]
+                lines.append(say("also needs, from %s: %s" % (dname(e), "; ".join(ds) or "part of its objectives")))
+            if info["bring"].get(q) and not info["parts"].get(q):
+                lines += self.bring_line(q) + [".complete %d,%d" % (q, o["idx"]) for o in info["bring"][q]]
+            if loc.note == "noend":
+                info["gaps"].append((q, "no hand-in place on record; presumed to be handed in inside"))
+                lines.append(".turnin %d >>Turn in %s (%s)" % (q, nm, "; ".join(self.xp_word(q) + ["hand-in place not on record: presumed inside"])))
+            else:
+                r = npc_rule(loc)
+                if r and not (acc and acc.loc.kind == "npc" and acc.loc.id == loc.id):
+                    lines += [say(l_[2:]) for l_ in self.verdict_lines(r, [q], inside=True)]
+                    verdicts.append((loc.name, r["kind"]))
+                lines.append(".turnin %d >>Turn in %s%s" % (q, nm, self.by_whom(loc, tin, self.xp_word(q))))
+                if loc.kind == "npc" and loc.name and "," not in loc.name: lines.append(".target " + loc.name)
+            if q in CFG.CONTINUES: lines.append(say(lua_safe(CFG.CONTINUES[q])))
+        return wing, lines, verdicts
     def run_segment(self, seg):
+        """A run: one step with everything inside, one line per pickup, objective and hand-in (each ticks itself), and a
+        step to tick when the group is finished inside, which closes it. A race or class quest has its lines in a step
+        of its own beside it, shown only to those characters. So a character sees at most three steps in a run: the
+        run's step, the one for their race or class, and the tick. Side steps still open are closed before it."""
         info, did, name = self.i, self.i["id"], self.i["name"]
         n, runs = seg["n"], info["runs"]
         label = "%s_run%d" % (self.abbr, n)
-        head = "Run %d of %d" % (n, runs) if runs > 1 else "The run"
-        ent = info["entrance"]
-        lines = ["#completewith " + label]
+        if self.pending: self.flush()
         gl = []
-        for (a, x, y) in ent[:2]:
+        for (a, x, y) in info["entrance"][:2]:
             m = D.AREA2MAP.get(a)
             if m: gl.append(".goto %d,%.1f,%.1f%s" % (m, x, y, "" if not gl else ",0"))
-        lines += gl
-        where = " and ".join("%s (%.0f, %.0f)" % (D.area_name(a), x, y) for a, x, y in ent[:2]) or "no entrance on record"
-        lines.append(">>|cRXP_WARN_%s: %s.|r Entrance: %s. Everything listed below this stays on screen until it is done or you tick the run as finished" % (head, name, where))
-        if did in CFG.ENTRANCE_NOTE: lines.append(">>|cRXP_WARN_%s|r" % lua_safe(CFG.ENTRANCE_NOTE[did]))
-        lines.append("+Go to the entrance of %s with your group" % name)
-        whos = {self.wq(a.q) for a in seg["acts"]}
-        run_who = "" if "" in whos else "/".join(sorted({p_ for w_ in whos for p_ in w_.split("/")}))
-        self.step(lines, run_who)
+        header = gl + [">>|cRXP_WARN_%s: %s|r" % ("Run %d of %d" % (n, runs) if runs > 1 else "The run", name)]
         byq = collections.OrderedDict()
         for a in seg["acts"]: byq.setdefault(a.q, []).append(a)
-        # a lead-in handed in to the NPC that gives its follow-up in this run: one step, hand-in first
+        # a lead-in handed in to the NPC that gives its follow-up in this run: hand-in first, with the follow-up's lines
         pre_tin = collections.defaultdict(list)
         for q, lst in list(byq.items()):
             t_ = D.Q[q].get("27")
@@ -1365,65 +1456,47 @@ class Writer:
                 acc_t = next((a for a in byq[t_] if a.kind == "accept"), None)
                 if acc_t and acc_t.loc.kind == lst[0].loc.kind and acc_t.loc.id == lst[0].loc.id and self.wq(q) == self.wq(t_):
                     pre_tin[t_].append(lst[0]); del byq[q]
-        for q, lst in byq.items():
-            lines = ["#completewith " + label]
-            acc = next((a for a in lst if a.kind == "accept"), None)
-            tin = next((a for a in lst if a.kind == "turnin"), None)
-            objs = [a for a in lst if a.kind == "obj"]
-            for pt in pre_tin.get(q, []):
-                lines.append(">>" + self.place(pt) + self.wing([pt.loc.name]) + self.who(pt.loc) + " |cRXP_WARN_(hand in %s first, then take %s)|r" % (qname(pt.q), qname(q)))
-                lines += self.turnin_lines(pt)
-            if acc:
-                loc = acc.loc
-                if loc.kind == "item":
-                    srcs = drop_sources(loc.id, 3)[0] if loc.id else []
-                    frm = ", ".join(SRC_COLOR[s[0]] % s[2] for s in srcs)
-                    guess = " |cRXP_WARN_(source not on record: presumed inside)|r" if not frm else ""
-                    if not frm: info["gaps"].append((q, "starts from an item with no source on record; presumed to drop inside"))
-                    lines.append(">>|cRXP_WARN_Inside:|r get {icon:%d}[|cRXP_LOOT_%s|r]%s%s, then use it to start the quest" % (loc.id, loc.name, " from " + frm if frm else "", guess))
-                    lines += self.level_gate(q) + [".collect %d,1,%d" % (loc.id, q), ".accept %d >>Accept %s" % (q, qname(q)), ".use %d" % loc.id]
-                elif loc.note == "nostart":
-                    info["gaps"].append((q, "no starting place on record; presumed to start inside"))
-                    lines.append(">>|cRXP_WARN_Inside (presumed): the database has no starting place for this quest.|r")
-                    lines += self.quest_text(q) + self.accept_lines(acc)
-                else:
-                    r = npc_rule(loc)
-                    if r:
-                        lines += self.verdict_lines(r, [q], inside=True)
-                        self.verdict_steps.append((self.steps + 1, loc.name, r["kind"]))
-                    lines.append(">>" + self.place(acc) + self.wing([loc.name]) + self.who(loc, r))
-                    lines += self.accept_lines(acc)
-                    if loc.kind == "npc" and loc.name and "," not in loc.name: lines.append(".target " + loc.name)
-            here = (tin.loc.name if tin and tin.loc.kind == "npc" else None) or (acc.loc.name if acc and acc.loc.kind == "npc" else None)
-            for a in objs:
-                if not acc: lines += self.quest_text(q) + self.dependent_lines(q, here)
-                elif not any(l.startswith(">>|cRXP_WARN_" + qname(q)) for l in lines): lines += self.quest_text(q)
-                if q in CFG.OBJ_NOTES and not any(CFG.OBJ_NOTES[q] in l for l in lines): lines.append(">>|cRXP_WARN_%s|r" % lua_safe(CFG.OBJ_NOTES[q]))
-                started_from = acc.loc.id if acc and acc.loc.kind == "item" else None
-                lines += [">>" + self.wing(self.obj_names(o)) + d_ for o, d_ in ((o, describe(o, True)) for o in a.part["objs"])
-                          if d_ and not (o["kind"] == "item" and o["ids"][0] == started_from)]
-                for o in a.part["objs"]:
-                    if o["kind"] == "unknown": info["gaps"].append((q, "no objectives on record; the step shows the quest text"))
-                    elif not o.get("ds") and o["kind"] in ("creature", "killcredit", "object", "item"): info["gaps"].append((q, "objective \"%s\" has no location on record; presumed inside" % o["name"]))
-                lines += self.complete_lines(q, a.part) + self.mob_lines(a.part)
-            if tin:
-                loc = tin.loc
-                if loc.note == "noend":
-                    info["gaps"].append((q, "no hand-in place on record; presumed to be handed in inside"))
-                    lines.append(">>|cRXP_WARN_Hand-in place not on record (presumed inside).|r")
-                    if not objs and not acc: lines += self.quest_text(q)
-                else:
-                    r = npc_rule(loc)
-                    if r and not (acc and acc.loc.kind == "npc" and acc.loc.id == loc.id):
-                        lines += self.verdict_lines(r, [q], inside=True)
-                        self.verdict_steps.append((self.steps + 1, loc.name, r["kind"]))
-                    lines.append(">>" + self.place(tin) + self.wing([loc.name]) + self.who(loc, r))
-                    if loc.kind == "npc" and loc.name and "," not in loc.name and not any(l == ".target " + loc.name for l in lines): lines.append(".target " + loc.name)
-                lines += self.turnin_lines(tin)
-            self.step(lines, self.wq(q))
+        # per race or class filter, per wing (quests with no wing first, then the wings in the order the run meets them)
+        # The order inside a step does not matter in play (every line is on screen and ticks itself), but a quest's lines
+        # never come before those of a quest of the run it needs (a prerequisite, its parent, the lead-in to it).
+        # Within that, a quest without a wing first, then the wings in the order the run meets them.
+        built = collections.OrderedDict((q, self.run_quest(q, lst, pre_tin.get(q, []))) for q, lst in byq.items())
+        wrank = {}
+        for q, (wg_, _l, _v) in built.items():
+            if wg_: wrank.setdefault(wg_, len(wrank) + 1)
+        qs_ = list(built)
+        def needs_(q):
+            a_, g_, p_ = M.prereqs(q)
+            lead_ = [x_ for x_ in qs_ if D.Q[x_].get("27") == q]
+            return {x_ for x_ in list(a_) + list(g_) + [p_] + lead_ if x_ in built and qs_.index(x_) < qs_.index(q)}
+        order_, left_ = [], list(qs_)
+        while left_:
+            q = min((x_ for x_ in left_ if needs_(x_) <= set(order_)), key=lambda x_: (wrank.get(built[x_][0], 0), qs_.index(x_)))
+            order_.append(q); left_.remove(q)
+        groups = collections.OrderedDict()
+        for q in order_:
+            wg_, l_, v_ = built[q]
+            g_ = groups.setdefault(self.wq(q), ([], []))
+            g_[0].append((wg_, l_)); g_[1].extend(v_)
+        whos = sorted(groups, key=lambda w_: w_ != "")
+        run_who = "" if "" in groups else "/".join(sorted({p_ for w_ in whos for p_ in w_.split("/")}))
+        for c in sorted(VALID):
+            k_ = [w_ for w_ in whos if w_ and c in W.covers(w_)]
+            if len(k_) > 1: RUN_NOTES.append("%s run %d: one character sees %d race or class steps (%s)" % (name, n, len(k_), ", ".join(k_)))
+        for i_, w_ in enumerate(whos or [run_who]):
+            parts_, verdicts = groups.get(w_, ([], []))
+            seen_, body, at_ = set(), [], ""
+            for wg_, lines in parts_:
+                if wg_ and wg_ != at_ and lines: body.append(">>" + wg_.strip()); at_ = wg_
+                for l_ in lines:
+                    # one NPC for several quests; a note two quests share (the same NPC's condition) once
+                    k_ = re.sub(r"^>>\|cRXP_WARN_[^|]*:\|r ", ">>", l_) if l_.startswith(">>") else l_
+                    if k_ in seen_ and (l_.startswith((".target ", ".mob ")) or k_ != l_): continue
+                    seen_.add(k_); body.append(l_)
+            for nm_, kind_ in verdicts: self.verdict_steps.append((self.steps + 1, nm_, kind_))
+            self.step(["#completewith " + label] + (header if i_ == 0 or "" not in groups else []) + body, w_)
         self.step(["#label " + label,
-                   ">>|cRXP_WARN_Anything not done stays in your quest log. Its hand-in step will wait for you: tick it to skip|r",
-                   "+Tick this when you are finished inside %s%s" % (name, " (run %d)" % n if runs > 1 else "")], run_who)
+                   "+Tick this when you are finished inside %s%s; what is not done stays in your quest log" % (name, " (run %d)" % n if runs > 1 else "")], run_who)
         self.zone, self.where_who, self.dirty = None, {}, False
         self.hinted = False
         self.after_run = True
@@ -1490,6 +1563,7 @@ def write_guide(info):
             "Known quest XP: %s%s." % (fmt_xp(sum(known)), " (%s no XP on record)" % pl(unknown, "quest has", "quests have") if unknown else "") if known else "No XP on record for these quests.",
             " Needs %d runs to finish everything." % info["runs"] if info["runs"] > 1 else "")]
     if quests: lines.append(">>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it")
+    if quests and did in CFG.ENTRANCE_NOTE: lines.append(">>|cRXP_WARN_Entrance:|r %s" % lua_safe(CFG.ENTRANCE_NOTE[did]))
     if limited:
         # class and race quests: their steps carry the addon's filter and show only to that character
         by = collections.OrderedDict()
@@ -1538,8 +1612,7 @@ def write_guide(info):
     if w.pending:
         # side steps still open: the guide's last step cannot close them (the guide is never past its last step),
         # so one step before it does
-        w.step([">>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them",
-                "+Tick this when you are done with them, or to go on without them"])
+        w.flush()
     w.step([">>|cRXP_WARN_%s is finished.|r Anything you skipped is still in your quest log" % name, "+Tick this to close the guide"])
     return head, w, level0
 
@@ -1551,7 +1624,7 @@ def write_report(guides, build_id):
     R.append("## How a guide runs\n")
     R.append("1. An overview step (tick it once), then a level step: the lowest level at which every quest in the guide can be taken.")
     R.append("2. Open-world steps: every pickup, and every quest that has to be done first, in travel order. A quest that needs a higher level than the guide's level step has its own level line in its pickup step.")
-    R.append("3. The run: an entrance step and one step per quest. These all stay on screen together until each is done, or until you tick \"finished inside\".")
+    R.append("3. The run: one step with every pickup, objective and hand-in inside, one line each (each ticks itself; the objective lines show the game's own objective text), and a step to tick when you are finished inside, which closes it. A race or class quest of the run has a step of its own beside it, shown only to those characters. Side steps still open are closed by a step of their own before the run, and no more than two are open at once, so no more than three steps are on screen at any point. No step shows the quest text: the quest log has it.")
     R.append("4. Hand-ins and whatever they unlock. If the dungeon's own chains need another run, the guide goes round again (Run 2 of 3, and so on).\n")
     R.append("Nothing skips itself. The addon's own skip conditions (`.isOnQuest`, `.isQuestComplete`, negative quest ids, level skips) are not used anywhere, so a step ends only when you do it or tick it. A hand-in you could not finish waits for you; tick it to move on, and the quest stays in your log.\n")
     R.append("## Install\n")
@@ -1565,7 +1638,7 @@ def write_report(guides, build_id):
     R.append("- **Loading.** On the Forever client the addon loads an embedded guide only when its header has a `#forever` line (`GuideLoader.lua` 661-681, `addon.game` is FOREVER). Every guide has one.")
     R.append("- **Data source.** Public QuestieDB source at the commit named in the repository README, not the copy that ships inside the game addon, which can be older or newer. A quest changed between the two follows the source.")
     R.append("- **Inside the dungeon.** No map pins, no boss order, no route. The run steps list what to kill, use and loot and stay on screen together.")
-    R.append("- **The nine new dungeons.** Many of their quests have no XP, no start or hand-in place, or no objectives on record. Those steps say so in game and show the quest text. \"Presumed inside\" means exactly that: a guess from the missing data.")
+    R.append("- **The nine new dungeons.** Many of their quests have no XP, no start or hand-in place, or no objectives on record. Those steps say so in game and point to the quest log. \"Presumed inside\" means exactly that: a guess from the missing data.")
     R.append("- **Left out on purpose** (listed per guide below): class quests, profession quests, quests behind reputation, repeatable quests, the Dungeon Set 2 chain, seasonal quests, Horde quests, quests Questie marks as not in the game. Raids are not covered.")
     R.append("- **Shadowfang Keep** has no quest every Alliance character can take: its guide holds race and class quests only (Paladin, Warlock, Rogue). **Ragefire Chasm** has no guide: all six of its quests are Horde only.")
     R.append("- **Routing.** Order is worked out from straight-line distances on the map, zone by zone, under the chain order. It does not know flight paths, boats, the tram, hearthstone or mage portals, so the long chains (Blackrock Spire, Blackrock Depths, Sunken Temple, Stratholme) cross continents more than a player with a hearthstone would.")
@@ -1664,6 +1737,7 @@ def main():
         print("  %-28s core %2d  first %2d  lead-ins %d  runs %d  steps %3d  blocked %d  stuck %d" % (
             i["name"], len(i["core"]), len([q for q in i["quests"] if q not in i["coreset"] and q not in i["crumbs"]]),
             len(i["crumbs"]), i["runs"], w.steps, len(i["blocked"]), len(i["stuck"])))
+    for n_ in RUN_NOTES: print("  note: " + n_)
 
 if __name__ == "__main__":
     main()
