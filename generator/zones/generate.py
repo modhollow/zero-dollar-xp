@@ -3209,6 +3209,17 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         P["travel_secs"] = sum(s["travel_s"] for s in S)
         P["hearths"] = sum(1 for s in S if s["kind"] == "S")
         P["hearth_saved"] = sum(s.get("saved", 0) for s in S if s["kind"] == "S")
+        # the walk the optional steps add for a player who has their quests (every race and class step left out): the
+        # legs through the optional steps as well, minus the planned character's legs. Not in the guide's hours.
+        def _walk_s(ss):
+            t_, prev_ = 0.0, None
+            for s in ss:
+                if s["kind"] in "BG": prev_ = None if s["kind"] == "B" else prev_; continue
+                if prev_ is not None and s["kind"] != "S" and prev_["kind"] != "S": t_ += yards(prev_["p"], s["p"]) / speed(s["level"])
+                prev_ = s
+            return t_
+        P["cond_travel_secs"] = max(0.0, _walk_s([s for s in S if not (s.get("q") and quests[s["q"]].get("charq"))]) -
+                                         _walk_s([s for s in S if not s.get("cond")]))
         lv = [quests[i]["lvl"] for i in P["home"]] or [P["arrive"]]
         P["qlo"], P["qhi"] = min(lv), max(lv)
         P["gained"] = P["end"] + P.get("pct", 0) - P["arrive"]
@@ -3827,6 +3838,8 @@ def emit_part(z, P, k, suggestions):
     _opt = [i for i in P["optional"] if not quests[i].get("extra")]        # race and class quests are named in their own line
     opt = f" {len(_opt)} more hand-ins are optional, unconfirmed or cannot be followed by the guide: they appear only if you have the quest or its lead-in, and are not counted." if _opt else ""
     if P.get("opt_kills"): opt += f" Optional steps hold about {P['opt_kills']:,} more kills, also not counted."
+    if P.get("cond_travel_secs", 0) >= 90:
+        opt += f" Doing the optional steps adds about {round(P['cond_travel_secs'] / 60)} min of walking, not in the hours above."
     summary = (f">>|cRXP_WARN_{z['name']}: arrive at level {P['arrive']}, leave at about level {P['end']} ({P.get('pct', 0) * 100:.0f}% into it). "
                f"Quests here are level {P['qlo']}-{P['qhi']}. {len(P['home'])} quests = {P['xp']:,} XP, about {P['kills']:,} quest kills = "
                f"{P['kill_xp']:,} XP{grind}. Total about {total:,} XP in roughly {P['secs'] / 3600:.1f} hours.{opt}|r")
@@ -6873,6 +6886,7 @@ if __name__ == "__main__":
                            xp=P["xp"], kills=P["kills"], kill_xp=P["kill_xp"], grind_kills=P["grind_kills"], grind_xp=P["grind_xp"],
                            gained=round(P["gained"], 1), steps=text.count("\nstep"), problems=probs,
                            hours=round(P["secs"] / 3600, 2), travel_hours=round(P["travel_secs"] / 3600, 2),
+                           optional_walk_hours=round(P.get("cond_travel_secs", 0) / 3600, 2),
                            hearths=P["hearths"], hearth_saved_min=round(P["hearth_saved"] / 60),
                            dropped=z["dropped"] if k == 0 else [],
                            grinds=[(s["need"], s["kxp"], s["kills"], s["why"]) for s in P["steps"] if s["kind"] == "G" and not s.get("catch")],
