@@ -7173,7 +7173,8 @@ if __name__ == "__main__":
         # the last guide: one series of stops for its gap and the grind to 60 after it
         D_ = r["gap"] + (to60_ if (n, k) == last_ else 0)
         title_, t60_ = (r["title"] if D_ == r["gap"] else "level 60"), D_ != r["gap"]
-        # Where to stop: the guide itself, alone or with the one before; when their kill steps give stops longer than CATCH_MAX, also
+        # Where to stop: the guide itself and the one before (the guide alone when that gives shorter stops); when their kill
+        # steps give stops longer than CATCH_MAX, also
         # up to six guides before it (any kill step not taken yet: the player's level there counts the stops already
         # written and the deficit still open) and up to two after it that have no gap of their own (the
         # player is still below the plan there: their pickups' required levels are kept). The layout with the fewest guides
@@ -7194,16 +7195,22 @@ if __name__ == "__main__":
                 if pos_ + fwd_ >= len(order) or order[pos_ + fwd_][0] not in BUILT or PI[order[pos_ + fwd_]]["gap"]: break
                 fn_, fk_ = order[pos_ + fwd_]; fr_ = PI[(fn_, fk_)]
                 fwd_segs.append((fn_, fk_, max(fr_["x_before"], XP_AT[fr_["arrive"]]), -r["gap"] - open_at((fn_, fk_)), 0, "fwd"))
-        best_ = None
+        best_, alone_ = None, None
         for nb_ in range(0, len(back_segs) + 1):
             for nf_ in range(0, len(fwd_segs) + 1):
                 segs_ = list(reversed(back_segs[:nb_])) + [(n, k, XP_AT[r["arrive"]], -r["gap"] - open_at((n, k)), 0, "gap")] + fwd_segs[:nf_]
                 dry_ = catch_up(segs_, D_, title_, to60=t60_, dry=True)
                 if not dry_: continue
                 long_ = max(s_["kills"] * (KILL_SEC + GRIND_WALK) / 60 for s_ in dry_)
+                if nb_ == 0 and back_segs:
+                    # without the guide before: used only when that alone gives shorter stops (an early pickup that needs a
+                    # level can crowd the stops before it into the guide before)
+                    if alone_ is None or long_ < alone_[0]: alone_ = (long_, segs_)
+                    continue
                 key_ = (max(long_, CATCH_MAX), nb_ + nf_, long_)
                 if best_ is None or key_ < best_[0]: best_ = (key_, segs_)
-            if best_ and best_[0][0] <= CATCH_MAX: break
+            if nb_ and best_ and best_[0][0] <= CATCH_MAX: break
+        if alone_ and (best_ is None or alone_[0] < best_[0][2]): best_ = ((alone_[0], 0, alone_[0]), alone_[1])
         if not best_: continue
         segs = best_[1]
         bi_ = next(i_ for i_, s_ in enumerate(segs) if (s_[0], s_[1]) == (n, k))       # the guide of the gap in the layout
