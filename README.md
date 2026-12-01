@@ -14,10 +14,13 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
   race's starting zone (Elwynn Forest, Dun Morogh, Teldrassil or Zephras Isle) opened by itself; a character with
   no guide open gets the chain guide for its level. A guide you have out-levelled is left out of the guide list
   (the addon's option "Skip overleveled steps", under Guide Routing, shows them all again).
-- **With a group: dungeon parts.** Uldaman, Maraudon, Blackrock Depths, Blackrock Spire, Dire Maul, Stratholme
-  and Scholomance can be part of the chain where it passes them. Tick a dungeon in the addon's options (Guide
-  Routing, Dungeons) and its quests, the run and the hand-ins appear in the zone guide at that point; untick it to
-  leave them out. Playing alone, leave them unticked. Between the runs, a part's pickups and hand-ins are put in a
+- **With a group: dungeon parts.** Every dungeon whose quests have XP on record can be part of the chain, from The
+  Deadmines and Wailing Caverns to Stratholme and Scholomance. Each sits in front of the first grind stop of a gap
+  that fits its level band. Tick a dungeon in the addon's options (Guide Routing, Dungeons) and its quests, the run
+  and the hand-ins appear there; the grind stops after it then tick themselves off once you have the level. Untick
+  it to leave it out; playing alone, leave them unticked. The grind stops name the dungeons that fit them, with what
+  they are worth against grinding at that level (run times are assumed, not measured), and the first chain guide
+  names the ones to tick for leveling in a group. Between the runs, a part's pickups and hand-ins are put in a
   travel order (one continent, then the other, nearest first) where that is shorter than the dungeon guide's
   quest-by-quest order; a step never comes before a step of the same quest chain that it follows there.
 - **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
