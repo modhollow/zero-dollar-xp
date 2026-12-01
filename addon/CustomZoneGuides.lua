@@ -1,13 +1,13 @@
 -- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: Eastern Kingdoms and Kalimdor.
 -- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
--- Built from generator 6f3b8dc8a326 and data 7038050ec175 (see report.json).
+-- Built from generator d1841d15cc29 and data 7038050ec175 (see report.json).
 
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "d0edff553fea"
+    local BUILD = "04b3d7ff1426"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
     local NAMES = {["1-11 Dun Morogh (mobs 1-11)"] = true, ["1-10 Elwynn Forest (mobs 1-11)"] = true, ["1-12 Teldrassil (mobs 1-12)"] = true, ["1-14 Zephras Isle (mobs 1-11)"] = true, ["11-16 Darkshore (mobs 9-20)"] = true, ["16-17 The Barrens (mobs 12-19)"] = true, ["17-18 Loch Modan (mobs 12-20)"] = true, ["19-20 Ashenvale (part 1 of 2, mobs 18-24)"] = true, ["21 Stonetalon Mountains (mobs 18-24)"] = true, ["22-23 Redridge Mountains (mobs 16-26)"] = true, ["24-26 Wetlands (mobs 20-30)"] = true, ["26-28 Duskwood (mobs 20-31)"] = true, ["29-30 Ashenvale (part 2 of 2, mobs 25-32)"] = true, ["31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38)"] = true, ["32 Thousand Needles (mobs 30-35)"] = true, ["33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38)"] = true, ["35 Swamp of Sorrows (mobs 35-37)"] = true, ["35 Badlands (part 1 of 2, mobs 35-42)"] = true, ["36 Desolace (mobs 30-39)"] = true, ["37 Dustwallow Marsh (mobs 36-40)"] = true, ["37 Arathi Highlands (mobs 30-40)"] = true, ["40 Badlands (part 2 of 2, mobs 41-43)"] = true, ["41-43 Riverglades (mobs 36-45)"] = true, ["45 Stranglethorn Vale (part 2 of 2, mobs 39-48)"] = true, ["45 Shen'dralas (mobs 41-43)"] = true, ["46 Feralas (mobs 41-49)"] = true, ["47 Tanaris (mobs 40-50)"] = true, ["47 The Hinterlands (mobs 40-48)"] = true, ["48 Searing Gorge (mobs 42-49)"] = true, ["49 Blasted Lands (mobs 45-52)"] = true, ["51 Felwood (mobs 47-56)"] = true, ["51 Azshara (mobs 45-54)"] = true, ["52 Un'Goro Crater (mobs 48-56)"] = true, ["54 Burning Steppes (mobs 50-57)"] = true, ["55-56 Western and Eastern Plaguelands (mobs 50-60)"] = true, ["56 Winterspring (mobs 53-59)"] = true, ["57-58 Mount Hyjal (mobs 55-60)"] = true, ["59 Silithus (mobs 54-61)"] = true, ["12-16 Westfall (mobs 9-20)"] = true}
     -- zone -> its guides in this file, {planned level, name}, part 1 first
@@ -4061,7 +4061,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 11-16 Darkshore (mobs 9-20);16-17 The Barrens (mobs 12-19);17-18 Loch Modan (mobs 12-20)
-#maxlevel 13
 
 step
     .goto 1426,29.9,71.2
@@ -5716,7 +5715,6 @@ step
     >>|cRXP_WARN_Darkshore is on the other continent:|r Menethil to Auberdine or Theramore, Booty Bay to Ratchet (Classic boats; not checked on Forever).
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .zone 1439 >>Travel to Darkshore
-    .xp 19,1 >>|cRXP_WARN_Closes by itself from level 19 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -5727,7 +5725,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 11-16 Darkshore (mobs 9-20);16-17 The Barrens (mobs 12-19);17-18 Loch Modan (mobs 12-20)
-#maxlevel 13
 
 step
     .goto 1429,48.2,42.9
@@ -7226,7 +7223,6 @@ step
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .xp 11 >>Reach level 11
     .zone 1439 >>Travel to Darkshore
-    .xp 19,1 >>|cRXP_WARN_Closes by itself from level 19 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -7237,7 +7233,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 11-16 Darkshore (mobs 9-20);16-17 The Barrens (mobs 12-19);17-18 Loch Modan (mobs 12-20)
-#maxlevel 14
 
 step
     .goto 1438,59.9,42.5
@@ -8780,7 +8775,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .zone 1439 >>Travel to Darkshore
-    .xp 19,1 >>|cRXP_WARN_Closes by itself from level 19 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -8791,7 +8785,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 11-16 Darkshore (mobs 9-20);16-17 The Barrens (mobs 12-19);17-18 Loch Modan (mobs 12-20)
-#maxlevel 16
 
 step
     .goto 2521,42.8,23.4
@@ -11081,7 +11074,6 @@ step
     >>To stay on this continent: the first guide of the chain here is 17-18 Loch Modan (mobs 12-20), planned for level 17 (about 37,732 XP short: grinding, 3.3 hours at 38 s a kill, about 4.4 hours with eating and drinking).
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .zone 1439 >>Travel to Darkshore
-    .xp 19,1 >>|cRXP_WARN_Closes by itself from level 19 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -11092,7 +11084,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 16-17 The Barrens (mobs 12-19);17-18 Loch Modan (mobs 12-20);19-20 Ashenvale (part 1 of 2, mobs 18-24)
-#maxlevel 18
 
 step
     #completewith czgsb1y1
@@ -12072,7 +12063,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to The Barrens:|r from Darkshore ride south through Ashenvale on the main road past Astranaar (learn its flight path), on into the northern Barrens, and south past the Crossroads (Horde town: go round it) to Ratchet on the coast. From the Eastern Kingdoms take the boat from Menethil Harbor to Auberdine first. Ratchet is a neutral port: the boat from Booty Bay lands there too. (Classic route; not checked on Forever.)
     .zone 1413 >>Travel to The Barrens
-    .xp 20,1 >>|cRXP_WARN_Closes by itself from level 20 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -12083,7 +12073,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 17-18 Loch Modan (mobs 12-20);19-20 Ashenvale (part 1 of 2, mobs 18-24);21 Stonetalon Mountains (mobs 18-24)
-#maxlevel 19
 
 step
     #completewith czgc1x1
@@ -12425,7 +12414,6 @@ step
     >>|cRXP_WARN_Loch Modan is on the other continent:|r Menethil to Auberdine or Theramore, Booty Bay to Ratchet (Classic boats; not checked on Forever).
     >>|cRXP_WARN_Getting to Loch Modan:|r from Ironforge ride east through Dun Morogh; the tunnel at the east end comes out at the South Gate Outpost, where the guide starts. From Kalimdor: boat from Auberdine (Darkshore) to Menethil Harbor, then fly to Ironforge. Learn the Thelsamar flight path on the way. (Classic routes; not checked on Forever.)
     .zone 1432 >>Travel to Loch Modan
-    .xp 22,1 >>|cRXP_WARN_Closes by itself from level 22 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -12436,7 +12424,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 19-20 Ashenvale (part 1 of 2, mobs 18-24);21 Stonetalon Mountains (mobs 18-24);22-23 Redridge Mountains (mobs 16-26)
-#maxlevel 21
 
 step
     #completewith czgc1x0
@@ -13037,7 +13024,6 @@ step
     >>|cRXP_WARN_Getting to Ashenvale:|r from Stonetalon Mountains fly from Stonetalon Peak to Astranaar if you have its flight path; otherwise ride back east to the Talondeep Path tunnel, which comes out in southern Ashenvale around 42,71, and Astranaar is north of it on the main road. From Darkshore follow the road south. (Classic route; not checked on Forever.)
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 7 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     .zone 1440 >>Travel to Ashenvale
-    .xp 24,1 >>|cRXP_WARN_Closes by itself from level 24 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -13048,7 +13034,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 21 Stonetalon Mountains (mobs 18-24);22-23 Redridge Mountains (mobs 16-26);24-26 Wetlands (mobs 20-30)
-#maxlevel 23
 
 step
     #completewith czgc1x2
@@ -13352,7 +13337,6 @@ step
     >>Also The Deadmines (17-26), +13k XP in ~2.4 h, slower than grinding here.
     .xp 21 >>Reach level 21
     .zone 1442 >>Travel to Stonetalon Mountains
-    .xp 25,1 >>|cRXP_WARN_Closes by itself from level 25 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -13363,7 +13347,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 22-23 Redridge Mountains (mobs 16-26);24-26 Wetlands (mobs 20-30);26-28 Duskwood (mobs 20-31)
-#maxlevel 24
 
 step
     #completewith czgc1x0
@@ -13735,7 +13718,6 @@ step
     >>|cRXP_WARN_Getting to Redridge Mountains:|r from Stormwind ride east through Elwynn Forest to Lakeshire (or fly to Lakeshire once you have it). From Kalimdor: boat from Auberdine (Darkshore) to Menethil Harbor, fly to Stormwind, then ride east. (Classic routes; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 15 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1433 >>Travel to Redridge Mountains
-    .xp 27,1 >>|cRXP_WARN_Closes by itself from level 27 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -13746,7 +13728,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 24-26 Wetlands (mobs 20-30);26-28 Duskwood (mobs 20-31);29-30 Ashenvale (part 2 of 2, mobs 25-32)
-#maxlevel 26
 
 step
     #completewith czgsb1y1
@@ -14655,7 +14636,6 @@ step
     >>|cRXP_WARN_Getting to Wetlands:|r fly to Menethil Harbor (you have the flight path from the Darkshore crossings), or take the boat there from Auberdine or Theramore. From Loch Modan the road north through Dun Algaz comes in at the south-east. (Classic routes; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 7 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1437 >>Travel to Wetlands
-    .xp 29,1 >>|cRXP_WARN_Closes by itself from level 29 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -14666,7 +14646,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 26-28 Duskwood (mobs 20-31);29-30 Ashenvale (part 2 of 2, mobs 25-32);31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38)
-#maxlevel 28
 
 step
     #completewith czgsb1y1
@@ -15905,7 +15884,6 @@ step
     >>|cRXP_WARN_Getting to Duskwood:|r from Stormwind take the road south through Elwynn Forest past Goldshire into Duskwood and follow it east to Darkshire; from Lakeshire (Redridge Mountains) the road south-west also leads there. The guide starts at the Darkshire flight master: learn the flight path there. (Classic routes; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 3 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1431 >>Travel to Duskwood
-    .xp 32,1 >>|cRXP_WARN_Closes by itself from level 32 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -15916,7 +15894,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (to level 30)
 #next 29-30 Ashenvale (part 2 of 2, mobs 25-32);31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38);32 Thousand Needles (mobs 30-35)
-#maxlevel 31
 
 step
     #completewith czgah1
@@ -16684,7 +16661,6 @@ step
     >>|cRXP_WARN_With a group:|r The Stockade (24-32), +24k XP in ~2.0 h, slower than grinding here. Tick them in options (Guide Routing, Dungeons).
     >>Also Gnomeregan (29-38), +51k XP in ~3.4 h, slower than grinding here. And: Blackfathom Deeps.
     .zone 1440 >>Travel to Ashenvale
-    .xp 34,1 >>|cRXP_WARN_Closes by itself from level 34 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -16695,7 +16671,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (to level 30)
 #next 31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38);32 Thousand Needles (mobs 30-35);33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38)
-#maxlevel 33
 
 step
     #completewith czgc2x1
@@ -17777,7 +17752,6 @@ step
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 2 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 9 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1424 >>Travel to Hillsbrad Foothills and Alterac Mountains
-    .xp 35,1 >>|cRXP_WARN_Closes by itself from level 35 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -17788,7 +17762,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 32 Thousand Needles (mobs 30-35);33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38);35 Swamp of Sorrows (mobs 35-37)
-#maxlevel 34
 
 step
     #completewith czgah1
@@ -18294,7 +18267,6 @@ step
     >>|cRXP_WARN_Getting to Thousand Needles:|r take the Barrens road south through the Great Lift (Horde-guarded: ride straight through). The guide starts at the Shimmering Flats at the east end of the zone; Thalanaar is at the far west end, the whole length of the zone away, so flying there is the long way round.
     >>|cRXP_WARN_With a group:|r Razorfen Kraul (29-38), +22k XP in ~3.5 h, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1441 >>Travel to Thousand Needles
-    .xp 36,1 >>|cRXP_WARN_Closes by itself from level 36 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -18305,7 +18277,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38);35 Swamp of Sorrows (mobs 35-37);35 Badlands (part 1 of 2, mobs 35-42)
-#maxlevel 35
 
 step
     #completewith czgah1
@@ -18785,7 +18756,6 @@ step
     >>|cRXP_WARN_Getting to Stranglethorn Vale:|r fly to Darkshire (Duskwood) and ride south into Stranglethorn; the guide starts at Nesingwary's camp in the north. (Not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 6 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1434 >>Travel to Stranglethorn Vale
-    .xp 38,1 >>|cRXP_WARN_Closes by itself from level 38 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -18796,7 +18766,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 35 Swamp of Sorrows (mobs 35-37);35 Badlands (part 1 of 2, mobs 35-42);36 Desolace (mobs 30-39)
-#maxlevel 37
 
 step
     #completewith czgsb1y1
@@ -19598,7 +19567,6 @@ step
     >>|cRXP_WARN_With a group:|r Razorfen Downs (37-46), +24k XP in ~2.6 h, slower than grinding here. Tick them in options (Guide Routing, Dungeons).
     >>Also Scarlet Monastery (34-45), +31k XP in ~3.3 h, slower than grinding here.
     .zone 1435 >>Travel to Swamp of Sorrows
-    .xp 38,1 >>|cRXP_WARN_Closes by itself from level 38 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -19609,7 +19577,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 35 Badlands (part 1 of 2, mobs 35-42);36 Desolace (mobs 30-39);37 Dustwallow Marsh (mobs 36-40)
-#maxlevel 37
 
 step
     #completewith czgc1x0
@@ -19869,7 +19836,6 @@ step
     >>|cRXP_WARN_Getting to Badlands:|r fly to Thelsamar (Loch Modan) and ride south out of Loch Modan into the Badlands; the first stop, Lotwil Veriatus's camp, is in the middle of the zone. Kargath, at the far west, is a Horde town. (Classic route; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 6 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1418 >>Travel to Badlands
-    .xp 39,1 >>|cRXP_WARN_Closes by itself from level 39 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -19880,7 +19846,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 36 Desolace (mobs 30-39);37 Dustwallow Marsh (mobs 36-40);37 Arathi Highlands (mobs 30-40)
-#maxlevel 38
 
 step
     #completewith czgah1
@@ -20197,7 +20162,6 @@ step
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 10 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 4 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1443 >>Travel to Desolace
-    .xp 40,1 >>|cRXP_WARN_Closes by itself from level 40 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -20208,7 +20172,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 37 Dustwallow Marsh (mobs 36-40);37 Arathi Highlands (mobs 30-40);40 Badlands (part 2 of 2, mobs 41-43)
-#maxlevel 39
 
 step
     #completewith czgah1
@@ -20869,7 +20832,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Dustwallow Marsh:|r the guide's first stops are north of Theramore, on the way in from The Barrens (the road from the Barrens into the marsh passes Brackenwall Village, a Horde town: keep off it). From the Eastern Kingdoms the boat from Menethil Harbor (Wetlands) lands at Theramore: then start with the Theramore steps and take the northern ones on the way out. (Classic routes; not checked on Forever.)
     .zone 1445 >>Travel to Dustwallow Marsh
-    .xp 40,1 >>|cRXP_WARN_Closes by itself from level 40 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -20880,7 +20842,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 37 Arathi Highlands (mobs 30-40);40 Badlands (part 2 of 2, mobs 41-43);41-43 Riverglades (mobs 36-45)
-#maxlevel 39
 
 step
     #completewith czgc1x0
@@ -21404,7 +21365,6 @@ step
     >>|cRXP_WARN_Getting to Arathi Highlands:|r fly to Menethil Harbor (Wetlands) and ride north over Thandol Span; the guide starts at the bridge. Refuge Pointe (flight path) is further north. (Classic route; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 5 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1417 >>Travel to Arathi Highlands
-    .xp 43,1 >>|cRXP_WARN_Closes by itself from level 43 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -21415,7 +21375,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 40 Badlands (part 2 of 2, mobs 41-43);41-43 Riverglades (mobs 36-45);45 Stranglethorn Vale (part 2 of 2, mobs 39-48)
-#maxlevel 42
 
 step
     #completewith czgc1x0
@@ -22172,7 +22131,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Badlands:|r fly to Thelsamar (Loch Modan) and ride south out of Loch Modan into the Badlands; the first stop, Lotwil Veriatus's camp, is in the middle of the zone. Kargath, at the far west, is a Horde town. (Classic route; not checked on Forever.)
     .zone 1418 >>Travel to Badlands
-    .xp 44,1 >>|cRXP_WARN_Closes by itself from level 44 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -22183,7 +22141,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 41-43 Riverglades (mobs 36-45);45 Stranglethorn Vale (part 2 of 2, mobs 39-48);45 Shen'dralas (mobs 41-43)
-#maxlevel 43
 
 step
     #completewith czgc2x0
@@ -22421,7 +22378,6 @@ step
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 3 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     >>|cRXP_WARN_With a group:|r Uldaman (41-51), +98k XP in ~2.2 h, 60 about 1.9 h sooner. Tick it in options (Guide Routing, Dungeons).
     .zone 2548 >>Travel to Riverglades
-    .xp 48,1 >>|cRXP_WARN_Closes by itself from level 48 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -22432,7 +22388,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 45 Stranglethorn Vale (part 2 of 2, mobs 39-48);45 Shen'dralas (mobs 41-43);46 Feralas (mobs 41-49)
-#maxlevel 47
 
 step
     #completewith czgah1
@@ -25121,7 +25076,6 @@ step
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 4 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     >>|cRXP_WARN_With a group:|r Krol'dok Stronghold (40-45), +24k XP in ~68 min, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1434 >>Travel to Stranglethorn Vale
-    .xp 48,1 >>|cRXP_WARN_Closes by itself from level 48 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -25132,7 +25086,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 45 Shen'dralas (mobs 41-43);46 Feralas (mobs 41-49);47 Tanaris (mobs 40-50)
-#maxlevel 47
 
 step
     #completewith czgc2x1
@@ -26036,7 +25989,6 @@ step
     >>|cRXP_WARN_Shen'dralas is on the other continent:|r Menethil to Auberdine or Theramore, Booty Bay to Ratchet (Classic boats; not checked on Forever).
     >>|cRXP_WARN_Getting to Shen'dralas:|r the Forever zone tables put the Valley of Bones (south Desolace in Classic) inside Shen'dralas: fly to Nijel's Point (Desolace) and ride south past the Kodo Graveyard. (The way in is not checked in play.)
     .zone 2652 >>Travel to Shen'dralas
-    .xp 49,1 >>|cRXP_WARN_Closes by itself from level 49 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -26047,7 +25999,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 46 Feralas (mobs 41-49);47 Tanaris (mobs 40-50);47 The Hinterlands (mobs 40-48)
-#maxlevel 48
 
 step
     #completewith czgc1x0
@@ -26380,7 +26331,6 @@ step
     >>|cRXP_WARN_Getting to Feralas:|r fly to Feathermoon Stronghold if you have it. Overland from Thousand Needles the road passes Camp Mojache (Horde town): go round it on the south side.
     >>|cRXP_WARN_With a group:|r Maraudon (46-55), +65k XP in ~2.8 h, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1444 >>Travel to Feralas
-    .xp 50,1 >>|cRXP_WARN_Closes by itself from level 50 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -26391,7 +26341,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 47 Tanaris (mobs 40-50);47 The Hinterlands (mobs 40-48);48 Searing Gorge (mobs 42-49)
-#maxlevel 49
 
 step
     #completewith czgc1x2
@@ -27183,7 +27132,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Tanaris:|r fly to Gadgetzan if you already have the flight path. Otherwise from Thousand Needles cross the Shimmering Flats south-east to Gadgetzan (neutral); from Feralas, ride east from Thalanaar into Thousand Needles first. (Classic route; not checked on Forever.)
     .zone 1446 >>Travel to Tanaris
-    .xp 50,1 >>|cRXP_WARN_Closes by itself from level 50 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -27194,7 +27142,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 47 The Hinterlands (mobs 40-48);48 Searing Gorge (mobs 42-49);49 Blasted Lands (mobs 45-52)
-#maxlevel 49
 
 step
     #completewith czgc1x1
@@ -27644,7 +27591,6 @@ step
     >>|cRXP_WARN_Getting to The Hinterlands:|r fly to Aerie Peak if you have the flight path. Otherwise fly to Southshore (Hillsbrad Foothills) and ride north-east past Durnholde Keep into the Hinterlands; Aerie Peak is just inside the border. (Classic route; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 8 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1425 >>Travel to The Hinterlands
-    .xp 51,1 >>|cRXP_WARN_Closes by itself from level 51 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -27655,7 +27601,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 48 Searing Gorge (mobs 42-49);49 Blasted Lands (mobs 45-52);51 Felwood (mobs 47-56)
-#maxlevel 50
 
 step
     #completewith czgsb1x1
@@ -27957,7 +27902,6 @@ step
     >>|cRXP_WARN_Getting to Searing Gorge:|r from Kalimdor take the boat to Menethil Harbor (Wetlands): from Theramore (Dustwallow Marsh; Gadgetzan flies there) or from Auberdine (Darkshore). Fly to Thorium Point if you have the flight path. The data records no way in on foot; in Classic the Alliance comes from Lakeshire (Redridge Mountains) north into the Burning Steppes and west through Blackrock Mountain into the Searing Gorge. (Not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 5 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1427 >>Travel to Searing Gorge
-    .xp 52,1 >>|cRXP_WARN_Closes by itself from level 52 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -27968,7 +27912,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 49 Blasted Lands (mobs 45-52);51 Felwood (mobs 47-56);51 Azshara (mobs 45-54)
-#maxlevel 51
 
 step
     #completewith czgah1
@@ -28537,7 +28480,6 @@ step
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 3 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     >>|cRXP_WARN_With a group:|r Zul'Farrak (44-54), +68k XP in ~3.6 h, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1419 >>Travel to Blasted Lands
-    .xp 54,1 >>|cRXP_WARN_Closes by itself from level 54 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -28548,7 +28490,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 51 Felwood (mobs 47-56);51 Azshara (mobs 45-54);52 Un'Goro Crater (mobs 48-56)
-#maxlevel 53
 
 step
     #completewith czgah1
@@ -29305,7 +29246,6 @@ step
     >>|cRXP_WARN_Getting to Felwood:|r fly to Astranaar (Ashenvale; from Marshal's Refuge about 14 minutes) and take the road north into Felwood (around 55,30 in Ashenvale).
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 5 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     .zone 1448 >>Travel to Felwood
-    .xp 54,1 >>|cRXP_WARN_Closes by itself from level 54 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -29316,7 +29256,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 51 Azshara (mobs 45-54);52 Un'Goro Crater (mobs 48-56);54 Burning Steppes (mobs 50-57)
-#maxlevel 53
 
 step
     #completewith czgc1x0
@@ -30065,7 +30004,6 @@ step
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Azshara:|r fly to Astranaar (Ashenvale) and follow the road east past Forest Song; Talrendis Point is just over the border.
     .zone 1447 >>Travel to Azshara
-    .xp 55,1 >>|cRXP_WARN_Closes by itself from level 55 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -30076,7 +30014,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 52 Un'Goro Crater (mobs 48-56);54 Burning Steppes (mobs 50-57);55-56 Western and Eastern Plaguelands (mobs 50-60)
-#maxlevel 54
 
 step
     #completewith czgah1
@@ -31373,7 +31310,6 @@ step
     >>|cRXP_WARN_Getting to Un'Goro Crater:|r fly to Gadgetzan (Tanaris; from Talrendis Point about 6.5 minutes) and ride west to the ramp down into the crater on the west side of Tanaris.
     >>|cRXP_WARN_With a group:|r Blackrock Depths (52-60), +193k XP in ~5.5 h, 60 about 1.0 h sooner. Tick it in options (Guide Routing, Dungeons).
     .zone 1449 >>Travel to Un'Goro Crater
-    .xp 57,1 >>|cRXP_WARN_Closes by itself from level 57 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -31384,7 +31320,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 54 Burning Steppes (mobs 50-57);55-56 Western and Eastern Plaguelands (mobs 50-60);56 Winterspring (mobs 53-59)
-#maxlevel 56
 
 step
     #completewith czgah1
@@ -32623,7 +32558,6 @@ step
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 2 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     >>|cRXP_WARN_Mage: Teleport: Stormwind, then on from there: about 14 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     .zone 1428 >>Travel to Burning Steppes
-    .xp 58,1 >>|cRXP_WARN_Closes by itself from level 58 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -32634,7 +32568,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 55-56 Western and Eastern Plaguelands (mobs 50-60);56 Winterspring (mobs 53-59);57-58 Mount Hyjal (mobs 55-60)
-#maxlevel 57
 
 step
     #completewith czgc1x1
@@ -32901,7 +32834,6 @@ step
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 2 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
     >>|cRXP_WARN_With a group:|r The Temple of Atal'Hakkar (50-56), +93k XP in ~5.4 h, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1422 >>Travel to Western and Eastern Plaguelands
-    .xp 59,1 >>|cRXP_WARN_Closes by itself from level 59 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -32912,7 +32844,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Eastern Kingdoms (level 31 and up)
 #next 56 Winterspring (mobs 53-59);57-58 Mount Hyjal (mobs 55-60);59 Silithus (mobs 54-61)
-#maxlevel 58
 
 step
     #completewith czgah1
@@ -34844,7 +34775,6 @@ step
     >>|cRXP_WARN_Getting to Winterspring:|r fly to Talonbranch Glade (Felwood guide) and ride north through Timbermaw Hold at the north end of Felwood. Not confirmed for Forever: in Classic the furbolgs in the tunnel attack until you are at least Unfriendly with Timbermaw Hold, and the Timbermaw quests of the Felwood guide are just enough for that. If they are hostile (red names), ride straight through without fighting (about 3 minutes), or leave this guide for later.
     >>|cRXP_WARN_Druid: Teleport: Moonglade, then on from there: about 5 min less than the way below. Class teleports as in Classic; not checked on Forever.|r << Druid
     .zone 1452 >>Travel to Winterspring
-    .xp 60,1 >>|cRXP_WARN_Closes by itself from level 60 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -34855,7 +34785,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 57-58 Mount Hyjal (mobs 55-60);59 Silithus (mobs 54-61)
-#maxlevel 59
 
 step
     #completewith czgc1x0
@@ -35289,7 +35218,6 @@ step
     >>Also Scholomance (58-60), +177k XP in ~5.6 h, beats grinding here, not 60 sooner. And: Blackrock Spire and Dire Maul.
     .xp 57 >>Reach level 57
     .zone 2482 >>Travel to Mount Hyjal
-    .xp 62,1 >>|cRXP_WARN_Closes by itself from level 62 on.|r
 ]]))
 
 RXPGuides.RegisterGuide(WithIcons([[
@@ -35300,7 +35228,6 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Zone Guides (A)
 #subgroup Kalimdor (level 31 and up)
 #next 59 Silithus (mobs 54-61)
-#maxlevel 61
 
 step
     #completewith czgah1
@@ -41401,5 +41328,4 @@ step
     >>To stay on this continent: the first guide of the chain here is 17-18 Loch Modan (mobs 12-20), planned for level 17 (about 14,028 XP short: grinding, 71 min at 38 s a kill, about 1.6 hours with eating and drinking).
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .zone 1439 >>Travel to Darkshore
-    .xp 19,1 >>|cRXP_WARN_Closes by itself from level 19 on.|r
 ]]))
