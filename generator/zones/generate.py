@@ -3873,8 +3873,16 @@ def emit_part(z, P, k, suggestions):
     # other step of the part, including the hand-ins and side steps that the passes below put at the end
     end_hs = [t for t in S if t["kind"] == "S" and t.get("last")]
     S = [t for t in S if not (t["kind"] == "S" and t.get("last"))]
-    END_HS = [ln for t in end_hs for ln in ("step", f"    .hs >>Hearth to {t['hub']} and leave from the flight master there "
-                                                    f"(saves about {max(1, round(t['saved'] / 60))} min of running)", "    .cooldown item,6948,>0,1")]
+    def end_hs_lines(t):
+        if t.get("kept_area"):                 # the stone kept on the other continent: this hearth crosses the sea
+            return ["step", f"    .hs >>Hearth to {t['hub']}: your hearthstone is still set there from {t['kept_from']}, on the continent of the "
+                            f"next guide (saves about {max(1, round(t['saved'] / 60))} min of travel)",
+                    f"    >>|cRXP_WARN_Not checked on Forever yet: this step should only show while your hearthstone is set to {t['hub']}. "
+                    f"If it shows although it is set elsewhere, skip it and travel on as the closing step says.|r",
+                    f"    .bindlocation {t['kept_area']},1", "    .cooldown item,6948,>0,1"]
+        return ["step", f"    .hs >>Hearth to {t['hub']} and leave from the flight master there (saves about {max(1, round(t['saved'] / 60))} min of running)"] + \
+               ([f"    .bindlocation {t['skip_area']}"] if t.get("skip_area") else []) + ["    .cooldown item,6948,>0,1"]
+    END_HS = [ln for t in end_hs for ln in end_hs_lines(t)]
     def GATED(t): return bool(t.get("q")) and bool(quests[t["q"]]["gated"] or t.get("cond"))     # quest-level or step-level (later parts)
     def WHO(t): return quests[t["q"]]["who"] if t.get("q") and t["q"] in quests else ""    # the step filter of its quest
     def NOTE(t): return t["kind"] == "O" and t["o"]["kind"] == "blind" and not t["o"].get("located")   # the side note for work with no place
@@ -4478,6 +4486,10 @@ def emit_part(z, P, k, suggestions):
                      "your kill XP until it is used up.")
             ba = BIND_AREA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["npc"]) or {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(s["npc"])
             if ba: L.append(f"    .bindlocation {ba}")
+            if s.get("keep_area"):                 # a run that keeps the stone bound on the other continent
+                L.append(f"    >>|cRXP_WARN_Skip this if your hearthstone is still set to {s['keep_hub']} ({s['keep_from']}): keep it there, "
+                         f"you hearth back to it at the end of {s['keep_until']}.|r")
+                L.append(f"    .bindlocation {s['keep_area']}")
             if OKTARGET(s["npc"]): L.append(f"    .target {s['npc']}")
         elif s["kind"] == "F":
             L.append(f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{s['npc']}|r")
@@ -4485,6 +4497,7 @@ def emit_part(z, P, k, suggestions):
             if OKTARGET(s["npc"]): L.append(f"    .target {s['npc']}")
         elif s["kind"] == "S":
             L.append(f"    .hs >>Hearth to {s['hub']} (saves about {s['saved'] / 60:.0f} min of running)")
+            if s.get("skip_area"): L.append(f"    .bindlocation {s['skip_area']}")      # not while the stone is kept on the other continent
             L.append("    .cooldown item,6948,>0,1")
         elif s["kind"] == "G" and s.get("catch"):
             a_, b_ = s["piece"]
@@ -6196,6 +6209,72 @@ if __name__ == "__main__":
     if PLAN_IN and _only:
         for row in PLAN_IN["guides"]:
             PI.setdefault((row["zone"], row["part"]), row)
+    # Keep the hearthstone bound on the other continent. The chain crosses the sea between runs of guides on one continent;
+    # a run that binds nowhere keeps the stone at the last inn of the run before it, and one hearth at its end crosses
+    # back. The run's own hearths go (for the planned character: a character whose stone is set elsewhere still binds and
+    # hearths there, every changed step is gated on where the stone is set). A run is kept when the shorter way out gains
+    # more than its own hearths save; no two neighbouring runs (a kept run binds nowhere, so the run after it has nothing
+    # to keep). CZG_KEEPBIND=0 turns it off.
+    def kb_area(st_):
+        return BIND_AREA.get(st_.get("hub")) or BIND_AREA_EXTRA.get(st_.get("hub")) or BIND_AREA_EXTRA.get(st_.get("npc")) or \
+               {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(st_.get("npc"))
+    def kb_part(t_): return BUILT[t_[0]][0]["parts"][t_[1]]
+    KEPT_BIND = []
+    if TRAVEL and order and os.environ.get("CZG_KEEPBIND", "1") == "1" and all(t_[0] in BUILT for t_ in order):
+        ks_ = [k_ for (n_, k_) in PI if n_ == ref and n_ in BUILT]
+        kb_seq = ([(ref, max(ks_))] if ks_ else []) + list(order)
+        kb_runs = []
+        for t_ in kb_seq:
+            if kb_runs and PI[t_]["continent"] == PI[kb_runs[-1][-1]]["continent"]: kb_runs[-1].append(t_)
+            else: kb_runs.append([t_])
+        def kb_last_bind(run_):
+            for t_ in reversed(run_):
+                hb_ = [st for st in kb_part(t_)["steps"] if st["kind"] == "H" and not st.get("cond")]
+                if hb_: return t_, hb_[-1]
+            return None, None
+        kb_cands = []
+        for r_ in range(1, len(kb_runs) - 1):
+            run_ = kb_runs[r_]; kt_, kh_ = kb_last_bind(kb_runs[r_ - 1])
+            last_ = run_[-1]; i_ = kb_seq.index(last_); nxt_ = kb_seq[i_ + 1]
+            area_ = kb_area(kh_) if kh_ else None
+            if not area_ or not PI[last_].get("last") or not PI[nxt_].get("first"): kb_cands.append(None); continue
+            done_ = frozenset([ref] + [z_ for z_, _ in kb_seq[1:i_ + 1]])
+            x_ = xp_pos(PI[last_]["end"], PI[last_]["pct"])
+            way_ = leg_secs((last_[0], PI[last_]), PI[nxt_], nxt_[0], frozenset(z_ for z_ in done_ if z_ != nxt_[0] or nxt_[1] > 0), x_, ref)
+            via_ = travel_secs(tuple(kh_["p"]), tuple(PI[nxt_]["first"]), known_fps(done_, ref), level_of(x_)[0])
+            if via_ is None: kb_cands.append(None); continue
+            cost_ = sum(st.get("saved", 0) for t_ in run_ for st in kb_part(t_)["steps"] if st["kind"] == "S" and not st.get("cond"))
+            kb_cands.append(dict(run=run_, kt=kt_, kh=kh_, area=area_, via=via_, gain=way_ - via_ - HS_CAST, cost=cost_))
+        kb_best, kb_take = [0.0] * (len(kb_cands) + 1), {}
+        for i_, c_ in enumerate(kb_cands):
+            v_ = c_["gain"] - c_["cost"] if c_ and c_["gain"] - c_["cost"] > 60 else None
+            b_ = ((kb_best[i_ - 1] if i_ else 0.0) + v_) if v_ is not None else -1.0
+            kb_take[i_] = b_ > kb_best[i_]; kb_best[i_ + 1] = max(kb_best[i_], b_)
+        i_ = len(kb_cands) - 1
+        while i_ >= 0:
+            if kb_take.get(i_): KEPT_BIND.insert(0, kb_cands[i_]); i_ -= 2
+            else: i_ -= 1
+        for c_ in KEPT_BIND:
+            hub_ = c_["kh"].get("hub") or next((nm_ for nm_, a_ in BIND_AREA.items() if a_ == c_["area"]), None) or f"{c_['kh']['npc']}'s inn"
+            from_, until_ = PI[c_["kt"]]["title"], PI[c_["run"][-1]]["title"]
+            for t_ in c_["run"]:
+                PP_, add_ = kb_part(t_), 0.0
+                for st in PP_["steps"]:
+                    if st.get("cond"): continue
+                    if st["kind"] == "H":
+                        st.update(keep_area=c_["area"], keep_hub=hub_, keep_from=from_, keep_until=until_)
+                        add_ -= st.get("travel_s", 0) + st.get("act_s", 0)        # the planned character skips the bind
+                    elif st["kind"] == "S":
+                        st["skip_area"] = c_["area"]; add_ += st.get("saved", 0)    # and runs where the hearth was
+                PP_["secs"] += add_; PI[t_]["secs"] = PP_["secs"]
+            PP_ = kb_part(c_["run"][-1])
+            PP_["steps"].append(dict(kind="S", q=None, p=tuple(c_["kh"]["p"]), g=None, o=None, gate=[], inbound=False, saved=c_["gain"], hub=hub_,
+                                    last=True, kept_area=c_["area"], kept_from=from_, part=PP_["steps"][-1].get("part"), level=PP_["end"],
+                                    travel_s=HS_CAST, act_s=0.0, xp=0, kxp=0, dxp=0, kills=0, cond=False, yards=0, dir=None))
+            PP_["secs"] += HS_CAST
+            PI[c_["run"][-1]].update(secs=PP_["secs"], last=list(c_["kh"]["p"]), kept_hs=hub_)
+            say(f"kept bind: {' + '.join(PI[t_]['title'] for t_ in c_['run'])} keep the stone at {hub_} ({from_}): the way on "
+                f"{(c_['gain'] + c_['via'] + HS_CAST) / 60:.1f} -> {(c_['via'] + HS_CAST) / 60:.1f} min, their own hearths {c_['cost'] / 60:.1f} min")
     # the planned character
     x, cont, prev, t_guides, t_grind, t_travel = x_ref, cont_ref, None, 0.0, 0.0, 0.0
     ks_ = [k_ for (n_, k_) in PI if n_ == ref]
@@ -6403,6 +6482,9 @@ if __name__ == "__main__":
         lines, ask = gap_text(r["x_out"] + sum(x_ for _, x_ in P.get("catch_next", [])), nxt); L += lines
         L.append(INN_LINE)
         here = r.get("cont_out", r["continent"])            # where this guide really ends
+        if r.get("kept_hs") and r2["continent"] != here:
+            L.append(f"    >>|cRXP_WARN_The hearth above takes you across:|r your hearthstone is still set to {r['kept_hs']}. "
+                     f"Without it:")
         if r2["continent"] != here:
             L.append(f"    >>|cRXP_WARN_{r2['zone']} is on the other continent.|r Cross by boat: Menethil Harbor (Wetlands) sails to Auberdine "
                      f"(Darkshore) and to Theramore (Dustwallow Marsh), Booty Bay (Stranglethorn) to Ratchet (The Barrens). Stormwind and "
