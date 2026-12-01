@@ -4054,6 +4054,9 @@ def emit_part(z, P, k, suggestions):
     def GATED(t): return bool(t.get("q")) and bool(quests[t["q"]]["gated"] or t.get("cond"))     # quest-level or step-level (later parts)
     def WHO(t): return quests[t["q"]]["who"] if t.get("q") and t["q"] in quests else ""    # the step filter of its quest
     def NOTE(t): return t["kind"] == "O" and t["o"]["kind"] == "blind" and not t["o"].get("located")   # the side note for work with no place
+    # a counted hand-in whose work the data does not list: its step shows only once the quest is complete
+    # (.isQuestComplete), so it stands alone and no other hand-in or pickup at that NPC waits on it
+    def UNC_T(t): return t["kind"] == "T" and bool(quests[t["q"]].get("uncertain"))
     while i < len(S):       # at one NPC, what every character does comes first; what the game may refuse follows
         j = i + 1
         if S[i]["kind"] in "AT":
@@ -4071,7 +4074,8 @@ def emit_part(z, P, k, suggestions):
         s = S[i]; grp = [s]; j = i + 1
         if s["kind"] in "AT":
             while j < len(S) and S[j]["kind"] in "AT" and S[j]["g"].id == s["g"].id and S[j]["g"].kind == s["g"].kind \
-                    and not GATED(S[j]) and not GATED(s) and WHO(S[j]) == WHO(s):       # one filter per step
+                    and not GATED(S[j]) and not GATED(s) and WHO(S[j]) == WHO(s) \
+                    and not UNC_T(S[j]) and not UNC_T(s):       # one filter per step; a hand-in that waits for "complete" alone
                 grp.append(S[j]); j += 1
         elif s["kind"] == "O":
             while j < len(S) and S[j]["kind"] == "O" and dist(S[j]["p"], s["p"]) < 4.5 and len(grp) < 5 \
