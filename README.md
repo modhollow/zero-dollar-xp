@@ -18,11 +18,12 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
   Deadmines and Wailing Caverns to Stratholme and Scholomance. Each sits in front of the first grind stop of a gap
   that fits its level band. Tick a dungeon in the addon's options (Guide Routing, Dungeons) and its quests, the run
   and the hand-ins appear there; the grind stops after it then tick themselves off once you have the level. Untick
-  it to leave it out; playing alone, leave them unticked. The grind stops name the dungeons that fit them, with what
-  they are worth against grinding at that level (run times are assumed, not measured), and the first chain guide
-  names the ones to tick for leveling in a group. Between the runs, a part's pickups and hand-ins are put in a
-  travel order (one continent, then the other, nearest first) where that is shorter than the dungeon guide's
-  quest-by-quest order; a step never comes before a step of the same quest chain that it follows there.
+  it to leave it out; playing alone, leave them unticked. The end of the guide before each such gap names the
+  dungeons that fit it, one short line each, with what they are worth against grinding at that level (run times
+  are assumed, not measured), and the first chain guide names the ones to tick for leveling in a group. Between the
+  runs, a part's pickups and hand-ins are put in a travel order (one continent, then the other, nearest first)
+  where that is shorter than the dungeon guide's quest-by-quest order; a step never comes before a step of the
+  same quest chain that it follows there.
 - **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
   the dungeon, the quests that have to be done first, the run itself and the hand-ins. Nothing in these guides
   skips itself: a step ends when you do it or tick it. Inside, one step lists the run's pickups, objectives and
