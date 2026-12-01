@@ -7009,16 +7009,17 @@ if __name__ == "__main__":
         return text[:end] + "\n".join(closing_step(n, k)) + "\n" + text[end:]
 
     # The chain as the addon follows it. '#next A;B;C': the addon opens the first guide of the list that is active for the
-    # character (functions.lua, addon.functions.next); '#maxlevel L': a guide is not active above level L (RXPGuides.lua,
-    # stepLogic.LevelCheck, with the addon's XP step skipping setting, on by default). A character ahead of the plan so
-    # passes over the zones it has out-levelled. A guide above its max level is also left out of the guide menu for that
-    # character; it still opens from the guide before it, or by name.
-    NEXT_COUNT, MAXLEVEL_SLACK = 3, 2
+    # character (functions.lua, addon.functions.next). '#maxlevel L' would make a guide inactive above level L
+    # (RXPGuides.lua, stepLogic.LevelCheck, with the addon's XP step skipping setting, on by default), but an inactive
+    # guide is also left out of the guide menu, so a character above it could no longer pick it there. No guide gets
+    # '#maxlevel' (MAXLEVEL_SLACK None): every guide stays in the menu, and '#next' opens the guide after this one.
+    NEXT_COUNT, MAXLEVEL_SLACK = 3, None
     def max_level(t):
         """'#maxlevel' of a chain or starting guide: the level the plan has the character at when the guide after it starts
-        (or when this one ends, if that is later), plus MAXLEVEL_SLACK. None for side guides and the last chain guide."""
+        (or when this one ends, if that is later), plus MAXLEVEL_SLACK. None for side guides and the last chain guide, and
+        for every guide while MAXLEVEL_SLACK is None."""
         r = PI[t]; nx = r.get("next")
-        if r["kind"] == "side" or not nx: return None
+        if MAXLEVEL_SLACK is None or r["kind"] == "side" or not nx: return None
         return max(PI[nx]["arrive"], level_of(r["x_out"])[0]) + MAXLEVEL_SLACK
     def next_list(t):
         """The guides the addon may open after t: the guide after it and the chain guides after that one, NEXT_COUNT in all."""
