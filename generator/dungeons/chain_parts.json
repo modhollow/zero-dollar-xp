@@ -39,8 +39,8 @@
   {"dungeon": "Blackmaw Hold", "tag": "BH", "level": 55, "near": ["Azshara"], "run_min": 50, "runs": 1, "world_min": 92},
   {"dungeon": "Blackrock Spire", "tag": "LBRS", "level": 55, "near": ["Burning Steppes", "Searing Gorge"], "run_min": 90, "runs": 2, "world_min": 391},
   {"dungeon": "Dire Maul", "tag": "DME", "level": 58, "near": ["Feralas"], "run_min": 80, "runs": 1, "world_min": 96},
-  {"dungeon": "Scholomance", "tag": "SCHOLO", "level": 58, "near": ["Western and Eastern Plaguelands", "Western Plaguelands", "Eastern Plaguelands"], "run_min": 90, "runs": 2, "world_min": 169},
   {"dungeon": "Stratholme", "tag": "STRAT", "level": 58, "near": ["Western and Eastern Plaguelands", "Eastern Plaguelands"], "run_min": 80, "runs": 3, "world_min": 71},
+  {"dungeon": "Scholomance", "tag": "SCHOLO", "level": 58, "near": ["Western and Eastern Plaguelands", "Western Plaguelands", "Eastern Plaguelands"], "run_min": 90, "runs": 2, "world_min": 169},
   {"dungeon": "The Shaper's Terrace", "tag": "TST", "level": 58, "near": [], "run_min": 40, "runs": 1, "world_min": 40}
  ]
 }

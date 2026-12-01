@@ -7210,7 +7210,9 @@ if __name__ == "__main__":
             plan_.append(((hp_, len(steps_of(texts[emit_order.index(host)])) - 1), lvl_, c["dungeon"], c, host, lo_, hi_, blocks, own,
                           None, min(59, max(lvl_, level_of(PI[host]["x_out"])[0]))))
         out, done, kept_before = list(texts), [], set()
-        for ins, _, _, c, host, lo_, hi_, blocks, own, gkey, at_lvl in sorted(plan_, key=lambda x_: x_[:3]):
+        # parts at one place go in the table's order (Stratholme before Scholomance: Stratholme's guide has some of
+        # Scholomance's quests as its own steps, and the first part at a place keeps the quests the two share)
+        for ins, _, _, c, host, lo_, hi_, blocks, own, gkey, at_lvl in sorted(plan_, key=lambda x_: (x_[0], conf.index(x_[3]))):
             # a quest that a zone guide picks up before the part stays with the zone guides (one that a zone guide only hands in
             # is the part's: its pickup is in the dungeon)
             zone_owned = {q_ for q_ in own if any(pp_ < ins for pp_ in zacc.get(q_, ()))} | (own & side_q)
@@ -7288,6 +7290,34 @@ if __name__ == "__main__":
             head_ = next(s_["head"] for s_ in gaps_[gk_]["stops"] if s_["piece"] == gp_) if gk_ else None
             at = t_.rindex("\nstep", 0, t_.index(head_)) if gk_ else t_.rindex("\nstep")
             steps_ = part_route(steps_, relabel, t_[:at] + "\nstep", c)
+            # A quest picked up and handed in at one spot whose work is inside the dungeon: between the two the guide must go
+            # somewhere. The run's own entrance step is a side step; where every other step in between that goes away may
+            # close by itself (a gate: the quest it waits for may never come), the run gets a plain step to its entrance.
+            def gated_(sub): return any(SHOWGATE_RE.match(l_) for l_ in sub)
+            def side_(sub): return any(re.match(r"\s*#completewith ", l_) for l_ in sub)
+            def raw_pin(sub):
+                m_ = next((GOTO_RE.match(l_) for l_ in sub if GOTO_RE.match(l_)), None)
+                return (int(m_.group(1)), float(m_.group(2)), float(m_.group(3))) if m_ else None
+            def near_(a_, b_): return a_[0] == b_[0] and math.hypot(a_[1] - b_[1], a_[2] - b_[2]) <= 1.5      # map units, about 100 yards
+            need_in, acc_at = set(), {}
+            for i2_, sub in enumerate(steps_):
+                for l_ in sub:
+                    q_ = quest_of(l_)
+                    if q_ is None: continue
+                    if re.match(r"\s*\.accept ", l_): acc_at.setdefault(q_, i2_)
+                    elif re.match(r"\s*\.turnin ", l_) and q_ in acc_at:
+                        a_, p1_, p2_ = acc_at[q_], raw_pin(steps_[acc_at[q_]]), raw_pin(sub)
+                        if not (p1_ and p2_ and near_(p1_, p2_)): continue
+                        away_ = [k_ for k_ in range(a_ + 1, i2_) if not side_(steps_[k_]) and "<<" not in steps_[k_][0] and
+                                 raw_pin(steps_[k_]) and not near_(raw_pin(steps_[k_]), p1_)]      # (steps every character sees)
+                        if away_ and not all(gated_(steps_[k_]) for k_ in away_): continue
+                        ent_ = next((k_ for k_ in range(a_ + 1, i2_) if side_(steps_[k_]) and raw_pin(steps_[k_]) and
+                                     re.search(r"#completewith dq\d+_run\d+", "\n".join(steps_[k_]))), None)
+                        if ent_ is not None: need_in.add(ent_)
+            for k_ in sorted(need_in, reverse=True):
+                g_ = next(l_ for l_ in steps_[k_] if GOTO_RE.match(l_))
+                steps_.insert(k_, [steps_[k_][0], f"    #dungeon {tag}", g_.split(" >>")[0],
+                                   f"    >>|cRXP_WARN_Go to the entrance of {c['dungeon']}.|r"])
             kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
@@ -7318,7 +7348,8 @@ if __name__ == "__main__":
                      f"because {c['dungeon']} is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave "
                      f"them out. Alone, skip it.",
                      f"    >>{len(turned)} quests: {worth_}.",
-                     f"    >>Quests that a zone guide does, and quests that need those, are left out here (the {c['dungeon']} guide in group "
+                     f"    >>Quests that a zone guide does, and quests that need those, are left out here "
+                     f"({c['dungeon'] if c['dungeon'].startswith('The ') else 'the ' + c['dungeon']} guide in group "
                      f"{DUNGEON_GROUP} has them all); a step whose quests an earlier part also has closes by itself once they are handed in."] + \
                     keep_ + ["    +Tick this to start"]
             part = "\n".join(intro) + "\n" + text_
@@ -7363,8 +7394,8 @@ if __name__ == "__main__":
                 at_ = t_.index(s_["head"])
                 eol = t_.index("\n", at_)
                 where_ = " " + " ".join(
-                    (f"{d_['dungeon']}'s steps come just before this stop." if d_["stop"] == s_["piece"] else
-                     f"{d_['dungeon']}'s steps come before grind stop {d_['stop']} of this gap" +
+                    (f"The steps of {d_['dungeon']} come just before this stop." if d_["stop"] == s_["piece"] else
+                     f"The steps of {d_['dungeon']} come before grind stop {d_['stop']} of this gap" +
                      (", and with their XP this stop ticks itself off." if d_["stop"] < s_["piece"] else "."))
                     for d_ in ds_)
                 out[i_] = t_[:eol] + "\n" + base_ + where_ + t_[eol:]
@@ -7376,7 +7407,7 @@ if __name__ == "__main__":
             t_ = out[i_]
             cs_ = t_.rindex("\nstep")
             blk_ = t_[cs_:].split("\n")
-            line_ = base_ + " " + " ".join(f"{d_['dungeon']}'s steps come before grind stop {d_['stop']} of this gap." for d_ in ds_)
+            line_ = base_ + " " + " ".join(f"The steps of {d_['dungeon']} come before grind stop {d_['stop']} of this gap." for d_ in ds_)
             old_ = next((j_ for j_, l_ in enumerate(blk_) if l_.startswith("    >>|cRXP_WARN_With a group:|r ")), None)
             if old_ is not None: blk_[old_] = line_
             else:
