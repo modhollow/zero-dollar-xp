@@ -1034,6 +1034,15 @@ def clusters(points, cell=6.0):
     keep = [c for c in cl if c[3] >= max(2, 0.12 * len(points))] or cl[:1]
     return keep[:6]
 
+CAMP_PCT = 14.0           # how far (map percent) from a kill step's spot its spawns count as one camp (as in tour())
+def outside_camp(pts, c, r=CAMP_PCT):
+    """An objective whose spawns all stand outside the camp around spot c: (yards to its nearest spawn and back, that
+    spawn, where its own work starts); (0, c) when it has a spawn in the camp."""
+    pp = [q for q in pts if q[2] == c[2]]
+    if not pp or any(math.hypot(q[0] - c[0], q[1] - c[1]) <= r for q in pp): return 0.0, c
+    q = min(pp, key=lambda q: yards0(c, q))
+    return 2 * yards0(c, q), (q[0], q[1], q[2])
+
 def dist(a, b):
     """Map-percent distance; crossing into another zone's map costs a fixed 70."""
     return math.hypot(a[0] - b[0], a[1] - b[1]) + (70 if a[2] != b[2] else 0)
@@ -2782,15 +2791,20 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         uses = bool(v["q"].get("11")) and bool(STAGED.search(" ".join(x for x in (v["q"].get("8") or []) if x)))
         own = {m_ for x in subs for m_ in (x.get("mobs") or ())} | {x["guard"][0] for x in subs if x.get("guard")}
         for sub, kills in zip(subs, subk + [0] * len(subs)):
-            reach = []
+            reach, cen_ = [], s0["p"]
+            if len(subs) > 1 and (kills or sub.get("picks")):
+                # an objective with no spawn in the step's camp: the walk to its nearest spawn and back (the step's map
+                # pins send the player there), and its own work from there
+                fr_, cen_ = outside_camp(sub["pts"], s0["p"])
+                act += fr_ / RUN_YPS; tw += fr_ / RUN_YPS
             if kills:
                 act += kills * (KILL_SEC * lvl_factor(sub["moblvl"] - lvl) * (ELITE_KILL if sub.get("elite") else 1.0) + (USE_SEC if uses else 0))
-                act += tour(sub["pts"], s0["p"], kills)[0] / RUN_YPS; tw += tour(sub["pts"], s0["p"], kills)[0] / RUN_YPS
+                act += tour(sub["pts"], cen_, kills)[0] / RUN_YPS; tw += tour(sub["pts"], cen_, kills)[0] / RUN_YPS
                 if sub.get("named") and kills <= 1: reach = [s0["p"]]            # one named mob: its neighbours come with it
             if sub.get("picks"):
-                yd_, seen = tour(sub["pts"], s0["p"], sub["picks"])
+                yd_, seen = tour(sub["pts"], cen_, sub["picks"])
                 act += sub["picks"] * PICK_SEC + yd_ / RUN_YPS; tw += yd_ / RUN_YPS
-                reach = seen or [s0["p"]]
+                reach = seen or [cen_]
             if sub["kind"] == "event" or sub.get("talk"): reach = [s0["p"]]
             if reach:
                 n_, gs, who = camp(reach, lvl, _targets | own, 25, max(0, 6 - gn))
