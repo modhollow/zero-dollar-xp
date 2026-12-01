@@ -1795,7 +1795,7 @@ def _elsewhere_end(q, zone):
     if not named_: return False
     ids_ = pos(q.get("3"), 0) or []
     return bool(ids_) and all(any(zone_of(int(a)) in named_ for a in area_map((NPC.get(n) or {}).get("7"))) for n in ids_)
-def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
+def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, above=None):
     stats = collections.Counter()
     quests = {}
     CLASS_AWAY = []         # class quests that start here and leave the zone: (filter, id, name, where it is handed in)
@@ -3345,19 +3345,21 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     #   new    new in Forever and above the character at the pickup: the recorded requirement is unverified
     acc_part = {s["q"]: s["part"] for s in steps if s["kind"] == "A"}
     tur_part = {s["q"]: s["part"] for s in steps if s["kind"] == "T"}
-    # "above" is judged at the lower of the level the pickup is reached at and the level its part is entered at, so a route
-    # that comes to the pickup late (above the quest's level) does not turn the unverified requirement into a step that waits
-    in_at = {id(s_): P_["arrive"] for P_ in parts for s_ in P_["steps"]}
+    # "Above the character": at this pickup, or at the plain route search's pickup of the quest (`above`, the quests the
+    # plain search reached below their level, see final_build). A route search that reaches the pickup later than the plain
+    # one does not turn the unverified requirement into a step that waits.
+    above_ = set()
     for s in steps:
         v = quests[s["q"]] if s["kind"] == "A" else None
         if v is None or s["g"].kind == "item": continue
-        low_ = min(s["level"], in_at.get(id(s), s["level"]))
+        up_ = v["lvl"] > s["level"] or (above is not None and v["id"] in above)
+        if up_: above_.add(v["id"])
         if v["soft"]:       # already classed by its NPCs; an unverified level still makes the pickup itself uncertain
-            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or v["lvl"] > low_))
+            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or up_))
             continue
         if v["q"].get("27"): v["soft"], v["soft_why"] = "crumb", clean((Q.get(v["q"]["27"]) or {}).get("1"))
         elif v["id"] >= 10000 and not v["q"].get("4"): v["soft"] = "lvl"
-        elif v["id"] >= 10000 and v["lvl"] > low_: v["soft"] = "new"
+        elif v["id"] >= 10000 and up_: v["soft"] = "new"
         v["soft_pick"] = bool(v["soft"])
     gated = {i: bool(v["cond"] or v["soft_pick"] or v["inbound"]) for i, v in quests.items()}
     def lead_open(i, p):      # is prerequisite p something the character may not have done when quest i is offered?
@@ -3446,7 +3448,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         flat_ = [t for P in parts for t in P["steps"]]
     travel = sum(dist(a["p"], b["p"]) for a, b in zip(steps, steps[1:]))
     return dict(zone=zone, name=zname, lo=lo, hi=hi, parts=parts, quests=quests, carried=carried, unreachable=skipped,
-                travel=travel, greedy_travel=greedy_travel, low=low, units=_Later(unit_list), class_away=sorted(CLASS_AWAY)), stats
+                travel=travel, greedy_travel=greedy_travel, low=low, units=_Later(unit_list), above=sorted(above_),
+                class_away=sorted(CLASS_AWAY)), stats
 
 TALK_ICON = "|Tinterface/worldmap/chatbubble_64grey.blp:20|t"
 
@@ -5406,13 +5409,13 @@ def cached_unit(unit, args, fn, final=False):
     return res
 def _cache_wrap_build():
     """Log a key of every build_zone call (arguments and keyed tables), to count builds repeated inside one run."""
-    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
+    def build_zone_logged(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, above=None):
         if _CACHE["on"]:
             try:
                 k_ = _cenc_hash([sorted(zone), zname, sorted(exclude), entry, entry2] + ([seed] if seed else []) + [(n_, globals()[n_]) for n_ in _CACHE_KEYED])
                 _cache_log(f"call {k_[:16]} {zname} {entry} {entry2} {len(exclude)}" + (f" seed {seed}" if seed else ""))
             except TypeError: pass
-        return _build_zone_inner(zone, zname, exclude, entry, entry2, seed)
+        return _build_zone_inner(zone, zname, exclude, entry, entry2, seed, above)
     return build_zone_logged
 def _cache_summary():
     """<out>/cache.txt: units by result, and how many build_zone calls repeated an earlier one exactly."""
@@ -5529,20 +5532,22 @@ def plan_zone(zname, e1=0, e2=0):
 def task_plan(key):
     claims_view(key[0])                   # (what plan_zone does first: the cache key sees the table the builds read)
     return cached_unit("plan", (tuple(key), AREAS[key[0]], frozenset(EXTRA_EXCL.get(key[0], ()))), lambda: summary(*plan_zone(*key)))
-def final_build(n, ex, req, seed, units):
+def final_build(n, ex, req, seed, units, above=None):
     """One final build of guide n: the quests ex left out, route search `seed` (0: the plain one). units: keep the drop
-    round's unit list in it (as plain data, so that the build cache can store it)."""
+    round's unit list in it (as plain data, so that the build cache can store it). above: for a route search, the quests
+    the plain build of the same quests reached below their level (its z["above"])."""
     claims_view(n)
+    above = frozenset(above or ()) if seed else None
     def build():
-        z_, st_ = build_zone(AREAS[n], n, ex, entry=req[0], entry2=req[1], seed=seed)
+        z_, st_ = build_zone(AREAS[n], n, ex, entry=req[0], entry2=req[1], seed=seed, above=above)
         if z_: z_["units"] = list(z_["units"]) if units else []
         return z_, st_
-    return cached_unit("final", (AREAS[n], n, ex, tuple(req)) + ((seed,) if seed else ()), build, final=True)
+    return cached_unit("final", (AREAS[n], n, ex, tuple(req)) + ((seed, above) if seed else ()), build, final=True)
 def task_final(key):
     """A final build on a worker process, for the build cache (the main process then reads it from there); returns the
     unit list of a build that keeps one."""
-    n, ex, req, seed, units = key
-    z_, _ = final_build(n, frozenset(ex), tuple(req), seed, units)
+    n, ex, req, seed, units, above = key
+    z_, _ = final_build(n, frozenset(ex), tuple(req), seed, units, above)
     return [(r, sorted(u)) for r, u in z_["units"]] if units and z_ else None
 
 # ---- Worker processes without fork (Windows) ----
@@ -6116,11 +6121,12 @@ if __name__ == "__main__":
     # process would, so the choice is the same for any CZG_JOBS; the chosen build is then made (or read from the cache)
     # guide after guide, each from the tables the one before left, as before.
     FINAL_LOG = []
-    def one(n, ex, seed, units=False, state=None):
+    def one(n, ex, seed, units=False, state=None, above=None):
         names_, buy_ = state if state is not None else FINAL_PRE
         UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(names_); BUY_FROM.clear(); BUY_FROM.update(buy_)
-        z_, st_ = final_build(n, ex, REQ[n], seed, units)
-        return dict(ex=ex, seed=seed, z=z_, stats=st_)
+        z_, st_ = final_build(n, ex, REQ[n], seed, units, above)
+        return dict(ex=ex, seed=seed, z=z_, stats=st_, above=above)
+    def above_of(t0): return sorted((t0["z"] or {}).get("above") or [])      # the plain build's answer, for its route searches
     def drop_round(n, base):
         """Each unit the estimate puts under DROP_TEST times grinding (divided by the grind weight) is left out in a
         rebuild of its own; those that gain at least DROP_MIN_SEC are then left out together, best first, each kept
@@ -6150,7 +6156,7 @@ if __name__ == "__main__":
         plan's set does not have. Time is compared to the same XP: the guide's time plus grinding (times the grind
         weight) from where each part ends to where the best one ends."""
         w, base = DROP_GRIND_WEIGHT, sets[0]
-        tried = [t for t0 in sets for t in [t0] + ([one(n, t0["ex"], sd) for sd in range(1, ROUTE_TRIES + 1)] if t0["z"] and t0["z"]["parts"] else [])]
+        tried = [t for t0 in sets for t in [t0] + ([one(n, t0["ex"], sd, above=above_of(t0)) for sd in range(1, ROUTE_TRIES + 1)] if t0["z"] and t0["z"]["parts"] else [])]
         if len(tried) == 1 or not (base["z"] and base["z"]["parts"]): return base
         def ends(z_): return [(P["arrive"], P["end"]) for P in z_["parts"]]
         arr0 = [P["arrive"] for P in base["z"]["parts"]]
@@ -6212,12 +6218,14 @@ if __name__ == "__main__":
         say(f"final builds: {len(keys)} {what} on {JOBS} processes")
         run_tasks(task_final, keys)
     EX0 = {n: frozenset(summ(n, *REQ[n])["excluded"]) for n in names}
-    prebuild([(n, sorted(EX0[n]), list(REQ[n]), sd, sd == 0) for n in names for sd in range(ROUTE_TRIES + 1)], "plain builds and route searches")
+    prebuild([(n, sorted(EX0[n]), list(REQ[n]), 0, True, None) for n in names], "plain builds")
     BASE = {n: one(n, EX0[n], 0, units=True) for n in names}
-    prebuild([(n, sorted(EX0[n] | set(u)), list(REQ[n]), 0, False) for n in names if DROP_LOW and BASE[n]["z"]
+    prebuild([(n, sorted(EX0[n]), list(REQ[n]), sd, False, above_of(BASE[n])) for n in names if BASE[n]["z"] for sd in range(1, ROUTE_TRIES + 1)],
+             "route searches")
+    prebuild([(n, sorted(EX0[n] | set(u)), list(REQ[n]), 0, False, None) for n in names if DROP_LOW and BASE[n]["z"]
               for r, u in BASE[n]["z"]["units"] if r < DROP_TEST / DROP_GRIND_WEIGHT and u.isdisjoint(EX0[n])], "drop tests")
     DROPS = {n: drop_round(n, BASE[n]) for n in names}
-    prebuild([(n, sorted(DROPS[n][0]["ex"]), list(REQ[n]), sd, False) for n in names if DROPS[n][1] for sd in range(1, ROUTE_TRIES + 1)],
+    prebuild([(n, sorted(DROPS[n][0]["ex"]), list(REQ[n]), sd, False, above_of(DROPS[n][0])) for n in names if DROPS[n][1] for sd in range(1, ROUTE_TRIES + 1)],
              "route searches without the dropped quests")
     CHOICE = {n: pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else [])) for n in names}
     if FINAL_LOG:
@@ -6235,7 +6243,7 @@ if __name__ == "__main__":
             CHOICE[n] = pick(n, [BASE[n]] + ([DROPS[n][0]] if DROPS[n][1] else []))
             UNIQUE_NAMES.clear(); UNIQUE_NAMES.update(state_[0]); BUY_FROM.clear(); BUY_FROM.update(state_[1])
         c = CHOICE[n]
-        t = one(n, c["ex"], c["seed"], state=(set(UNIQUE_NAMES), dict(BUY_FROM)))
+        t = one(n, c["ex"], c["seed"], state=(set(UNIQUE_NAMES), dict(BUY_FROM)), above=c["above"])
         z, stats = t["z"], t["stats"]
         z["excluded"], z["entry"] = c["ex"], REQ[n][0]
         z["dropped"] = [tuple(d) for d in summ(n, *REQ[n])["dropped"]] + (DROPS[n][1] if c["ex"] != EX0[n] else [])
