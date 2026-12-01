@@ -6930,6 +6930,37 @@ if __name__ == "__main__":
         if XP_60 - r["x_out"] > 0:
             out = catch_up([(n, k, max(r["x_before"], XP_AT[r["arrive"]]), 0, 0)], XP_60 - r["x_out"], "level 60", to60=True)
             if out: BUILT[n][0]["parts"][k]["catch60"] = _stops_of(out, 0)
+    # The hearthstone over the chain: each guide part plans its hearths with the stone ready at its start; on the chain's
+    # clock (the parts with their grind stops and the ways between them) the hearth before may be less than an hour back.
+    # Such a hearth step stays in the guide (it closes by itself while the stone cools down) but the planned character
+    # runs that leg instead: the plan counts it so.
+    if order and all(t_[0] in BUILT for t_ in order):
+        ks_ = [k_ for (n_, k_) in PI if n_ == ref and n_ in BUILT]
+        hs_clock, hs_last, hs_late = 0.0, -1e18, []
+        for t_ in ([(ref, max(ks_))] if ks_ else []) + list(order):
+            PP_ = BUILT[t_[0]][0]["parts"][t_[1]]
+            hs_clock += PI[t_]["travel_secs"] if PI[t_].get("kind") == "chain" else 0.0
+            add_ = 0.0
+            for st in PP_["steps"]:
+                if st.get("cond"): continue
+                if st["kind"] == "S" and not st.get("skip_area"):
+                    if hs_clock - hs_last >= HS_COOLDOWN: hs_last = hs_clock
+                    else:
+                        st["on_cooldown"] = True; add_ += st.get("saved", 0); hs_late.append((PI[t_]["title"], st.get("saved", 0)))
+                        hs_clock += st.get("saved", 0)
+                if st["kind"] == "H" and st.get("keep_area"): continue
+                if st["kind"] == "S" and st.get("skip_area"): hs_clock += st.get("saved", 0); continue
+                hs_clock += st.get("travel_s", 0) + (st.get("act_s", 0) if "act_s" in st else st.get("secs", 0))
+            if add_:
+                PP_["secs"] += add_; PI[t_]["secs"] = PP_["secs"]
+                if t_ in order: t_guides += add_
+        for t_ in PI:
+            if t_[0] in BUILT and t_[1] < len(BUILT[t_[0]][0]["parts"]):
+                PP_ = BUILT[t_[0]][0]["parts"][t_[1]]
+                used_ = [st for st in PP_["steps"] if st["kind"] == "S" and not st.get("cond") and not st.get("skip_area") and not st.get("on_cooldown")]
+                PP_["hearths"], PP_["hearth_saved"] = len(used_), sum(st.get("saved", 0) for st in used_)
+        if hs_late: say(f"hearths on cooldown from the guide before: {len(hs_late)}, {sum(x_ for _, x_ in hs_late) / 60:.1f} min run instead "
+                        f"({', '.join(f'{a_} {b_ / 60:.1f}' for a_, b_ in hs_late)})")
     built = [BUILT[n] for n in names]          # the finished guides as a list (never_picked_up() reads it by this name)
     emit_order = [(n, k) for n in sorted(STARTERS & set(names)) for k in range(len(BUILT[n][0]["parts"]))] + \
                  [t for t in order if t[0] in BUILT] + [t for t in SIDE if t[0] in BUILT]
