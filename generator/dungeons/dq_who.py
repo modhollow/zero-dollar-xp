@@ -49,6 +49,14 @@ class Who:
         return "/".join("%s %s" % (RACE_NAMES[r], CLASS_NAMES[c]) for r, c in sorted(C, key=lambda x: (RACE_NAMES[x[0]], CLASS_NAMES[x[1]])))
 
     @staticmethod
+    def covers(tag):
+        """The race x class combinations a step filter shows the step to (the addon's `applies`: alternatives split by
+        '/', every word of one must match)."""
+        if not tag: return VALID
+        def fits(alt, r, c): return all(w == RACE_NAMES[r] or w == CLASS_NAMES[c] for w in alt.split())
+        return frozenset((r, c) for r, c in VALID if any(fits(alt, r, c) for alt in tag.split("/")))
+
+    @staticmethod
     def words(tag):
         parts = [p.replace("NightElf", "Night Elf") for p in tag.split("/")]
         return ", ".join(parts[:-1]) + " or " + parts[-1] if len(parts) > 1 else parts[0]

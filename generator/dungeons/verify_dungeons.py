@@ -258,16 +258,18 @@ for text in guides:
         text = " ".join(e[1] for e in els if e[0] == "text")
         for e in talk:
             qq = D.Q.get(e[1]) or {}
-            ids = [x for x in (pos(qq.get("2" if e[0] == "accept" else "3"), 0) or []) if clean((D.N.get(x) or {}).get("1")) == tgt[0]]
+            # every NPC the step targets (a run's step talks to several)
+            ids = [x for x in (pos(qq.get("2" if e[0] == "accept" else "3"), 0) or []) if clean((D.N.get(x) or {}).get("1")) in tgt]
             for nid in ids:
                 r = V.rule(nid)
                 if not r: continue
+                who_ = clean((D.N.get(nid) or {}).get("1"))
                 counts["verdict_checks"] += 1
                 key = re.sub(r"\s+", " ", clean(r["line"]))[:60]
-                if key and key not in re.sub(r"\s+", " ", clean(text)): err(g, n, "talk step at %s (%s) does not print the requirement" % (tgt[0], r["kind"]))
-                if "completewith" not in tags: err(g, n, "talk step at %s (%s) is not a side step: it can hold the guide" % (tgt[0], r["kind"]))
+                if key and key not in re.sub(r"\s+", " ", clean(text)): err(g, n, "talk step at %s (%s) does not print the requirement" % (who_, r["kind"]))
+                if "completewith" not in tags: err(g, n, "talk step at %s (%s) is not a side step: it can hold the guide" % (who_, r["kind"]))
                 if r["kind"] == "reputation" and any(V.disputed.get(x) == r.get("faction_id") for x in [t[1] for t in talk]) and "Sources disagree" not in text:
-                    err(g, n, "talk step at %s: the sources disagree on the standing, and the step does not say so" % tgt[0])
+                    err(g, n, "talk step at %s: the sources disagree on the standing, and the step does not say so" % who_)
                 break
     # content checks (5)
     last_zone, filtered_since = None, False

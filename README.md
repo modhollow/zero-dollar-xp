@@ -22,7 +22,8 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
   quest-by-quest order; a step never comes before a step of the same quest chain that it follows there.
 - **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
   the dungeon, the quests that have to be done first, the run itself and the hand-ins. Nothing in these guides
-  skips itself: a step ends when you do it or tick it.
+  skips itself: a step ends when you do it or tick it. Inside, one step lists the run's pickups, objectives and
+  hand-ins, one line each, and each line ticks itself; no more than three steps are on screen at once.
 - **The adaptive module** (`AdaptiveQuests.lua`). Guide steps follow your real quest log instead of skipping
   for good when a condition fails, and the guide tells you what only the game knows:
   - **Hostile NPC warning:** when the NPC of a "talk to" step is hostile to you, the step says so in red and is
