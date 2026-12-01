@@ -7054,10 +7054,12 @@ if __name__ == "__main__":
     def dungeon_parts(texts):
         cfg_ = os.path.join(_HERE, "..", "dungeons", "chain_parts.json")
         src_ = os.environ.get("CZG_DUNGEON_GUIDES") or os.path.join(_HERE, "..", "..", "addon", "CustomDungeonGuides.lua")
-        if (PLAN_IN is None and _only) or not order or not os.path.exists(cfg_): return texts, []
+        if (PLAN_IN is None and _only) or not order or not os.path.exists(cfg_): return texts, [], {}
         if not os.path.exists(src_):
-            say(f"(no dungeon guide file at {src_}: no dungeon parts written)"); return texts, []
-        conf = json.load(open(cfg_, encoding="utf-8"))["parts"]
+            say(f"(no dungeon guide file at {src_}: no dungeon parts written)"); return texts, [], {}
+        cfg_all = json.load(open(cfg_, encoding="utf-8"))
+        conf = cfg_all["parts"]
+        GROUP_MIN, KILL_SHARE = float(cfg_all.get("group_min", 15)), float(cfg_all.get("kill_share", 0.5))
         dfile = open(src_, encoding="utf-8").read().replace("\r\n", "\n")
         db_ = open(f"{RXP_DIR}/DB/forever/db.lua", encoding="utf-8").read()
         tags = set(re.findall(r'\["([A-Z]+)"\]\s*=\s*\d+', db_.split("local dungeonList", 1)[1].split("}", 1)[0])) if "local dungeonList" in db_ else set()
@@ -7262,15 +7264,33 @@ if __name__ == "__main__":
                     sub = sub[:k_] + [f"    >>|cRXP_WARN_Travel to {zname[p_[2]]}{suf}|r"] + sub[k_:]
                 out_.append(sub); prev_ = p_
             return out_
-        # where the zone guides do each quest, and where they pick it up: chain position (a starting zone counts as before
-        # the chain)
+        # where the zone guides do each quest, and where they pick it up: (chain position, step) (a starting zone counts as
+        # before the chain); and the grind stops of each gap: the gap's key (the guide the chain reaches below its planned
+        # level, or level 60), and for each stop where it is and the level it grinds to
+        def steps_of(t_): return re.split(r"\n(?=step\b)", t_)
+        STOP_RE = re.compile(r"Grind stop (\d+) of (\d+) \((?:the chain reaches (.+?) below its planned level|on the way to (level 60))")
         zpos, zacc, side_q = collections.defaultdict(list), collections.defaultdict(list), set()
+        stops_ = collections.defaultdict(list)
         for (n_, k_), t_ in zip(emit_order, texts):
             r_ = PI[(n_, k_)]
             if r_["kind"] == "side": side_q |= quests_in(t_); continue
             p_ = -1 if r_["kind"] == "start" else order.index((n_, k_))
-            for q_ in quests_in(t_): zpos[q_].append(p_)
-            for x_ in re.findall(r"^\s*\.accept (\d+)", t_, re.M): zacc[int(x_)].append(p_)
+            for bi_, b_ in enumerate(steps_of(t_)):
+                for q_ in quests_in(b_): zpos[q_].append((p_, bi_))
+                for x_ in re.findall(r"^\s*\.accept (\d+)", b_, re.M): zacc[int(x_)].append((p_, bi_))
+                m_ = STOP_RE.search(b_)
+                if m_ and r_["kind"] == "chain":
+                    lv_ = re.search(r"^\s*\.xp (\d+)", b_, re.M)
+                    stops_[m_.group(3) or m_.group(4)].append(dict(at=(p_, bi_), piece=int(m_.group(1)), of=int(m_.group(2)),
+                                                                     level=int(lv_.group(1)) if lv_ else None, head=m_.group(0)))
+        gaps_ = {}
+        for key_, ss_ in stops_.items():
+            s1_ = min(ss_, key=lambda s_: s_["at"])
+            if s1_["level"] is None: continue
+            gaps_[key_] = dict(key=key_, at=s1_["at"], level=s1_["level"], head=s1_["head"], stops=sorted(ss_, key=lambda s_: s_["at"]))
+        def band_ok(t_, lo_, hi_):
+            """a chain guide inside the dungeon's band: planned from its top or below, left at its low end or above"""
+            return PI[t_]["arrive"] <= hi_ and level_of(PI[t_]["x_out"])[0] >= lo_
         plan_ = []
         for c in conf:
             if c["dungeon"] not in dg or c["tag"] not in tags:
@@ -7278,20 +7298,47 @@ if __name__ == "__main__":
                 continue
             lo_, hi_, body = dg[c["dungeon"]]
             blocks = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
+            every_ = [l_ for b_ in blocks[1:] if b_.split("\n")[0].strip() == "step" for l_ in b_.split("\n") if re.match(r"\s*\.turnin ", l_)]
+            if not every_ or sum(1 for l_ in every_ if "XP)" not in l_) * 2 > len(every_):
+                say(f"(dungeon part {c['dungeon']}: " + ("no quest that every character gets" if not every_ else
+                    f"{sum(1 for l_ in every_ if 'XP)' not in l_)} of its {len(every_)} hand-ins for every character have no XP on record") + "; left out)")
+                continue
             own = set().union(*(quests_in(b_) for b_ in blocks)) if blocks else set()
-            need = max([p_ for q_ in own for p_ in zpos.get(q_, ())] or [-1])
-            cands = [t_ for t_ in order if order.index(t_) >= need and PI[t_]["x_out"] >= XP_AT[c["level"]]]
+            need = max([pp_ for q_ in own for pp_ in zpos.get(q_, ())] or [(-2, 0)])
+            lvl_ = max(lo_, c.get("level", lo_))
+            # the first gap the band fits: in front of its first grind stop at a level inside the band, in a guide inside the
+            # band, after every zone guide step that does one of its quests; a stop in a 'near' zone first
+            fit_ = []
+            for g_ in gaps_.values():
+                s_ = next((s_ for s_ in g_["stops"] if s_["at"] > need and s_["level"] is not None and lvl_ <= s_["level"] <= hi_ - 1
+                           and band_ok(order[s_["at"][0]], lo_, hi_)), None)
+                if s_: fit_.append((g_, s_))
+            fit_.sort(key=lambda gs_: (order[gs_[1]["at"][0]][0] not in c.get("near", ()), gs_[1]["at"]))
+            if fit_:
+                g_, s_ = fit_[0]
+                plan_.append((s_["at"], lvl_, c["dungeon"], c, order[s_["at"][0]], lo_, hi_, blocks, own, (g_["key"], s_["piece"]), s_["level"]))
+                continue
+            # no gap fits: the end of the first chain guide (after those steps) that the character leaves at that level
+            cands = [t_ for t_ in order if order.index(t_) >= need[0] and PI[t_]["x_out"] >= XP_AT[lvl_]]
             host = next((t_ for t_ in cands if t_[0] in c.get("near", ()) and level_of(PI[t_]["x_out"])[0] <= hi_), None) or \
                    (cands[0] if cands else order[-1])
-            plan_.append((order.index(host), c["level"], c["dungeon"], c, host, lo_, hi_, blocks, own))
+            hp_ = order.index(host)
+            plan_.append(((hp_, len(steps_of(texts[emit_order.index(host)])) - 1), lvl_, c["dungeon"], c, host, lo_, hi_, blocks, own,
+                          None, min(59, max(lvl_, level_of(PI[host]["x_out"])[0]))))
         out, done, kept_before = list(texts), [], set()
-        for hp, _, _, c, host, lo_, hi_, blocks, own in sorted(plan_, key=lambda x_: x_[:3]):
-            # a quest that a zone guide picks up stays with the zone guides (one that a zone guide only hands in is the part's:
-            # its pickup is in the dungeon)
-            zone_owned = {q_ for q_ in own if any(p_ <= hp for p_ in zacc.get(q_, ()))} | (own & side_q)
+        # parts at one place go in the table's order (Stratholme before Scholomance: Stratholme's guide has some of
+        # Scholomance's quests as its own steps, and the first part at a place keeps the quests the two share)
+        for ins, _, _, c, host, lo_, hi_, blocks, own, gkey, at_lvl in sorted(plan_, key=lambda x_: (x_[0], conf.index(x_[3]))):
+            # a quest that a zone guide picks up before the part stays with the zone guides (one that a zone guide only hands in
+            # is the part's: its pickup is in the dungeon)
+            zone_owned = {q_ for q_ in own if any(pp_ < ins for pp_ in zacc.get(q_, ()))} | (own & side_q)
             seen_ = own | set(zpos) | side_q
-            # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide
-            gone_ = own & side_q
+            # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide; a quest
+            # whose exclusive partner a zone guide picks up before the part cannot be had any more, nor what needs it
+            excl_ = {q_ for q_ in own - zone_owned
+                     if any(pp_ < ins for x_ in ((Q.get(q_) or {}).get("16") or []) for pp_ in zacc.get(x_, ()))}
+            zone_owned |= excl_
+            gone_ = (own & side_q) | excl_
             while True:
                 more_ = {q_ for q_ in own - zone_owned if needs(q_, gone_, seen_)}
                 if not more_: break
@@ -7356,7 +7403,42 @@ if __name__ == "__main__":
                     sub[1:1] = [f"    #dungeon {tag}"] + gates
                     steps_.append(sub)
             if not steps_ or host not in emit_order: continue          # (a single-zone build without the host guide)
-            steps_ = part_route(steps_, relabel, out[emit_order.index(host)], c)
+            i_ = emit_order.index(host)
+            t_ = out[i_]
+            # where it goes: in front of the gap's first grind stop, or in front of the host's closing step
+            gk_, gp_ = gkey if gkey else (None, None)
+            head_ = next(s_["head"] for s_ in gaps_[gk_]["stops"] if s_["piece"] == gp_) if gk_ else None
+            at = t_.rindex("\nstep", 0, t_.index(head_)) if gk_ else t_.rindex("\nstep")
+            steps_ = part_route(steps_, relabel, t_[:at] + "\nstep", c)
+            # A quest picked up and handed in at one spot whose work is inside the dungeon: between the two the guide must go
+            # somewhere. The run's own entrance step is a side step; where every other step in between that goes away may
+            # close by itself (a gate: the quest it waits for may never come), the run gets a plain step to its entrance.
+            def gated_(sub): return any(SHOWGATE_RE.match(l_) for l_ in sub)
+            def side_(sub): return any(re.match(r"\s*#completewith ", l_) for l_ in sub)
+            def raw_pin(sub):
+                m_ = next((GOTO_RE.match(l_) for l_ in sub if GOTO_RE.match(l_)), None)
+                return (int(m_.group(1)), float(m_.group(2)), float(m_.group(3))) if m_ else None
+            def near_(a_, b_): return a_[0] == b_[0] and math.hypot(a_[1] - b_[1], a_[2] - b_[2]) <= 1.5      # map units, about 100 yards
+            need_in, acc_at = set(), {}
+            for i2_, sub in enumerate(steps_):
+                for l_ in sub:
+                    q_ = quest_of(l_)
+                    if q_ is None: continue
+                    if re.match(r"\s*\.accept ", l_): acc_at.setdefault(q_, i2_)
+                    elif re.match(r"\s*\.turnin ", l_) and q_ in acc_at:
+                        a_, p1_, p2_ = acc_at[q_], raw_pin(steps_[acc_at[q_]]), raw_pin(sub)
+                        if not (p1_ and p2_ and near_(p1_, p2_)): continue
+                        away_ = [k_ for k_ in range(a_ + 1, i2_) if not side_(steps_[k_]) and "<<" not in steps_[k_][0] and
+                                 raw_pin(steps_[k_]) and not near_(raw_pin(steps_[k_]), p1_)]      # (steps every character sees)
+                        if away_ and not all(gated_(steps_[k_]) for k_ in away_): continue
+                        ent_ = next((k_ for k_ in range(a_ + 1, i2_) if side_(steps_[k_]) and raw_pin(steps_[k_]) and
+                                     re.search(r"#completewith dq\d+_run\d+", "\n".join(steps_[k_]))), None)
+                        if ent_ is not None: need_in.add(ent_)
+            for k_ in sorted(need_in, reverse=True):
+                g_ = next(l_ for l_ in steps_[k_] if GOTO_RE.match(l_))
+                # with a radius the point is a place to reach: the step closes on arrival (without one it is an arrow only)
+                steps_.insert(k_, [steps_[k_][0], f"    #dungeon {tag}", ",".join(g_.split(" >>")[0].split(",")[:3]) + ",20",
+                                   f"    >>|cRXP_WARN_Go to the entrance of {c['dungeon']}.|r"])
             kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
@@ -7368,24 +7450,148 @@ if __name__ == "__main__":
                 m_ = re.match(r"\s*\.turnin -?(\d+)(?:.*?\(\+([\d,]+) XP)?", l_)
                 if m_ and int(m_.group(1)) not in turned:
                     turned.add(int(m_.group(1))); xp_ += int((m_.group(2) or "0").replace(",", ""))
+            # what it is worth there, against grinding at that level (times assumed, see chain_parts.json)
+            runs_ = int(c.get("runs", 1)); run_ = float(c.get("run_min", 60)) * (1 + 0.5 * (runs_ - 1))
+            mins_ = float(c.get("world_min", 0)) + run_ + GROUP_MIN * runs_
+            def value(L, skip=frozenset(), turned=turned, run_=run_):
+                """(quest XP, kill XP) at level L, without the quests in skip"""
+                return (sum(adjusted_xp(q_, L) for q_ in turned - set(skip) if q_ in Q), int(KILL_SHARE * grind_rate(L) * 60 * run_))
+            qx_, kx_ = value(at_lvl)
+            pays_ = (qx_ + kx_) > grind_rate(at_lvl) * 60 * mins_
+            worth_ = (f"about {qx_:,} quest XP at level {at_lvl} and about {kx_:,} XP from kills inside, in about {hours_text(mins_ * 60)} "
+                      f"with a group ({'more' if pays_ else 'less'} XP an hour than grinding at that level"
+                      f"{'' if pays_ else ': worth it if you have a group anyway'}). The times are assumed, not measured: "
+                      f"{run_:.0f} min inside, {GROUP_MIN:.0f} min to form a group for each run, about {float(c.get('world_min', 0)):.0f} min "
+                      f"of walking to the quest givers")
             keep_ = [l_ for l_ in blocks[0].split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]
             intro = ["step",                         # '.dungeon TAG' with a text: the addon keeps it as the step's first line
                      f"    .dungeon {tag} >>|cRXP_WARN_With a group: {c['dungeon']} (dungeon level {lo_}-{hi_}), an optional part of the chain.|r These steps show "
                      f"because {c['dungeon']} is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave "
                      f"them out. Alone, skip it.",
-                     f"    >>{len(turned)} quests, about {xp_:,} quest XP. Quests that a zone guide does, and quests that need those, are left "
-                     f"out here (the {c['dungeon']} guide in group {DUNGEON_GROUP} has them all); a step whose quests an earlier part also "
-                     f"has closes by itself once they are handed in."] + keep_ + ["    +Tick this to start"]
+                     f"    >>{len(turned)} quests: {worth_}.",
+                     f"    >>Quests that a zone guide does, and quests that need those, are left out here "
+                     f"({c['dungeon'] if c['dungeon'].startswith('The ') else 'the ' + c['dungeon']} guide in group "
+                     f"{DUNGEON_GROUP} has them all); a step whose quests an earlier part also has closes by itself once they are handed in."] + \
+                    keep_ + ["    +Tick this to start"]
             part = "\n".join(intro) + "\n" + text_
-            i_ = emit_order.index(host)
-            t_ = out[i_]
-            at = t_.rindex("\nstep")
             out[i_] = t_[:at] + "\n" + part + t_[at:]
-            done.append(dict(dungeon=c["dungeon"], tag=tag, host=PI[host]["title"], steps=len(steps_) + 1, quests=len(turned), xp=xp_,
-                             left_to_zone_guides=sorted(zone_owned), waits_for_zone_guides=sorted(gated), also_in_earlier_part=sorted(shared)))
-            say(f"dungeon part {c['dungeon']} ({tag}) in {PI[host]['title']}: {len(steps_) + 1} steps, {len(turned)} quests, {xp_:,} XP; "
-                f"left to the zone guides: {sorted(zone_owned)}; waiting for them: {sorted(gated)}; also in an earlier part: {sorted(shared)}")
-        return out, done
+            done.append(dict(dungeon=c["dungeon"], tag=tag, band=[lo_, hi_], host=PI[host]["title"], gap=gk_, stop=gp_, level=at_lvl,
+                             steps=len(steps_) + 1, quests=len(turned), xp=xp_, quest_xp_at_level=qx_, kill_xp=kx_, minutes=round(mins_),
+                             pays=pays_, saved_hours=round((qx_ + kx_) / (grind_rate(at_lvl) * 3600) - mins_ / 60, 2),
+                             left_to_zone_guides=sorted(zone_owned), waits_for_zone_guides=sorted(gated), also_in_earlier_part=sorted(shared),
+                             _value=value, _quests=frozenset(turned), _minutes=mins_, _ins=ins, _host=host))
+            say(f"dungeon part {c['dungeon']} ({tag}) in {PI[host]['title']} " + (f"at grind stop {gp_} of the gap before {gk_}" if gk_ else "before its closing step") +
+                f", level {at_lvl}: {len(steps_) + 1} steps, {len(turned)} quests, {qx_:,} quest XP + {kx_:,} kill XP in about {mins_:.0f} min "
+                f"({'beats' if pays_ else 'does not beat'} grinding); left to the zone guides: {sorted(zone_owned)}; waiting for them: "
+                f"{sorted(gated)}; also in an earlier part: {sorted(shared)}")
+        group = group_texts(out, done, gaps_, GROUP_MIN, KILL_SHARE)
+        for d_ in done:
+            for k_ in [k_ for k_ in d_ if k_.startswith("_")]: del d_[k_]
+        return out, done, group
+
+    def group_texts(out, done, gaps_, GROUP_MIN_, KILL_SHARE_):
+        """What the zone guides say about the dungeon parts, and the group plan.
+        - every grind stop of a gap with parts, and the closing step before that gap, name them: what they are worth there and
+          whether that beats grinding at that level (their times are assumed);
+        - the group plan: the planned character's run with parts ticked, each part's XP worked out at the level the character
+          has when it gets there and its time added; the recommended parts are those that bring level 60 sooner, taken one by
+          one, the largest gain first, while the run gets shorter. The solo plan is unchanged: parts are not counted in it;
+        - the first chain guide's first step names the recommended parts for a group."""
+        def short(d_):
+            """what a part is worth at its stop: its XP and time, and what it does to the run to 60 by the plan's numbers (it
+            replaces only the grinding still left in the run: late in the chain that is little, whatever it pays an hour)"""
+            h_ = alone[d_["dungeon"]]
+            verdict_ = (f"by the plan's numbers level 60 comes about {hours_text(h_ * 3600)} sooner with it" if h_ >= 0.05 else
+                        ("more XP an hour than grinding here, but by the plan's numbers not sooner to level 60 (less grinding is "
+                         "left after this point than its run takes): worth it if you have a group anyway") if d_["pays"] else
+                        "less XP an hour than grinding here: worth it if you have a group anyway")
+            return (f"{d_['dungeon']} (level {d_['band'][0]}-{d_['band'][1]}): about {d_['quest_xp_at_level']:,} quest XP and "
+                    f"{d_['kill_xp']:,} kill XP in about {hours_text(d_['_minutes'] * 60)}, " + verdict_)
+        # the group plan
+        x0 = PI[order[0]]["x_before"]
+        at_gap = collections.defaultdict(list); at_end = collections.defaultdict(list)
+        for d_ in sorted(done, key=lambda d_: d_["_ins"]):
+            if d_["gap"] == "level 60": at_gap[None].append(d_)
+            elif d_["gap"]: at_gap[next(t_ for t_ in order if PI[t_]["title"] == d_["gap"])].append(d_)
+            else: at_end[d_["_host"]].append(d_)
+        def run_secs(sel):
+            x, secs, had = x0, 0.0, set()
+            def take(ds_):
+                nonlocal x, secs, had
+                for d_ in ds_:
+                    if d_["dungeon"] not in sel: continue
+                    q_, k_ = d_["_value"](level_of(x)[0], had)
+                    x = min(XP_60, x + q_ + k_); had |= d_["_quests"]; secs += d_["_minutes"] * 60
+            for t_ in order:
+                take(at_gap.get(t_, ()))
+                gap = max(0, XP_AT[PI[t_]["arrive"]] - x)
+                secs += grind_secs(x, x + gap)
+                x = min(XP_60, x + gap + PI[t_]["xp"])
+                take(at_end.get(t_, ()))
+            take(at_gap.get(None, ()))
+            return secs + grind_secs(x, XP_60)
+        solo = run_secs(set())
+        alone = {d_["dungeon"]: (solo - run_secs({d_["dungeon"]})) / 3600 for d_ in done}
+        chosen = set()
+        for nm_ in sorted((n_ for n_, h_ in alone.items() if h_ > 0), key=lambda n_: -alone[n_]):
+            if run_secs(chosen | {nm_}) < run_secs(chosen): chosen.add(nm_)
+        saved = (solo - run_secs(chosen)) / 3600
+        rec = [d_ for d_ in sorted(done, key=lambda d_: d_["_ins"]) if d_["dungeon"] in chosen]
+        by_gap = collections.defaultdict(list)
+        for d_ in done:
+            if d_["gap"]: by_gap[d_["gap"]].append(d_)
+        title2i = {PI[t_]["title"]: i_ for i_, t_ in enumerate(emit_order)}
+        for key_, ds_ in by_gap.items():
+            names_ = join_and([d_["dungeon"] for d_ in ds_])
+            base_ = (f"    >>|cRXP_WARN_With a group:|r tick {names_} in the addon's options (Guide Routing, Dungeons). "
+                     + "; ".join(short(d_) for d_ in ds_) + " (times assumed).")
+            for (p_, _), s_ in ((s_["at"], s_) for s_ in gaps_[key_]["stops"]):
+                i_ = title2i[PI[order[p_]]["title"]]
+                t_ = out[i_]
+                at_ = t_.index(s_["head"])
+                eol = t_.index("\n", at_)
+                where_ = " " + " ".join(
+                    (f"The steps of {d_['dungeon']} come just before this stop." if d_["stop"] == s_["piece"] else
+                     f"The steps of {d_['dungeon']} come before grind stop {d_['stop']} of this gap" +
+                     (", and with their XP this stop ticks itself off." if d_["stop"] < s_["piece"] else "."))
+                    for d_ in ds_)
+                out[i_] = t_[:eol] + "\n" + base_ + where_ + t_[eol:]
+            # the closing step before the gap
+            t2_ = next((t_ for t_ in order if PI[t_]["title"] == key_), None)
+            prev_ = order[order.index(t2_) - 1] if t2_ is not None and order.index(t2_) > 0 else (order[-1] if key_ == "level 60" else None)
+            if prev_ is None: continue
+            i_ = title2i[PI[prev_]["title"]]
+            t_ = out[i_]
+            cs_ = t_.rindex("\nstep")
+            blk_ = t_[cs_:].split("\n")
+            line_ = base_ + " " + " ".join(f"The steps of {d_['dungeon']} come before grind stop {d_['stop']} of this gap." for d_ in ds_)
+            old_ = next((j_ for j_, l_ in enumerate(blk_) if l_.startswith("    >>|cRXP_WARN_With a group:|r ")), None)
+            if old_ is not None: blk_[old_] = line_
+            else:
+                j_ = next((j_ for j_, l_ in enumerate(blk_) if j_ > 1 and l_.startswith("    .")), len(blk_) - 1)
+                blk_.insert(j_, line_)
+            out[i_] = t_[:cs_] + "\n".join(blk_)
+        group = dict(recommended=[d_["dungeon"] for d_ in rec], hours_saved=round(saved, 2),
+                     check_solo_grind_hours=round(solo / 3600, 2),
+                     parts=[dict(dungeon=d_["dungeon"], gap=d_["gap"], level=d_["level"], hours_saved_alone=round(alone[d_["dungeon"]], 2))
+                            for d_ in sorted(done, key=lambda d_: d_["_ins"])],
+                     assumptions=dict(group_min_per_run=GROUP_MIN_, kill_share=KILL_SHARE_,
+                                      note="run times assumed (chain_parts.json), not measured; the solo plan does not count parts"))
+        # the first chain guide's first step: the parts to tick for a group
+        i_ = emit_order.index(order[0])
+        t_ = out[i_]
+        m_ = re.search(r"^    >>\|cRXP_WARN_Planned for level.*$", t_, re.M) or re.search(r"^    >>.*$", t_, re.M)
+        if m_:
+            line_ = ("    >>|cRXP_WARN_Leveling in a group?|r Tick " + join_and([f"{d_['dungeon']} ({d_['band'][0]}-{d_['band'][1]})" for d_ in rec]) +
+                     " in the addon's options (Guide Routing, Dungeons): their steps come at the grind stops where they fit, and by the "
+                     f"plan's numbers level 60 comes about {hours_text(saved * 3600)} sooner (run times assumed). Alone, leave them unticked."
+                     if rec else
+                     "    >>|cRXP_WARN_Leveling in a group?|r By the plan's numbers no dungeon brings level 60 sooner; each one that fits a "
+                     "grind stop says there what it is worth.")
+            out[i_] = t_[:m_.end()] + "\n" + line_ + t_[m_.end():]
+        say(f"group plan: tick {', '.join(group['recommended']) or 'nothing'}: about {saved:.2f} h sooner to 60 (run times assumed); alone: " +
+            ", ".join(f"{n_} {h_:+.2f}" for n_, h_ in sorted(alone.items(), key=lambda x_: -x_[1])))
+        return group
 
     # Where a closing step lets the character in below the next guide's planned level (the grind to it
     # would be long), that guide writes its "reach level" steps from the level the character may have on arrival.
@@ -7862,7 +8068,7 @@ if __name__ == "__main__":
                 if f"{st['q']}:{ix}" not in plan_s_seen:
                     plan_s_seen.add(f"{st['q']}:{ix}"); plan_s.append(f'  ["{st["q"]}:{ix}"] = {{g = {gi}, same = "{key0}"}},')
     tracker = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "xp_tracker.lua"), encoding="utf-8").read()
-    texts, DPARTS = dungeon_parts(texts)
+    texts, DPARTS, GROUP_PLAN = dungeon_parts(texts)
     stamp = hashlib.sha1("\n".join(texts).encode("utf-8")).hexdigest()[:12]
     # Saved progress: the addon stores a step number per guide name. Guide names carry their level range, so they change
     # whenever the plan changes; the reset below also moves the "current guide" to the guide that takes its place: the
@@ -8091,6 +8297,8 @@ end
                    travel={n: round(BUILT[n][0]["travel"]) for n in names},
                    greedy_travel={n: round(BUILT[n][0]["greedy_travel"]) for n in names},
                    done={n: sum(len(P["home"]) for P in BUILT[n][0]["parts"]) for n in names}, dungeon_parts=DPARTS,
+                   group_plan=dict(GROUP_PLAN, solo_total_hours=run["total_hours"],
+                                   total_hours=round(run["total_hours"] - GROUP_PLAN.get("hours_saved", 0), 2)) if GROUP_PLAN else {},
                    class_steps=CLASS_SUMMARY), open(f"{OUT}/report.json", "w", encoding="utf-8", newline="\n"), indent=1)
     for r in report:
         if r["status"] == "ok":
