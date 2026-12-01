@@ -5558,6 +5558,7 @@ def _cache_summary():
     cnt, secs, calls = collections.Counter(), collections.Counter(), collections.Counter()
     for l_ in lines:
         w_ = l_.split()
+        if not w_: continue                                     # skip a blank line
         if w_[0] == "call": calls[w_[1]] += 1; continue
         if len(w_) >= 4 and w_[1] in ("hit", "repeat", "miss", "nostore"):
             cnt[(w_[0], w_[1])] += 1; secs[(w_[0], w_[1])] += float(w_[3])
