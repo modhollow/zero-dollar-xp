@@ -2763,21 +2763,28 @@ XP.Setup = function()
         return fmt("%.1f h", sec / 3600)
     end
 
-    -- Kills of mobs of your own level from now to level `target`: kills with the rested pool R (kill XP doubled
-    -- until R XP has been earned that way), their time at the plan's grind, and the kills without rest.
-    local function KillsTo(p, target, R)
+    -- Kills of mobs of your own level from now to level `target` and `extra` XP into it (negative: that much XP
+    -- before it): kills with the rested pool R (kill XP doubled until R XP has been earned that way), their time at
+    -- the plan's grind, and the kills without rest. nil when the character is there already.
+    local function KillsTo(p, target, R, extra)
         local L, toNext = Level(), p.xpToNext
-        if L <= 0 or not tonumber(target) or target <= L or type(toNext) ~= "table" then return end
+        if L <= 0 or not tonumber(target) or type(toNext) ~= "table" then return end
+        target, extra = math.min(target, 60), extra or 0
         local have = tonumber((Game("UnitXP", "player"))) or 0
+        local need = {}                                 -- level -> XP still to earn in it
+        for l = L, target - 1 do need[l] = tonumber(toNext[l]) or 0 end
+        if extra > 0 then need[target] = extra
+        elseif extra < 0 and need[target - 1] then need[target - 1] = need[target - 1] + extra end
+        if not need[L] then return end                  -- past the target level
+        need[L] = need[L] - have
         local kills, plain = 0, 0
         R = math.max(0, R or 0)
-        for l = L, math.min(target, 60) - 1 do
-            local need = (tonumber(toNext[l]) or 0) - (l == L and have or 0)
-            local xp = MobXP(l, l)
-            if need > 0 and xp > 0 then
-                local doubled = math.min(need, R)
+        for l = L, target do
+            local n, xp = need[l] or 0, MobXP(l, l)
+            if n > 0 and xp > 0 then
+                local doubled = math.min(n, R)
                 R = R - doubled
-                kills, plain = kills + doubled / (2 * xp) + (need - doubled) / xp, plain + need / xp
+                kills, plain = kills + doubled / (2 * xp) + (n - doubled) / xp, plain + n / xp
             end
         end
         if kills <= 0 then return end
@@ -2791,18 +2798,23 @@ XP.Setup = function()
         return r > 0 and r or 0
     end
 
-    -- A "reach level N" line (.xp N) the character is below: the kills it takes, and what rested XP does to them.
+    -- A "reach level N" line (.xp N, .xp N.f for a share into level N, .xp N+x / N-x for XP into or before it) the
+    -- character has not reached: the kills it takes, and what rested XP does to them. Not on an ".xp N,1" line: that
+    -- one only closes its step from level N on (the closing step's way out), it asks for no grinding.
     local function GrindText(p, el, L)
-        if el.tag ~= "xp" or type(el.level) ~= "number" or el.reverseLogic or el.completed or L >= el.level then return end
+        if el.tag ~= "xp" or type(el.level) ~= "number" or el.reverseLogic or el.skipstep or el.completed then return end
+        local x = tonumber(el.xp) or 0
+        local extra = (x > 0 and x < 1) and x * (tonumber(p.xpToNext and p.xpToNext[el.level]) or 0) or x
         local R = Rested()
-        local kills, sec, plain = KillsTo(p, el.level, R)
+        local kills, sec, plain = KillsTo(p, el.level, R, extra)
         if not kills then return end
+        local to = (x > 0 and x < 1) and fmt("level %d (%d%%)", el.level, Round(x * 100)) or fmt("level %d", el.level)
         if R > 0 and plain > kills then
-            return fmt("Rested: %s XP (kills pay double until it is used up): about %s kills (%s) to reach level %d instead of %s",
-                       Comma(R), Comma(kills), TimeText(sec), el.level, Comma(plain))
+            return fmt("Rested: %s XP (kills pay double until it is used up): about %s kills (%s) to reach %s instead of %s",
+                       Comma(R), Comma(kills), TimeText(sec), to, Comma(plain))
         end
-        return fmt("About %s kills of your level (%s) to reach level %d. Rested XP doubles kill XP: it builds while you are logged out, fastest in an inn or a city",
-                   Comma(kills), TimeText(sec), el.level)
+        return fmt("About %s kills of your level (%s) to reach %s. Rested XP doubles kill XP: it builds while you are logged out, fastest in an inn or a city",
+                   Comma(kills), TimeText(sec), to)
     end
 
     local function GrindLines(p, step, L, quiet)
