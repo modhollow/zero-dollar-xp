@@ -7217,8 +7217,12 @@ if __name__ == "__main__":
             # is the part's: its pickup is in the dungeon)
             zone_owned = {q_ for q_ in own if any(pp_ < ins for pp_ in zacc.get(q_, ()))} | (own & side_q)
             seen_ = own | set(zpos) | side_q
-            # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide
-            gone_ = own & side_q
+            # a side guide's quests stay with it, and so does what needs them: the chain does not pass that guide; a quest
+            # whose exclusive partner a zone guide picks up before the part cannot be had any more, nor what needs it
+            excl_ = {q_ for q_ in own - zone_owned
+                     if any(pp_ < ins for x_ in ((Q.get(q_) or {}).get("16") or []) for pp_ in zacc.get(x_, ()))}
+            zone_owned |= excl_
+            gone_ = (own & side_q) | excl_
             while True:
                 more_ = {q_ for q_ in own - zone_owned if needs(q_, gone_, seen_)}
                 if not more_: break
@@ -7316,7 +7320,8 @@ if __name__ == "__main__":
                         if ent_ is not None: need_in.add(ent_)
             for k_ in sorted(need_in, reverse=True):
                 g_ = next(l_ for l_ in steps_[k_] if GOTO_RE.match(l_))
-                steps_.insert(k_, [steps_[k_][0], f"    #dungeon {tag}", g_.split(" >>")[0],
+                # with a radius the point is a place to reach: the step closes on arrival (without one it is an arrow only)
+                steps_.insert(k_, [steps_[k_][0], f"    #dungeon {tag}", ",".join(g_.split(" >>")[0].split(",")[:3]) + ",20",
                                    f"    >>|cRXP_WARN_Go to the entrance of {c['dungeon']}.|r"])
             kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
