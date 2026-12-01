@@ -2756,7 +2756,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
         k, lvl, tr = s0["kind"], r["level"], 0.0
         if prev is not None and k != "B":
             if k == "S": tr = HS_CAST
-            elif prev["kind"] != "S": tr = yards(prev["p"], s0["p"]) / speed(lvl)        # (after a hearth you are already there)
+            elif prev["kind"] != "S" or prev.get("partial"): tr = yards(prev["p"], s0["p"]) / speed(lvl)   # (after a hearth you are already there, or run on from the inn)
         if k in "AT":
             if prev is not None and prev["kind"] in "ATO" and prev["p"][2] == s0["p"][2] and yards0(prev["p"], s0["p"]) < 40:
                 return tr, TALK_SEC                                   # same spot as the step before: already cleared
@@ -2909,24 +2909,29 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                 c_ += tr_ + act_; prev_ = s0
             return out_ + [c_]
         def hearth_plan(seg, res, jb, inn_p, exit_p):
-            """where to hearth back to the inn bound before seg[jb]: [(k, saved)], a hearth before seg[k]; k == len(seg)
+            """where to hearth back to the inn bound before seg[jb]: [(k, saved, partial)], a hearth before seg[k]; k == len(seg)
             is after the last step, to leave from the flight master by the inn. Every return to the inn that saves at least
-            HS_MIN seconds is a candidate; the largest savings are taken first, at least an hour apart on the plan's clock."""
+            HS_MIN seconds is a candidate, and so is every stop that lies nearer to the inn than to the step before it
+            (partial: the hearth takes the player to the inn and the run goes on from there); the largest savings are
+            taken first, at least an hour apart on the plan's clock."""
             clk, cands, prev_, lvl_ = clock_of(seg, res), [], None, None
             for k, (s0, r0) in enumerate(zip(seg, res)):
                 if s0.get("cond") or r0["drop"] or s0["kind"] == "B": continue
                 if k > jb and prev_ is not None and s0["kind"] not in "HFS" and s0["p"][2] == inn_p[2] and yards0(s0["p"], inn_p) < 300:
                     run_ = yards(prev_["p"], s0["p"]) / speed(r0["level"])
-                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k]))
+                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k], False))
+                elif k > jb and prev_ is not None and s0["kind"] not in "HFSBG" and prev_["kind"] not in "HFS" and s0["p"][2] == inn_p[2]:
+                    run_ = (yards(prev_["p"], s0["p"]) - yards(inn_p, s0["p"])) / speed(r0["level"])
+                    if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, k, clk[k], True))
                 prev_, lvl_ = s0, r0["level"]
             if exit_p is not None and prev_ is not None and where(seg, prev_) >= jb and prev_["p"][2] == exit_p[2] \
                     and not any(f_[1][2] == prev_["p"][2] and yards0(f_[1], prev_["p"]) < 300 for f_ in fms):    # not beside another flight master
                 run_ = yards(prev_["p"], exit_p) / speed(lvl_)
-                if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, len(seg), clk[-1]))
+                if run_ - HS_CAST >= HS_MIN: cands.append((run_ - HS_CAST, len(seg), clk[-1], False))
             picked = []
-            for sv_, k, c_ in sorted(cands, key=lambda x: (-x[0], x[1])):
-                trial, ok_, last_, shift_, lsv_ = sorted(picked + [(k, sv_, c_)]), True, None, 0.0, 0.0
-                for kk_, sv2, c2 in trial:                    # an earlier hearth makes the later ones come sooner
+            for sv_, k, c_, pa_ in sorted(cands, key=lambda x: (-x[0], x[1])):
+                trial, ok_, last_, shift_, lsv_ = sorted(picked + [(k, sv_, c_, pa_)]), True, None, 0.0, 0.0
+                for kk_, sv2, c2, _pa in trial:                    # an earlier hearth makes the later ones come sooner
                     c2 -= shift_
                     if last_ is not None and c2 - last_ < HS_COOLDOWN: ok_ = False; break
                     # a smaller hearth less than an hour and a quarter before a larger one: a faster player would
@@ -2934,7 +2939,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     if last_ is not None and c2 - last_ < HS_COOLDOWN + HS_MARGIN and lsv_ < sv2: ok_ = False; break
                     last_, shift_, lsv_ = c2, shift_ + sv2, sv2
                 if ok_: picked = trial
-            return [(k, sv_) for k, sv_, c_ in picked]
+            return [(k, sv_, pa_) for k, sv_, c_, pa_ in picked]
         for pn, (a, b) in enumerate(ranges):
             if b - a < 6: continue
             seg = best[a:b]
@@ -2956,21 +2961,21 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
                     near_fm = min(fms, key=lambda f_: yards(inn[1], f_[1])) if fms else None
                     near_hub = bool(near_fm and near_fm[2] and yards(inn[1], near_fm[1]) < 400)
                     uses = hearth_plan(seg, res0[a:b], jb, inn[1], near_fm[1] if near_hub else None)
-                    net = sum(sv_ for _, sv_ in uses) - (added(jb) / speed(res0[a + min(jb, len(seg) - 1)]["level"]) + TALK_SEC)
-                    if _os.environ.get("CZG_DEBUG"): print("BIND", inn[0], "at", jb, "uses", [(k, round(sv_)) for k, sv_ in uses], "net", round(net), file=sys.stderr)
+                    net = sum(sv_ for _, sv_, _p in uses) - (added(jb) / speed(res0[a + min(jb, len(seg) - 1)]["level"]) + TALK_SEC)
+                    if _os.environ.get("CZG_DEBUG"): print("BIND", inn[0], "at", jb, "uses", [(k, round(sv_), p_) for k, sv_, p_ in uses], "net", round(net), file=sys.stderr)
                     if uses and net >= HS_MIN and (choice is None or net > choice[0]):
                         choice = (net, inn, jb, uses, near_fm[2] if near_hub else None)
                 if choice is not None:
                     _, inn, jb, uses, hub_ = choice
                     inserts.append((a + jb, 0, blank("H", inn[1], npc=inn[0], hub=hub_)))
-                    for k, sv_ in uses:
-                        tgt = seg[k]["p"] if k < len(seg) else inn[1]
+                    for k, sv_, pa_ in uses:
+                        tgt = seg[k]["p"] if (k < len(seg) and not pa_) else inn[1]
                         # optional steps right before the stop at the inn that stand beside it come after the
                         # hearth (McManus 130 yards from the Southshore inn, Kreldig in Nijel's Point): hearthing after them saves nothing
                         k2 = k
                         while k2 > jb + 1 and seg[k2 - 1].get("cond") and seg[k2 - 1]["kind"] not in "GBHFS" and \
                                 seg[k2 - 1]["p"][2] == inn[1][2] and yards0(seg[k2 - 1]["p"], inn[1]) < 300: k2 -= 1
-                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg))))   # no town name: the inn, as on the .home step
+                        inserts.append((a + k2, 1, blank("S", tgt, saved=sv_, hub=hub_ or f"{inn[0]}'s inn", last=k == len(seg), partial=pa_)))   # no town name: the inn, as on the .home step
             for fi_, fm in enumerate(fms if (hub and pn == 0) else []):
                 if not fm[2]: continue
                 def added2(j):
@@ -3038,7 +3043,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
             if s0["kind"] == "O" and not s0["o"].get("noobj"): step_secs(None, s0, s0, s0)       # (only for the "guarded" note)
             continue
         s0["travel_s"], s0["act_s"] = step_secs(prev, s0, s0, s0)
-        if prev is not None and s0["kind"] not in "BS" and prev["kind"] != "S":
+        if prev is not None and s0["kind"] not in "BS" and (prev["kind"] != "S" or prev.get("partial")):
             s0["yards"] = yards(prev["p"], s0["p"])
             s0["yards_geo"], s0["swim"] = yards0(prev["p"], s0["p"]), swims(prev["p"], s0["p"])
             s0["dir"] = compass(prev["p"], s0["p"]) if prev["p"][2] == s0["p"][2] else "zone"
