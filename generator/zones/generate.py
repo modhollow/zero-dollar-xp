@@ -7350,9 +7350,11 @@ if __name__ == "__main__":
         # the same amount at every stop, as small as the requirements allow (a pickup that needs a level spreads over the
         # stops before it, not into one long stop); the cumulative amount after stop j is min(D, M * (j + 1))
         M = max(D / len(el), floor_, max(nd_ / (j_ + 1) for j_, nd_ in enumerate(need)))
+        # (in whole XP, so that the stops add up to exactly D: a series a few XP short would leave the guide before the
+        # gap asking for the next guide's whole level at its end)
         cut, done = [], 0
         for j_, sp in enumerate(el):
-            c_ = min(D, M * (j_ + 1))
+            c_ = min(D, round(M * (j_ + 1)))
             if c_ <= done: break
             cut.append([sp[0], sp[1], sp[2], c_ - done, sp[3] + segs[sp[0]][3] + done]); done = c_
         if not cut: return []
