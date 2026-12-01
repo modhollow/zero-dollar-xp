@@ -3537,6 +3537,121 @@ def pins_for(grp, entry):
     return tour
 
 ABILITY_RE = re.compile(r"\busing (?:your )?(?:fire|frost|arcane|shadow|holy|nature) (?:abilit|spell|magic)", re.I)
+
+# The addon shows, next to the step the player is on, every side step (#completewith) written before it whose closing
+# step he has not passed. Without a limit a guide shows ten boxes and more at once. At most MAX_SIDE side steps stand
+# next to an ordinary step (three boxes in all): notes that hold no work of their own close at the ordinary step after
+# them, and where more would still show, the side steps carried over from earlier close at the ordinary step before
+# (the least needed first; a city errand never). A run of side steps written together for one stop is left as it is.
+MAX_SIDE = 2
+_SHORT_SIDE = ("blind", "onway", "vendor")
+_EARLY_ORDER = ("blind", "chance", "onway", "vendor", "hearth", "ah", "fp", "side", "level", "class", "try")
+def side_kind(body, cw, filt):
+    txt = "\n".join(body)
+    if re.search(r"^\s*#czgtry\b", txt, re.M): return "try"
+    if re.search(r"^\s*#czgnote level\b", txt, re.M): return "level"
+    if cw and cw.startswith("czgcity"): return "errand"
+    if "On the way from" in txt: return "fp"
+    if "On the way:" in txt: return "onway"
+    if "the data does not" in txt or "the data has no source" in txt: return "blind"
+    if "A chance drop from many kinds of mob" in txt: return "chance"
+    if "Sell and repair" in txt or "Sell your loot" in txt: return "vendor"
+    if re.search(r"^\s*\.hs\b", txt, re.M): return "hearth"
+    if re.search(r"^\s*#optional\b", txt, re.M): return "ah"
+    if filt: return "class"
+    return "side"
+def few_boxes(text, k):
+    """Close side steps earlier so that no ordinary step of the part stands with more than MAX_SIDE of them on screen
+    (see above). Only #completewith targets change, and labels are added; no step is added, moved or dropped."""
+    lines = text.split("\n")
+    starts = [i for i, l in enumerate(lines) if l == "step" or l.startswith("step <<")]
+    if not starts: return text
+    head, steps = lines[:starts[0]], []
+    for j, a in enumerate(starts):
+        b = starts[j + 1] if j + 1 < len(starts) else len(lines)
+        body = lines[a + 1:b]
+        filt = lines[a].split("<<", 1)[1].strip() if "<<" in lines[a] else None
+        cw = next((l.split(None, 1)[1].strip() for l in body if l.startswith("    #completewith ")), None)
+        lab = next((l.split(None, 1)[1].strip() for l in body if l.startswith("    #label ")), None)
+        steps.append(dict(line=lines[a], body=body, filt=filt, cw=cw, label=lab, kind=side_kind(body, cw, filt) if cw else None,
+                          side=bool(cw), dun=any(l.startswith("    #dungeon ") for l in body)))
+    last = len(steps) - 1
+    def ordinary(i, filt):
+        """Step i is an ordinary step every character who sees a step with filter `filt` sees too."""
+        s_ = steps[i]
+        return not s_["side"] and not s_["dun"] and (s_["filt"] is None or s_["filt"] == filt)
+    def label_of(i):
+        if not steps[i]["label"]:
+            steps[i]["label"] = f"czgsb{k}x{i}"
+            steps[i]["body"].insert(0, f"    #label {steps[i]['label']}")
+        return steps[i]["label"]
+    def retarget(s, i):
+        lab_ = label_of(i)
+        steps[s]["body"] = [f"    #completewith {lab_}" if l.startswith("    #completewith ") else l for l in steps[s]["body"]]
+        steps[s]["cw"] = lab_
+    def close(s):
+        cw_ = steps[s]["cw"]
+        if cw_ == "next": return s + 1
+        return next((i for i, x in enumerate(steps) if x["label"] == cw_), None)
+    # notes with no work of their own: shown with the next ordinary step only
+    for s, st in enumerate(steps):
+        if not st["side"] or st["dun"] or st["kind"] not in _SHORT_SIDE: continue
+        o = next((i for i in range(s + 1, len(steps)) if ordinary(i, st["filt"])), None)
+        c = close(s)
+        if o is not None and o < last and c is not None and c > o: retarget(s, o)
+    # then the cap, for every character (no filter) and for each race or class filter of the part
+    views = [None] + sorted({x["filt"] for x in steps if x["filt"]})
+    for n, st in enumerate(steps):
+        if st["side"] or st["dun"]: continue
+        for v in views:
+            if st["filt"] not in (None, v): continue
+            seen = lambda s_: steps[s_]["filt"] in (None, v)
+            open_ = [s for s in range(n) if steps[s]["side"] and not steps[s]["dun"] and seen(s) and (close(s) or -1) >= n]
+            extra = len(open_) - MAX_SIDE
+            if extra <= 0: continue
+            cands = sorted((s for s in open_ if steps[s]["kind"] in _EARLY_ORDER), key=lambda s: (_EARLY_ORDER.index(steps[s]["kind"]), s))
+            for s in cands:
+                if extra <= 0: break
+                m = max((i for i in range(s + 1, n) if ordinary(i, steps[s]["filt"])), default=None)
+                if m is None: continue           # written with this stop: it stays
+                retarget(s, m); extra -= 1
+    # a run of side steps written together for one stop (optional pickups of a hub): after every MAX_SIDE of them that
+    # a character sees, a tick step closes those before the next ones show
+    out_steps, i, nb = [], 0, 0
+    while i < len(steps):
+        if not steps[i]["side"] or steps[i]["dun"]:
+            out_steps.append(steps[i]); i += 1; continue
+        # the run goes on to the next ordinary step every character sees (steps of one race or class stay inside it)
+        j = i
+        while j < len(steps) and not steps[j]["dun"] and (steps[j]["side"] or steps[j]["filt"] is not None): j += 1
+        n = j
+        if n >= len(steps) or steps[n]["dun"]:
+            out_steps += steps[i:j]; i = j; continue
+        carried = {v: sum(1 for s in range(i) if steps[s]["side"] and not steps[s]["dun"] and steps[s]["filt"] in (None, v)
+                          and (close(s) or -1) >= n) for v in views}
+        cnt, since = dict(carried), []
+        for s in range(i, j):
+            if not steps[s]["side"]:
+                out_steps.append(steps[s]); continue          # an ordinary step of one race or class inside the run
+            sees = [v for v in views if steps[s]["filt"] in (None, v) and carried[v] < MAX_SIDE]
+            if since and any(cnt[v] + 1 > MAX_SIDE for v in sees):
+                nb += 1
+                lab_ = f"czgsb{k}y{nb}"
+                for s2 in since:
+                    if steps[s2]["cw"] != "next" and (close(s2) or -1) >= n:
+                        steps[s2]["body"] = [f"    #completewith {lab_}" if l.startswith("    #completewith ") else l for l in steps[s2]["body"]]
+                        steps[s2]["cw"] = lab_
+                out_steps.append(dict(line="step", body=[f"    #label {lab_}", "    #czgnote bridge",
+                                                         "    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r"],
+                                      filt=None, cw=None, label=lab_, kind=None, side=False, dun=False))
+                cnt, since = dict(carried), []
+            out_steps.append(steps[s]); since.append(s)
+            for v in sees: cnt[v] += 1
+        i = j
+    out = list(head)
+    for st in out_steps: out += [st["line"]] + st["body"]
+    return "\n".join(out)
+
 _ELITE_NAME = {}           # NPC name -> True when every NPC of that name is an elite (rank 1-3)
 def objective_lines(grp):
     if not _ELITE_NAME:
@@ -4290,9 +4405,9 @@ def emit_part(z, P, k, suggestions):
         """Plain words for a side step: what is not known, and what to do."""
         t = grp[0]; v, g = quests[t["q"]], t["g"]
         cls, who, nm = v["soft"], ("the " if g.kind == "object" else "") + g.name, v["name"]
-        go = "carry on with the guide"
+        go = "carry on"
         nc = ", not counted in the plan" if v["uncounted"] else ""
-        hostile = f"If {who} is hostile (red name), not there, or offers nothing, {go}."
+        hostile = f"If {who} is hostile, not there or offers nothing, {go}."
         end_ = next((e for e in v["ends"] if e.kind == "npc" and e.trust != "ok"), None)
         prev_ = groups[gi - 1][0] if gi > 0 and (gi - 1) in side else None
         # not when the 'not marked complete' step of an uncertain hand-in stands between them (Barkskin Beginnings)
@@ -4312,19 +4427,18 @@ def emit_part(z, P, k, suggestions):
             m = [f"{NPC_OPEN[g.id]} Optional{nc}."]
         elif g.kind == "npc" and g.trust == "unknown":
             m = [f"Optional{nc}. The data does not say whether {who} is friendly to the Alliance. Look at the name colour from a distance. {hostile}"]
-        elif side[gi]["follows"] or not TRY(grp): m = [f"This follows the optional step above. Do it if you got that far; if not, {go}."]
+        elif side[gi]["follows"] or not TRY(grp): m = ["Follows the optional step above; skip it if you did not get that far."]
         elif cls is None and v.get("elite_opt"): m = []            # the "Optional, elite" line stands above
         elif cls == "lvl":
-            m = [f"Optional pickup. The data has no required level for {nm}, a level {v['lvl']} quest. If {who} does not offer it you are probably too low for it: {go}."]
+            m = [f"Optional: {nm} (level {v['lvl']}) may not be offered yet. If not, {go}."]
         elif cls == "new":
-            m = [f"Optional pickup. {nm} is a level {v['lvl']} quest" + (", above you here," if v["lvl"] > t.get("level", 0) else "") +
-                 f" and its recorded requirement (level {v['req']}) is not confirmed. If {who} does not offer it, {go}."]
+            m = [f"Optional: {nm} (level {v['lvl']}, needs level {v['req']} by the data) may not be offered yet. If not, {go}."]
         elif cls == "crumb":
-            m = [f"Optional pickup. {nm} only leads to {v['soft_why'] or 'another quest'}; the game stops offering it once that quest is started. If it is not offered, {go}."]
-        elif cls == "repq": m = [f"Optional pickup. {nm}: {v['soft_why']}. If {who} does not offer it, {go}."]
+            m = [f"Optional: {nm} only leads to {v['soft_why'] or 'another quest'}, and is gone once that one is started."]
+        elif cls == "repq": m = [f"Optional: {nm}: {v['soft_why']}. If not offered, {go}."]
         elif cls == "repgoal": m = [f"Optional{nc}. {nm}: {v['soft_why']}. Hand it in whenever it completes."]
         elif cls == "pvp": m = [f"Optional PvP quest{nc}; it is not accepted automatically. {nm}: {v['soft_why']}. Take it only if you want that fight."]
-        elif cls == "disputed": m = [f"Optional pickup{nc}. {nm}: {v['soft_why']}. If {who} does not offer it, {go}."]
+        elif cls == "disputed": m = [f"Optional{nc}: {nm}: {v['soft_why']}. If not offered, {go}."]
         elif cls == "group": m = [f"Optional{nc}: {nm} {v['soft_why']}. Take it only with a group; alone, {go}."]
         elif end_ is not None and end_.id in NPC_REQ:
             m = [f"Optional{nc}. {nm} is handed in to {end_.name}. {NPC_REQ[end_.id]} If {who} does not offer it, {go}."]
@@ -4332,7 +4446,6 @@ def emit_part(z, P, k, suggestions):
             m = [f"Optional{nc}. {nm} is handed in to {end_.name if end_ else 'an NPC'}, who is not marked friendly in the data" +
                  (f" ({end_.why})" if end_ and end_.why and end_.trust != "note" else "") + f". If {who} does not offer it, {go}."]
         m += [x_ for x_ in ([NPC_SEEN.get(g.id)] if g.kind == "npc" else []) + ([QUEST_SEEN.get(t["q"])] if t["kind"] == "A" else []) if x_]
-        m.append("This step closes by itself when you do the next one. Steps that need this quest stay hidden without it.")
         return m
     _first_real = next((j for j, g_ in enumerate(groups) if ORD(g_) and g_[0]["kind"] not in "HF"), None)
     if lead_step:
@@ -4391,7 +4504,7 @@ def emit_part(z, P, k, suggestions):
                 near = [pt for pt in o["pts"] if pt[2] == a["p"][2] and seg_dist(pt, a["p"], b["p"]) < 3.5]
                 if len(near) < 2: continue
                 if gj - gi > 30: continue
-                if sum(1 for (x, y) in active if x <= gi < y) >= 3: break       # keep the window readable
+                if any(x == gi for (x, y) in active): break       # one "On the way" step per leg: the window stays readable
                 active.append((gi, gj)); passing[gi].append((t, gj)); break
     for gi, items in passing.items():
         for t, gj in items: labels.setdefault(gj, f"czgow{k}x{gj}")
@@ -4416,13 +4529,11 @@ def emit_part(z, P, k, suggestions):
         s = grp[0]
         if gi in tick:          # a tick step before the route leaves: the side steps above close, what follows them comes next
             L += ["step", f"    #label czgb{k}x{gi}", "    #czgnote bridge",
-                  "    +|cRXP_WARN_Done with the optional steps above? Tick this box before you move on: the rest of those quests "
-                  "follows here (steps you cannot do skip themselves).|r"]
+                  "    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r"]
         if gi in bridge:        # an arrival step, so that the side steps above close before this step is judged
             bp_ = pins_for(grp, prev_p)[0] if s["kind"] == "O" and (s["o"]["kind"] != "blind" or s["o"].get("located")) else s["p"]
             L += ["step", f"    #label czgb{k}x{gi}", "    #czgnote bridge"] + [ln[0] for ln in bridge[gi]] + [
-                  f"    .goto {AREA2MAP[bp_[2]]},{bp_[0]:.1f},{bp_[1]:.1f},60 >>|cRXP_WARN_Carry on to the next marked spot.|r "
-                  "Optional steps above that you could not do close when you get there."]
+                  f"    .goto {AREA2MAP[bp_[2]]},{bp_[0]:.1f},{bp_[1]:.1f},60 >>|cRXP_WARN_Carry on to the next marked spot.|r"]
         tr_ = [x_ for t in grp for x_ in (t.get("train_here") or [])]
         vn_ = next((vnotes_[id(t)] for t in grp if id(t) in vnotes_), None)
         if tr_ or vn_:
@@ -4434,8 +4545,8 @@ def emit_part(z, P, k, suggestions):
             if vn_:
                 vname_, vpt_, vmins_, vrep_ = vn_
                 L += ["step", "    #completewith " + lab_, f"    .goto {AREA2MAP[vpt_[2]]},{vpt_[0]:.1f},{vpt_[1]:.1f}",
-                      f"    +|cRXP_WARN_{'Sell and repair' if vrep_ else 'Sell your loot'} here, at|r |cRXP_FRIENDLY_{vname_}|r|cRXP_WARN_: the next "
-                      f"{vmins_} min of this guide pass no vendor.|r Tick this box when done; it also closes when you go on."]
+                      f"    +|cRXP_WARN_{'Sell and repair' if vrep_ else 'Sell your loot'} at|r |cRXP_FRIENDLY_{vname_}|r|cRXP_WARN_: no vendor "
+                      f"for the next {vmins_} min.|r"]
                 if OKTARGET(vname_): L.append(f"    .target {vname_}")
         if s["kind"] == "O" and s["o"]["kind"] == "blind":
             # Work the data cannot follow (no objective list, or an item with no known source). The step says so and can
@@ -4449,7 +4560,7 @@ def emit_part(z, P, k, suggestions):
                 L.append("step")
                 if gi in side: L += ["    #completewith " + SIDE_LABEL(gi), "    #czgtry follow"]
                 L += [ln[0] for ln in info[id(grp)]["lines"]]         # the side-step conditions; ".isOnQuest <quest>" unless it follows an open side step
-                if gi in side: L.append("    >>|cRXP_WARN_This follows the optional step above. Do it if you got that far; if not, carry on with the guide.|r")
+                if gi in side: L.append("    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r")
                 if len(pins) > 1:
                     L.append("    #loop")
                     L += [f"    .goto {AREA2MAP[p_[2]]},{p_[0]:.1f},{p_[1]:.1f},50,0" for p_ in pins]
@@ -4477,10 +4588,8 @@ def emit_part(z, P, k, suggestions):
                          "the data does not say where or how this is done" if o.get("noobj") else
                          "the data does not place " + join_and([x.get("item") or x.get("label") or "one objective" for x in mine_]) + f" anywhere in {z['name']}")
                 L += ["step"] + gate_ + ["    #completewith " + labels[gT],
-                      f"    >>|cRXP_WARN_{v0['name']}: {what_}, so there is no pin." + (" Quest text:|r" if o["text"] else "|r")] + \
-                     (["    >>" + clip(o["text"], 400)] if o["text"] else []) + [
-                      f"    >>|cRXP_WARN_The hand-in ({v0['ends'][0].name if v0['ends'] else 'not in this zone'}) is shown on later stops there, but only "
-                      "once the game marks the quest complete. A quest with nothing to count is never marked: then hand it in yourself.|r"]
+                      f"    >>|cRXP_WARN_{v0['name']}: no pin ({what_}).|r" + (f" {clip(o['text'], 160)}" if o["text"] else "")] + [
+                      "    >>|cRXP_WARN_Its hand-in shows once your quest log marks it complete; if it never does, hand it in yourself.|r"]
                 L += step_notes(v0, s, "O", noted) + [f"    .complete {s['q']},{x['idx']}" for x in mine_]
             continue
         v0 = quests[s["q"]] if s["q"] else None
@@ -4497,7 +4606,7 @@ def emit_part(z, P, k, suggestions):
                                        and _theirs(x_)))
             if items: what += " for " + join_and(items)
             L += ["step", "    #completewith " + labels[gj],
-                  f"    >>|cRXP_WARN_On the way:|r {what} as you pass. Its own step comes later, so do not stop to finish it here."]
+                  f"    >>|cRXP_WARN_On the way:|r {what} as you pass."]
             for t in ts:      # each objective line with its own label (a mixed step's parts differ)
                 sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
                 ixs_ = [x_["idx"] for x_ in t["o"]["subs"] if _theirs(x_)] if t["o"].get("subs") else []     # a mixed step: only these mobs' parts
@@ -4592,7 +4701,7 @@ def emit_part(z, P, k, suggestions):
         elif s["kind"] != "S" and not blind: L.append(f"    .goto {AREA2MAP[s['p'][2]]},{s['p'][0]:.1f},{s['p'][1]:.1f}")
         _pp, prev_p = prev_p, s["p"]
         if gi in side and s["kind"] == "O":
-            L.append("    >>|cRXP_WARN_This follows the optional step above. Do it if you got that far; if not, carry on with the guide.|r")
+            L.append("    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r")
         if not shown and s["kind"] != "S" and not WHO(s) and (ORD(grp) or _first_real is None or gi > _first_real):
             L += ["    " + summary] + ([] if lead_step else city_lines); shown = True
             L += char_lines(z, P, k)       # who the numbers are for, and what each race and class gets on top
@@ -4695,8 +4804,7 @@ def emit_part(z, P, k, suggestions):
             L.append(f"    >>{TALK_ICON}Talk to |cRXP_FRIENDLY_{s['npc']}|r")
             if has_hs: L.append("    >>|cRXP_WARN_You will hearth back here later in this guide|r")
             L.append(f"    .home >>Set your Hearthstone to {where}")
-            L.append("    >>When you stop for the day, log out here in the inn: rested XP builds four times as fast as outside and doubles "
-                     "your kill XP until it is used up.")
+            L.append("    >>|cRXP_WARN_Stopping for the day? Log out here in the inn: rested XP doubles your kill XP.|r")
             ba = BIND_AREA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["hub"]) or BIND_AREA_EXTRA.get(s["npc"]) or {"Innkeeper Belm": 131, "Innkeeper Farley": 87}.get(s["npc"])
             if ba: L.append(f"    .bindlocation {ba}")
             if s.get("keep_area"):                 # a run that keeps the stone bound on the other continent
@@ -4812,6 +4920,7 @@ def emit_part(z, P, k, suggestions):
             else: verb = "Get what you need from"
             est = sum(t["kills"] for t in grp)
             tail = f" (about {est} kills, +{sum(t['kxp'] for t in grp):,} XP)" if est else ""
+            first_obj_ = len(L)
             L += ["    >>" + ln for ln in objective_lines(grp)]
             for i_ in dict.fromkeys(t["q"] for t in grp): L += step_notes(quests[i_], grp[0], "O", noted)
             said_one_ = set()              # one line per mob, also when two quests on the step want it
@@ -4858,7 +4967,9 @@ def emit_part(z, P, k, suggestions):
                         f", +{paid:,} XP (extra: optional quest, not counted in the plan)" if counted == 0 else
                         f", +{paid:,} XP ({counted:,} counted in the plan, the rest is from an optional quest)") if paid else \
                        " (these mobs are too far below your level to give XP)"
-                L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{note}|r")
+                kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{note.replace(' (', '; ').rstrip(')')})|r"
+                if first_obj_ < len(L) and L[first_obj_].startswith("    >>"): L[first_obj_] += kl_
+                else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{note}|r")
             for t in grp:
                 v, o = quests[t["q"]], t["o"]
                 # the addon rejects .complete without an objective number, so a merged step lists each one
@@ -6681,8 +6792,7 @@ if __name__ == "__main__":
         if slow: txt += ("; " if pay else "") + join_and([one(d) for d in slow]) + (" pay" if len(slow) > 1 else " pays") + " if grinding is slow for you"
         return txt + f" (group {DUNGEON_GROUP}). Alone, stay on the zone guides: a dungeon needs a group."
     def honest(secs): return f"{hours_text(secs)} at {KILL_SEC + GRIND_WALK} s a kill, about {hours_text(secs / SLOW_GRIND)} with eating and drinking"
-    INN_LINE = ("    >>When you stop for the day, log out in an inn or a capital city: rested XP builds there four times as fast as "
-                "outside and doubles your kill XP until it is used up.")
+    INN_LINE = "    >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r"
     def alt_text(L, x_out, r2):
         """Other guides that fill a gap below r2: side zone guides at this level, chain guides passed over, and the dungeon
         quest guides that fit."""
@@ -6741,9 +6851,8 @@ if __name__ == "__main__":
         opt += int((P.get("opt_kills") or 0) * mob_xp(lv, lv) * 0.8)
         if opt < 0.2 * max(1, r["xp"]) or opt < XP_TO_NEXT[lv] / 4: return []
         hi = min(XP_60, r["x_out"] + opt)
-        return [f"    >>|cRXP_WARN_The optional steps of this guide are not counted: they hold up to about {opt:,} XP more.|r If you did most "
-                f"of them you may be up to about level {lvl_text(hi)} instead of {lvl_text(r['x_out'])}: the next guides then start "
-                f"ahead of their plan and their kills pay a little less."]
+        return [f"    >>|cRXP_WARN_Optional steps, not counted: up to about {opt:,} XP more (about level {lvl_text(hi)} instead of "
+                f"{lvl_text(r['x_out'])} if you did most of them).|r"]
     def closing_step(n, k):
         r = PI[(n, k)]; nxt = r["next"]; z = BUILT[n][0]; P = z["parts"][k]
         L = ["step", f"    >>|cRXP_WARN_End of {r['title']}.|r"]
@@ -6776,9 +6885,8 @@ if __name__ == "__main__":
             L.append(f"    >>|cRXP_WARN_The hearth above takes you across:|r your hearthstone is still set to {r['kept_hs']}. "
                      f"Without it:")
         if r2["continent"] != here:
-            L.append(f"    >>|cRXP_WARN_{r2['zone']} is on the other continent.|r Cross by boat: Menethil Harbor (Wetlands) sails to Auberdine "
-                     f"(Darkshore) and to Theramore (Dustwallow Marsh), Booty Bay (Stranglethorn) to Ratchet (The Barrens). Stormwind and "
-                     f"Ironforge are joined by the Deeprun Tram. (Classic routes; not checked on Forever.)")
+            L.append(f"    >>|cRXP_WARN_{r2['zone']} is on the other continent:|r Menethil to Auberdine or Theramore, Booty Bay to Ratchet "
+                     f"(Classic boats; not checked on Forever).")
         if r["kind"] != "chain":            # a starting zone or side guide: name the first chain guide that needs no crossing
             Lv = level_of(r["x_out"])[0]
             near = next((PI[t] for t in order if PI[t]["continent"] == here and PI[t]["arrive"] >= Lv and t[0] != n and t != nxt), None)
@@ -7671,6 +7779,7 @@ if __name__ == "__main__":
         text = emit_part(z, P, k + 1, lambda *a: [])
         probs = validate(z, P, text, state)
         text = chain_links(with_chain(text, n, k), n, k)
+        text = few_boxes(text, k + 1)            # at most three boxes on screen
         texts.append(text)
         stepno, cnt = {}, 0                      # step numbers as they stand in the written guide, by quest and objective
         for blk in text.split("\nstep")[1:]:
