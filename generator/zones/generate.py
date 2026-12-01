@@ -2157,6 +2157,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     away = {i for i in unl if quests[i]["inbound"]}
     unl_end = {i: quests[i]["ends"][0].pts[0] for i in unl if quests[i]["ends"]}       # where each of them is handed in
     def far_from(p_, e_): return e_[2] != p_[2] or yards0(p_, e_) > LEAVE_YD
+    if not any(not v["inbound"] for v in quests.values()): return None, stats        # every quest of its own was left out
     level = min(max(1, min(v["req"] for v in quests.values() if not v["inbound"]), lo), hi)
     level = max(level, entry)
     xp_bank, pool, olog, acc_seq = 0, collections.Counter(), [], {}
@@ -3329,15 +3330,19 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0):
     #   new    new in Forever and above the character at the pickup: the recorded requirement is unverified
     acc_part = {s["q"]: s["part"] for s in steps if s["kind"] == "A"}
     tur_part = {s["q"]: s["part"] for s in steps if s["kind"] == "T"}
+    # "above" is judged at the lower of the level the pickup is reached at and the level its part is entered at, so a route
+    # that comes to the pickup late (above the quest's level) does not turn the unverified requirement into a step that waits
+    in_at = {id(s_): P_["arrive"] for P_ in parts for s_ in P_["steps"]}
     for s in steps:
         v = quests[s["q"]] if s["kind"] == "A" else None
         if v is None or s["g"].kind == "item": continue
+        low_ = min(s["level"], in_at.get(id(s), s["level"]))
         if v["soft"]:       # already classed by its NPCs; an unverified level still makes the pickup itself uncertain
-            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or v["lvl"] > s["level"]))
+            v["soft_pick"] = v["soft_pick"] or (v["id"] >= 10000 and (not v["q"].get("4") or v["lvl"] > low_))
             continue
         if v["q"].get("27"): v["soft"], v["soft_why"] = "crumb", clean((Q.get(v["q"]["27"]) or {}).get("1"))
         elif v["id"] >= 10000 and not v["q"].get("4"): v["soft"] = "lvl"
-        elif v["id"] >= 10000 and v["lvl"] > s["level"]: v["soft"] = "new"
+        elif v["id"] >= 10000 and v["lvl"] > low_: v["soft"] = "new"
         v["soft_pick"] = bool(v["soft"])
     gated = {i: bool(v["cond"] or v["soft_pick"] or v["inbound"]) for i, v in quests.items()}
     def lead_open(i, p):      # is prerequisite p something the character may not have done when quest i is offered?
@@ -4054,6 +4059,9 @@ def emit_part(z, P, k, suggestions):
     def GATED(t): return bool(t.get("q")) and bool(quests[t["q"]]["gated"] or t.get("cond"))     # quest-level or step-level (later parts)
     def WHO(t): return quests[t["q"]]["who"] if t.get("q") and t["q"] in quests else ""    # the step filter of its quest
     def NOTE(t): return t["kind"] == "O" and t["o"]["kind"] == "blind" and not t["o"].get("located")   # the side note for work with no place
+    # a counted hand-in whose work the data does not list: its step shows only once the quest is complete
+    # (.isQuestComplete), so it stands alone and no other hand-in or pickup at that NPC waits on it
+    def UNC_T(t): return t["kind"] == "T" and bool(quests[t["q"]].get("uncertain"))
     while i < len(S):       # at one NPC, what every character does comes first; what the game may refuse follows
         j = i + 1
         if S[i]["kind"] in "AT":
@@ -4071,7 +4079,8 @@ def emit_part(z, P, k, suggestions):
         s = S[i]; grp = [s]; j = i + 1
         if s["kind"] in "AT":
             while j < len(S) and S[j]["kind"] in "AT" and S[j]["g"].id == s["g"].id and S[j]["g"].kind == s["g"].kind \
-                    and not GATED(S[j]) and not GATED(s) and WHO(S[j]) == WHO(s):       # one filter per step
+                    and not GATED(S[j]) and not GATED(s) and WHO(S[j]) == WHO(s) \
+                    and not UNC_T(S[j]) and not UNC_T(s):       # one filter per step; a hand-in that waits for "complete" alone
                 grp.append(S[j]); j += 1
         elif s["kind"] == "O":
             while j < len(S) and S[j]["kind"] == "O" and dist(S[j]["p"], s["p"]) < 4.5 and len(grp) < 5 \
@@ -4288,7 +4297,8 @@ def emit_part(z, P, k, suggestions):
         elif cls == "lvl":
             m = [f"Optional pickup. The data has no required level for {nm}, a level {v['lvl']} quest. If {who} does not offer it you are probably too low for it: {go}."]
         elif cls == "new":
-            m = [f"Optional pickup. {nm} is a level {v['lvl']} quest, above you here, and its recorded requirement (level {v['req']}) is not confirmed. If {who} does not offer it, {go}."]
+            m = [f"Optional pickup. {nm} is a level {v['lvl']} quest" + (", above you here," if v["lvl"] > t.get("level", 0) else "") +
+                 f" and its recorded requirement (level {v['req']}) is not confirmed. If {who} does not offer it, {go}."]
         elif cls == "crumb":
             m = [f"Optional pickup. {nm} only leads to {v['soft_why'] or 'another quest'}; the game stops offering it once that quest is started. If it is not offered, {go}."]
         elif cls == "repq": m = [f"Optional pickup. {nm}: {v['soft_why']}. If {who} does not offer it, {go}."]
