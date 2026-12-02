@@ -227,6 +227,12 @@ LOW_DROP = 15.0           # booked for a quest item whose only figure is under 5
 WALK_YPS = 2.5            # an escorted NPC walks
 USE_SEC = 15              # using the quest's own item on each mob before the kill
 GRIND_WALK = 8            # walking from one mob to the next while grinding
+# Kills on the way: the mobs of a kill or loot objective already in the log that stand within ONWAY_YD yards of the
+# planned route (the leg to a stop, or the spawns walked at a kill step) are killed in passing, at least ONWAY_MIN of
+# them, when that saves time (build_zone, "Kills on the way"). CZG_ONWAY_YD=0 turns it off.
+ONWAY_YD = float(_os.environ.get("CZG_ONWAY_YD", "80"))
+ONWAY_MIN = 2
+ONWAY_PULL = 10.0         # a mob passed this close comes to you: its detour counts from there
 UP_LEVEL = 0.2            # a mob above you takes this much longer per level
 DOWN_LEVEL = 0.08         # and one below you this much less (never under 60% of the time)
 # Whether a quest can be taken is the game's own gate: its required level (field 4), fields 33/34 and its
@@ -287,6 +293,19 @@ def step_kills(o, qid, cond, log, since, at):
         log.append((tuple(sorted(ks)), new, at, cond, item, qid, K))
         total += new; each.append(new)
     return total, each
+def kills_left(sub, qid, log, since):
+    """Kills one objective (`sub`, of a quest the plan's character holds) still needs, by step_kills' count; books nothing."""
+    K, ks = sub.get("kills") or 0, set(sub.get("mobs") or ())
+    if not ks: return 0
+    item = sub.get("eid") if sub.get("kind") == "item" else None
+    have = claimed = 0.0
+    for k2, n_, at2, c2, it2, q2, need2 in log:
+        inter = ks.intersection(k2)
+        if not inter: continue
+        part = len(inter) / len(k2)
+        if item is not None and it2 == item and q2 != qid: claimed += need2 * part
+        if at2 >= since and n_ and not c2: have += n_ * part
+    return max(0, K - max(0, int(have - claimed)))
 def kill_xp(o, kills, each, lvl):
     """XP of an objective step's kills at level lvl: in a step covering several objectives, each objective's kills (`each`,
     from step_kills) at its own mobs' level, not every kill at the highest level of the step."""
@@ -2397,6 +2416,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
     arrive0 = parts[0]["arrive"]
     greedy_travel = sum(dist(a["p"], b["p"]) for a, b in zip(steps, steps[1:]))
 
+    ONW = {}            # kills on the way: id(step) -> [entry]; empty while the route is searched (see "Kills on the way")
     def replay(seq, commit=False):
         """Re-run a step order from scratch. Returns None if it breaks a rule (quest order, prerequisites,
         required level, log size); otherwise the list of per-step results. This is the single source of
@@ -2409,8 +2429,30 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
             bank += x
             while lvl < 60 and bank >= XP_TO_NEXT[lvl]: bank -= XP_TO_NEXT[lvl]; lvl += 1
         def ok_level(v): return v["req"] <= lvl and v["lvl"] <= lvl + QUEST_ABOVE
+        # kills on the way (ONW, filled only for the finished route): where each objective step stands in this order,
+        # and the objectives that got kills that way
+        at_ = {id(x): n for n, x in enumerate(seq)} if ONW else None
+        ow_hit, last_v = set(), None       # last_v: the last step the plan's character went to (a leg starts there)
+        def on_way(r, where):
+            for e in ONW.get(id(seq[len(out)]), ()):
+                if e["where"] != where or (where == "leg" and e["frm"] != last_v): continue
+                t2 = e["t"]; i2, o2 = t2["q"], t2["o"]
+                if at_.get(id(t2), -1) <= len(out) or i2 not in acc or i2 in tur or (i2, o2["idx"]) in dobj: continue
+                if item_wait(i2, o2, acc, tur, dobj): continue
+                sub = (o2.get("subs") or [o2])[e["j"]]
+                if sub["moblvl"] > lvl + 2: continue
+                n_ = min(kills_left(sub, i2, olog2, acc2.get(i2, 0)), len(e["d"]))
+                if n_ <= 0: continue
+                olog2.append((tuple(sorted(sub.get("mobs") or ())), n_, len(out), False, None, i2, 0))
+                xp_ = int(n_ * mob_xp(lvl, round(sub.get("moblvl") or o2["moblvl"])))
+                r["owk"] += n_; r["owxp"] += xp_
+                r["ows"] += n_ * KILL_SEC * lvl_factor(sub["moblvl"] - lvl) + e["ext"][n_] / speed(lvl)
+                r.setdefault("ow", []).append((i2, o2["idx"], e["j"], n_, where))
+                ow_hit.add((i2, o2["idx"]))
+                add(xp_)
         for s in seq:
-            k, r = s["kind"], dict(level=lvl, xp=0, kxp=0, kills=0, part=part_no, drop=False, dxp=0)
+            k, r = s["kind"], dict(level=lvl, xp=0, kxp=0, kills=0, part=part_no, drop=False, dxp=0, owk=0, owxp=0, ows=0.0)
+            if ONW and id(s) in ONW: on_way(r, "leg")
             if k == "G":
                 short = 0 if lvl >= s["need"] else XP_TO_NEXT[lvl] - bank + sum(XP_TO_NEXT[l] for l in range(lvl + 1, s["need"]))
                 per = mob_xp(lvl, s["moblvl"])
@@ -2449,6 +2491,14 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
                     r["dxp"] = int(kill_xp(o, kills, r["subk"], lvl)) if kills else 0   # what the kills pay
                     r["kxp"] = 0 if v["cond"] else r["dxp"]                                   # what the plan counts
                     add(r["kxp"])
+                    if (i, o["idx"]) in ow_hit:
+                        r["owcut"] = True
+                        # every kill was made on the way: the step closes by itself before the player gets there (and
+                        # so it carries no kills of its own on the way: the leg to it is not walked)
+                        if not kills and not r["owk"] and not v["cond"] and not any(x.get("picks") or x["kind"] in ("event", "object") or x.get("talk")
+                                                                                   for x in (o.get("subs") or [o])):
+                            r["gone"] = True
+                    if ONW and id(s) in ONW and not r.get("gone"): on_way(r, "camp")
                 else:
                     if i not in acc or i in tur: return None
                     if any((i, o["idx"]) not in dobj for o in v["objs"]): return None
@@ -2460,6 +2510,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
                     if commit: v["turnin_level"], v["got_xp"] = lvl, r["xp"]
                     add(r["xp"])
             out.append(r)
+            if k == "B": last_v = None
+            elif not (s.get("cond") or r["drop"] or r.get("gone")): last_v = id(s)
             if k == "A" and s["q"] in unl_end: near.append(s["q"])
             if near and k not in "HFS": near = [j for j in near if not far_from(s["p"], unl_end[j])]
         replay.final = (lvl, bank / XP_TO_NEXT[lvl] if lvl < 60 else 0)
@@ -2871,7 +2923,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         nums = [n_ for n_ in ((int(x) if x.isdigit() else NUMWORD.get(x.lower())) for x in re.findall(r"[A-Za-z]+|\d+", text)) if n_ and n_ <= 60]
         if nums: return max(BLIND_SEC, sum(nums) * ((KILL_SEC + GRIND_WALK) if KILL_VERB.search(text) else 2 * PICK_SEC))
         return BLIND_SEC
-    def step_secs(prev, s0, r, note=None):
+    def _step_secs(prev, s0, r, note=None):
         """(travel seconds, work seconds) of one step for the plan's character; `prev` is the last step that
         character did. Kills take longer on mobs above you and on elites; every kill and every pick-up includes the
         walk to the next one; mobs standing around a spot you must reach are fought; an escort moves at walking speed."""
@@ -2926,6 +2978,10 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         if note is not None and gn: note["guards"] = (gn, gwho[0], gwho[1])
         if note is not None: note["t_walk"], note["t_guard"] = tw, tg
         return tr, act
+    def step_secs(prev, s0, r, note=None):
+        """_step_secs plus the kills made on the way at this step (replay's "ows": the fights and the detour to each mob)"""
+        tr, act = _step_secs(prev, s0, r, note)
+        return tr, act + r.get("ows", 0.0)
     def plan_cost(seq):
         """(seconds, XP) of a step order for the plan's character, or None if the order breaks a rule."""
         res_ = replay(seq)
@@ -2933,8 +2989,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         secs, xp, prev = 0.0, 0, None
         for s0, r in zip(seq, res_):
             if r["drop"]: continue
-            xp += r["xp"] + r["kxp"]
-            if s0.get("cond"): continue
+            xp += r["xp"] + r["kxp"] + r["owxp"]
+            if s0.get("cond") or r.get("gone"): continue     # (a step whose kills were all made on the way: no trip)
             tr, act = step_secs(prev, s0, r)
             secs += tr + act; prev = s0
         return secs, xp
@@ -3054,7 +3110,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
             out_, c_, prev_ = [], 0.0, None
             for s0, r0 in zip(seq, res):
                 out_.append(c_)
-                if s0.get("cond") or r0["drop"]: continue
+                if s0.get("cond") or r0["drop"] or r0.get("gone"): continue
                 tr_, act_ = step_secs(prev_, s0, r0)
                 c_ += tr_ + act_; prev_ = s0
             return out_ + [c_]
@@ -3161,6 +3217,109 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         cand = best[:ka_] + block + inside + best[kz_ + 1:]
         if replay(cand) is None: cand = best[:ka_] + inside + block + best[kz_ + 1:]
         if replay(cand) is not None: best = cand
+    # Kills on the way. Questie marks the mobs of every kill and loot objective in the log, and the route often walks past
+    # them (on the leg to a stop, or among the spawns walked at another kill step) before the objective's own step comes.
+    # Where at least ONWAY_MIN of an objective's spawns stand within ONWAY_YD yards of that walk, the guide has them killed
+    # in passing: replay books the kills, their XP and the detour to each mob ("on_way"), and a step whose kills were all
+    # made that way closes before the player gets there, so the plan counts neither its trip nor its work. An objective is
+    # kept only if the whole plan then pays more XP per second (plan_cost); the route itself does not change.
+    def kills_on_the_way(seq):
+        """fill ONW for the step order seq (see above)"""
+        _r0 = replay(seq)
+        if _r0 is None: return
+        def _foot(q, a, b):
+            """(share of the way from a to b, yards off it, the nearest point of it in yards, q in yards) for spawn q (one map)"""
+            w = WIDTH.get(a[2], 3500); fx, fy = w / 100.0, w / 150.0
+            dx, dy, px, py = (b[0] - a[0]) * fx, (b[1] - a[1]) * fy, (q[0] - a[0]) * fx, (q[1] - a[1]) * fy
+            l2 = dx * dx + dy * dy
+            u = 0.0 if l2 <= 0 else max(0.0, min(1.0, (px * dx + py * dy) / l2))
+            return u, math.hypot(px - u * dx, py - u * dy), (u * dx, u * dy), (px, py)
+        def _seg_yd(q, a, b): return _foot(q, a, b)[1]
+        def _ext_leg(a, b, qs):
+            """yards walking from a to b past the spawns qs adds, in their order along the way: each mob is pulled from
+            ONWAY_PULL yards (it comes to you), and the walk goes on from there toward b, not back to the line"""
+            if not qs: return 0.0
+            path = [(0.0, 0.0)]
+            for u, d, (fx_, fy_), (px, py) in sorted(_foot(q, a, b) for q in qs):
+                k = 0.0 if d <= ONWAY_PULL else (d - ONWAY_PULL) / d
+                path.append((fx_ + (px - fx_) * k, fy_ + (py - fy_) * k))
+            _u, _d, _f, end = _foot(b, a, b)
+            path.append(end)
+            return sum(math.hypot(x2 - x1, y2 - y1) for (x1, y1), (x2, y2) in zip(path, path[1:])) - math.hypot(*end)
+        part_at, pn_, acc_at = [], 0, {}
+        for n, t in enumerate(seq):
+            part_at.append(pn_)
+            if t["kind"] == "B": pn_ += 1
+            if t["kind"] == "A": acc_at.setdefault(t["q"], n)
+        tgts = []                                # objectives of later ordinary kill steps that a pass-by kill can serve
+        for m, t in enumerate(seq):
+            if t["kind"] != "O" or t.get("cond"): continue
+            v, o = quests[t["q"]], t["o"]
+            if v["cond"] or v["escort"] or v["timed"] or v["uncertain"] or v["who"] or o.get("noobj") or o.get("relaxed"): continue
+            if v["q"].get("11") and STAGED.search(" ".join(x for x in (v["q"].get("8") or []) if x)): continue   # an item used on the mob
+            for j, sub in enumerate(o.get("subs") or [o]):
+                if not sub.get("mobs") or not sub.get("kills") or sub.get("elite") or sub.get("named") or sub.get("picks") \
+                        or sub["kind"] in ("event", "object") or sub.get("talk"): continue
+                pts_ = sorted({(q[0], q[1], q[2]) for q in (sub.get("pts") or ())})
+                if len(pts_) >= ONWAY_MIN: tgts.append((m, t, j, sub, pts_))
+        cand = collections.defaultdict(list)     # (position of the objective's step, its objective) -> [(carrying step, entry)]
+        prev_ = None
+        for n, s in enumerate(seq):
+            if s["kind"] == "B": prev_ = None; continue
+            if s.get("cond"): continue
+            paths, frm_ = {"leg": [], "camp": []}, id(prev_)
+            if prev_ is not None and s["kind"] not in "SG" and (prev_["kind"] != "S" or prev_.get("partial")) and prev_["p"][2] == s["p"][2]:
+                paths["leg"].append((prev_["p"], s["p"]))
+            if s["kind"] == "O" and _r0[n]["kills"] and not s["o"].get("noobj"):
+                subs = s["o"].get("subs") or [s["o"]]
+                for sub, k_ in zip(subs, (_r0[n].get("subk") or [_r0[n]["kills"]]) + [0] * len(subs)):
+                    if not k_ or not sub.get("pts"): continue
+                    cen_ = outside_camp(sub["pts"], s["p"])[1] if len(subs) > 1 else s["p"]
+                    walk_ = [cen_] + list(tour(sub["pts"], cen_, k_)[1])
+                    paths["camp"] += list(zip(walk_, walk_[1:])) or [(cen_, cen_)]
+            prev_ = s
+            if not (paths["leg"] or paths["camp"]): continue
+            own = {m_ for x in (s["o"].get("subs") or [s["o"]]) for m_ in (x.get("mobs") or ())} if s["kind"] == "O" else set()
+            for m, t, j, sub, pts_ in tgts:
+                if m <= n or part_at[m] != part_at[n] or own & set(sub["mobs"]): continue
+                if not quests[t["q"]]["inbound"] and acc_at.get(t["q"], len(seq)) >= n: continue
+                used = set()
+                for wh in ("leg", "camp"):
+                    near_ = []
+                    for q in pts_:
+                        if q in used: continue
+                        dd = min((_seg_yd(q, a, b) for a, b in paths[wh] if a[2] == q[2]), default=None)
+                        if dd is not None and dd <= ONWAY_YD: near_.append((dd, q)); used.add(q)
+                    if len(near_) < ONWAY_MIN: continue
+                    near_.sort()
+                    # ext[k]: the walk the k nearest of them add (on a leg: the way through them; in a camp: there and back)
+                    if wh == "leg":
+                        a, b = paths["leg"][0]
+                        ext = [_ext_leg(a, b, [q for _d, q in near_[:k]]) for k in range(len(near_) + 1)]
+                    else:
+                        ext = [0.0]
+                        for dd, _q in near_: ext.append(ext[-1] + 2 * max(0.0, dd - ONWAY_PULL))
+                    cand[(m, j)].append((id(s), dict(where=wh, frm=frm_, t=t, j=j, d=[dd for dd, _q in near_], ext=ext)))
+        base_ = plan_cost(seq) if cand else None
+        for key in sorted(cand):
+            # one walk past the spawns at a time, the nearest first (an early walk that passes them farther off takes
+            # the kills that a nearer one later on makes cheaper)
+            kept_ = 0
+            for sid, e in sorted(cand[key], key=lambda x: sum(x[1]["d"]) / len(x[1]["d"])):
+                if base_ is None or base_[0] <= 0: break
+                ONW.setdefault(sid, []).append(e)
+                c_ = plan_cost(seq)
+                if c_ is not None and c_[0] > 0 and c_[1] / c_[0] > base_[1] / base_[0]:
+                    base_ = c_; kept_ += 1
+                else:
+                    ONW[sid] = [x for x in ONW[sid] if x is not e]
+                    if not ONW[sid]: del ONW[sid]
+            stats["onway_objectives"] += bool(kept_)
+            if _os.environ.get("CZG_DEBUG"):
+                print("ONWAY", zname, seq[key[0]]["q"], quests[seq[key[0]]["q"]]["name"], key[1], "kept", kept_,
+                      [(e["where"], len(e["d"]), round(e["d"][0])) for sid, e in cand[key]], "rate", round(base_[1] / base_[0], 4), file=sys.stderr)
+        if _os.environ.get("CZG_DEBUG"): print("ONWAY", zname, "targets", len(tgts), "candidates", len(cand), file=sys.stderr)
+    if ONWAY_YD > 0: kills_on_the_way(best)
     res = replay(best, commit=True)
     if res is None:                      # should not happen; fall back to the greedy order
         best = list(steps); res = replay(best, commit=True)
@@ -3187,8 +3346,9 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
     for s0 in steps:
         s0["yards"], s0["dir"], s0["travel_s"] = 0, None, 0
         s0.pop("guards", None); s0.pop("escort_s", None)
-        if s0.get("cond"):
-            # optional steps: a character without the quest skips them, so they cost the plan no time
+        if s0.get("cond") or s0.get("gone"):
+            # optional steps: a character without the quest skips them, so they cost the plan no time (nor does a
+            # step whose kills were all made on the way: it closes before the player gets there)
             s0["act_s"] = 0
             if s0["kind"] == "O" and not s0["o"].get("noobj"): step_secs(None, s0, s0, s0)       # (only for the "guarded" note)
             continue
@@ -3206,7 +3366,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         for n_, t in enumerate(steps, 1):
             print("ROUTE", n_, t["kind"], t["q"] or "", (quests[t["q"]]["name"][:34] if t["q"] else t.get("npc") or t.get("mob") or ""),
                   "%.1f,%.1f,%s" % t["p"], "opt" if t.get("cond") else "", "yd", int(t["yards"]), "s", int(t["travel_s"] + t["act_s"]),
-                  "L", t["level"], file=sys.stderr)
+                  "L", t["level"], "k", t.get("kills", 0), "kxp", t.get("kxp", 0), "ow", t.get("owk", 0), t.get("owxp", 0), "gone" if t.get("gone") else "", file=sys.stderr)
     for k_ in ("t_walk", "t_guard"): stats["min_" + k_[2:] + "_x10"] = int(sum(t.get(k_, 0) for t in steps if not t.get("cond")) / 6)
     stats["min_travel_x10"] = int(sum(t["travel_s"] for t in steps) / 6)
     # the ride from the guide's last step to the flight master it is left from (not in the guide's minutes; 0 after
@@ -3354,8 +3514,8 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
         P["home"] = [i for i in P["turned"] if not quests[i]["cond"]]
         P["optional"] = [i for i in P["turned"] if quests[i]["cond"]]
         P["xp"] = sum(s["xp"] for s in S)
-        P["kill_xp"] = sum(s["kxp"] for s in S if s["kind"] == "O")
-        P["kills"] = sum(s["kills"] for s in S if s["kind"] == "O" and not s.get("cond"))     # counted steps only
+        P["kill_xp"] = sum(s["kxp"] for s in S if s["kind"] == "O") + sum(s.get("owxp", 0) for s in S)   # (with kills on the way)
+        P["kills"] = sum(s["kills"] for s in S if s["kind"] == "O" and not s.get("cond")) + sum(s.get("owk", 0) for s in S)   # counted steps only
         P["opt_kills"] = sum(s["kills"] for s in S if s["kind"] == "O" and s.get("cond"))
         P["grind_xp"] = sum(s["kxp"] for s in S if s["kind"] == "G")
         P["grind_kills"] = sum(s["kills"] for s in S if s["kind"] == "G")
@@ -4569,6 +4729,7 @@ def emit_part(z, P, k, suggestions):
             for gi in range(ga + 1, gj - 1):
                 a, b = groups[gi - 1][0], groups[gi][0]
                 if a["kind"] in "BS" or b["kind"] in "BS" or a["p"][2] != b["p"][2]: continue
+                if (o.get("moblvl") or 0) > (b.get("level") or 0) + 2: continue      # mobs still too high there
                 near = [pt for pt in o["pts"] if pt[2] == a["p"][2] and seg_dist(pt, a["p"], b["p"]) < 3.5]
                 if len(near) < 2: continue
                 if gj - gi > 30: continue
@@ -4576,6 +4737,16 @@ def emit_part(z, P, k, suggestions):
                 active.append((gi, gj)); passing[gi].append((t, gj)); break
     for gi, items in passing.items():
         for t, gj in items: labels.setdefault(gj, f"czgow{k}x{gj}")
+    # kills the plan makes on the way (replay's "ow" on the step that walks past the mobs, see build_zone): written with
+    # that stop, in the same box as the note above
+    grp_of = {id(t): gi for gi, grp in enumerate(groups) for t in grp}
+    booked = collections.defaultdict(list)                     # group index -> [(objective step, objective, kills, "leg" or "camp")]
+    for t in S:
+        for q_, oi_, j_, n_, wh_ in t.get("ow") or ():
+            gi, at_ = grp_of.get(id(t)), next((n for n, x in enumerate(S) if x is t), 0)
+            t2 = next((x for x in S[at_ + 1:] if x["kind"] == "O" and x["q"] == q_ and x["o"]["idx"] == oi_), None)
+            if gi is None or t2 is None or grp_of.get(id(t2), gi) <= gi: continue     # (the same stop: its own step says it)
+            booked[gi].append((t2, j_, n_, wh_)); labels.setdefault(grp_of[id(t2)], f"czgow{k}x{grp_of[id(t2)]}")
     if 1 < P["arrive"] <= 60 and _first_real is not None:     # a clear line if the character is below the arrival level (never a level above the cap: .xp 61 cannot complete)
         at_ = next((n_ for n_, x_ in enumerate(L) if x_ == "step"), len(L))
         L[at_:at_] = ["step", "    #completewith " + labels.setdefault(_first_real, f"czgc{k}x{_first_real}"), "    #czgnote level",
@@ -4661,25 +4832,44 @@ def emit_part(z, P, k, suggestions):
                 L += step_notes(v0, s, "O", noted) + [f"    .complete {s['q']},{x['idx']}" for x in mine_]
             continue
         v0 = quests[s["q"]] if s["q"] else None
-        merged_side = collections.OrderedDict()                     # same mobs, same later step: one side step
+        # One "On the way" box for this stop: the kills the plan makes in passing (with their number) and the note above,
+        # one line per kind of mob, at most three of them (the planned ones first)
+        ents_ = collections.OrderedDict()                           # mob names -> what they serve
+        def _ent(names, gj, t, ixs, items, n_, wh_):
+            e_ = ents_.setdefault(names, dict(gj=gj, ts=[], items=[], n=0, booked=False, camp=True))
+            e_["gj"] = max(e_["gj"], gj)
+            e_["ts"] += [(t, ix) for ix in ixs if not any(t2_["q"] == t["q"] and ix2_ == ix for t2_, ix2_ in e_["ts"])]
+            e_["items"] += [x_ for x_ in items if x_ not in e_["items"]]
+            if n_: e_["n"] += n_; e_["booked"] = True
+            e_["camp"] = e_["camp"] and wh_ == "camp"
+        for t2, j_, n_, wh_ in booked.get(gi, []):
+            x_ = (t2["o"].get("subs") or [t2["o"]])[j_]
+            _ent(tuple(dict.fromkeys(n for n in (x_.get("mobs") or ()) if n)), grp_of[id(t2)], t2,
+                 [x_["idx"]] if t2["o"].get("subs") else (t2["o"].get("idxs") or [t2["o"]["idx"]]),
+                 [item_tag(x_)] if x_["kind"] == "item" and x_.get("item") else [], n_, wh_)
         for t, gj in passing.get(gi, []):
             o = t["o"]
             names = tuple(dict.fromkeys(n for n in (o["mobs"] or [o["label"]]) if n))
-            merged_side.setdefault((gj, names), []).append(t)
-        for (gj, names), ts in merged_side.items():
-            what = "Kill " + join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
             def _theirs(x_): return bool(set(x_.get("mobs") or ()) & set(names))       # an objective these mobs serve (a kill or a drop)
             # only what these mobs drop: an object pickup, a vendor item or a critter the data marks friendly has no mobs
-            items = list(dict.fromkeys(item_tag(x_) for t in ts for x_ in (t["o"].get("subs") or [t["o"]]) if x_["kind"] == "item" and x_.get("item")
-                                       and _theirs(x_)))
-            if items: what += " for " + join_and(items)
-            L += ["step", "    #completewith " + labels[gj],
-                  f"    >>|cRXP_WARN_On the way:|r {what} as you pass."]
-            for t in ts:      # each objective line with its own label (a mixed step's parts differ)
-                sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
-                ixs_ = [x_["idx"] for x_ in t["o"]["subs"] if _theirs(x_)] if t["o"].get("subs") else []     # a mixed step: only these mobs' parts
-                L += [f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}" for ix in (ixs_ or t["o"].get("idxs") or [t["o"]["idx"]])]
-            L += [f"    .mob {n}" for n in names if OKNAME(n)]
+            items = list(dict.fromkeys(item_tag(x_) for x_ in (o.get("subs") or [o]) if x_["kind"] == "item" and x_.get("item") and _theirs(x_)))
+            ixs_ = [x_["idx"] for x_ in o["subs"] if _theirs(x_)] if o.get("subs") else []     # a mixed step: only these mobs' parts
+            _ent(names, gj, t, ixs_ or o.get("idxs") or [o["idx"]], items, 0, "leg")
+        if ents_:
+            es_ = sorted(ents_.items(), key=lambda kv: (not kv[1]["booked"], -kv[1]["n"]))[:3]
+            what = []
+            for names, e_ in es_:
+                w_ = join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
+                if e_["items"]: w_ += " for " + join_and(e_["items"])
+                if e_["booked"]: w_ += f" (about {e_['n']})"
+                what.append(w_)
+            L += ["step", "    #completewith " + labels[max(e_["gj"] for _, e_ in es_)],
+                  f"    >>|cRXP_WARN_On the way:|r Kill {join_and(what)} " + ("here as well." if all(e_["camp"] for _, e_ in es_) else "as you pass.")]
+            for names, e_ in es_:      # each objective line with its own label (a mixed step's parts differ)
+                for t, ix in e_["ts"]:
+                    sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
+                    L.append(f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}")
+            L += [f"    .mob {n}" for n in dict.fromkeys(n for names, _ in es_ for n in names) if OKNAME(n)]
         if s["kind"] in "AT":   # the guide says so before a pickup needs a level
             gl_ = max(guard_lv, guard_by.get(WHO(s), 0))
             lv_ = [(quests[t["q"]]["req"], quests[t["q"]]["name"]) for t in grp if t["kind"] == "A" and (not t["cond"] or quests[t["q"]].get("extra"))
@@ -5034,9 +5224,12 @@ def emit_part(z, P, k, suggestions):
                         f", +{paid:,} XP (extra: optional quest, not counted in the plan)" if counted == 0 else
                         f", +{paid:,} XP ({counted:,} counted in the plan, the rest is from an optional quest)") if paid else \
                        " (these mobs are too far below your level to give XP)"
-                kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{note.replace(' (', '; ').rstrip(')')})|r"
+                left_ = " left after the ones on the way" if any(t.get("owcut") for t in grp) else ""
+                kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{left_}{note.replace(' (', '; ').rstrip(')')})|r"
                 if first_obj_ < len(L) and L[first_obj_].startswith("    >>"): L[first_obj_] += kl_
-                else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{note}|r")
+                else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{left_}{note}|r")
+            elif any(t.get("gone") for t in grp):
+                L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, this step skips itself.|r")
             for t in grp:
                 v, o = quests[t["q"]], t["o"]
                 # the addon rejects .complete without an objective number, so a merged step lists each one
@@ -5255,7 +5448,7 @@ def validate(z, P, text, state):
     # replay the XP: the level the guide claims must follow from the XP it lists
     lvl, bank = P["arrive"], 0
     for s in P["steps"]:
-        bank += s["xp"] + s["kxp"]
+        bank += s["xp"] + s["kxp"] + s.get("owxp", 0)
         while lvl < 60 and bank >= XP_TO_NEXT[lvl]: bank -= XP_TO_NEXT[lvl]; lvl += 1
     if lvl != P["end"]: probs.append(f"level replay gives {lvl}, guide says {P['end']}")
     return probs
@@ -8122,7 +8315,7 @@ if __name__ == "__main__":
                                              for r_ in b["list"]]) for b in P["bands"]]))
         cum, lvl, bank = 0, P["arrive"], 0
         for s in P["steps"]:
-            got = s["xp"] + s["kxp"]; cum += got; bank += got
+            got = s["xp"] + s["kxp"] + s.get("owxp", 0); cum += got; bank += got
             while lvl < 60 and bank >= XP_TO_NEXT[lvl]: bank -= XP_TO_NEXT[lvl]; lvl += 1
             if s["kind"] == "T" and s["q"] not in never_picked_up(z):       # a quest the written guide dropped is not listed
                 v = z["quests"][s["q"]]
