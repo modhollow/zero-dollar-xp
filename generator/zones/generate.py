@@ -7495,7 +7495,8 @@ if __name__ == "__main__":
                      f"    >>{len(turned)} quests: {worth_}.",
                      f"    >>Quests that a zone guide does, and quests that need those, are left out here "
                      f"({c['dungeon'] if c['dungeon'].startswith('The ') else 'the ' + c['dungeon']} "
-                     f"{'guides' if len(bodies) > 1 else 'guide'} in group {DUNGEON_GROUP} {'have' if len(bodies) > 1 else 'has'} them all); "
+                     f"{'guides' if len(openings_[c['dungeon']]) > 1 else 'guide'} in group {DUNGEON_GROUP} "
+                     f"{'have' if len(openings_[c['dungeon']]) > 1 else 'has'} them all); "
                      f"a step whose quests an earlier part also has closes by itself once they are handed in."] + \
                     keep_ + ["    +Tick this to start"]
             part = "\n".join(intro) + "\n" + text_
