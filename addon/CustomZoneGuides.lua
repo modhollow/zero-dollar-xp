@@ -1,13 +1,13 @@
 -- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: Eastern Kingdoms and Kalimdor.
 -- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
--- Built from generator a121ca5b94f7 and data b03681cbcdf0 (see report.json).
+-- Built from generator 1199dcf69ce9 and data b03681cbcdf0 (see report.json).
 
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "a8bf79b77312"
+    local BUILD = "affea4fa4bb5"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
     local NAMES = {["1-11 Dun Morogh (mobs 1-11)"] = true, ["1-10 Elwynn Forest (mobs 1-11)"] = true, ["1-12 Teldrassil (mobs 1-12)"] = true, ["1-14 Zephras Isle (mobs 1-11)"] = true, ["11-16 Darkshore (mobs 9-20)"] = true, ["16-17 The Barrens (mobs 12-19)"] = true, ["17-18 Loch Modan (mobs 12-20)"] = true, ["19-20 Ashenvale (part 1 of 2, mobs 18-24)"] = true, ["21 Stonetalon Mountains (mobs 18-24)"] = true, ["22-23 Redridge Mountains (mobs 16-26)"] = true, ["24-26 Wetlands (mobs 20-30)"] = true, ["26-28 Duskwood (mobs 20-31)"] = true, ["29-30 Ashenvale (part 2 of 2, mobs 25-32)"] = true, ["31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38)"] = true, ["32 Thousand Needles (mobs 30-35)"] = true, ["33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38)"] = true, ["35 Swamp of Sorrows (mobs 35-37)"] = true, ["35 Badlands (part 1 of 2, mobs 35-42)"] = true, ["36 Desolace (mobs 30-39)"] = true, ["37 Dustwallow Marsh (mobs 36-40)"] = true, ["37 Arathi Highlands (mobs 30-40)"] = true, ["40 Badlands (part 2 of 2, mobs 41-43)"] = true, ["41-43 Riverglades (mobs 36-45)"] = true, ["45 Stranglethorn Vale (part 2 of 2, mobs 39-48)"] = true, ["45 Shen'dralas (mobs 41-43)"] = true, ["46 Feralas (mobs 41-49)"] = true, ["47 Tanaris (mobs 40-50)"] = true, ["47 The Hinterlands (mobs 40-48)"] = true, ["48 Searing Gorge (mobs 42-49)"] = true, ["49 Blasted Lands (mobs 45-52)"] = true, ["51 Felwood (mobs 47-56)"] = true, ["51 Azshara (mobs 45-54)"] = true, ["52 Un'Goro Crater (mobs 48-56)"] = true, ["54 Burning Steppes (mobs 50-57)"] = true, ["55-56 Western and Eastern Plaguelands (mobs 50-60)"] = true, ["56 Winterspring (mobs 53-59)"] = true, ["57-58 Mount Hyjal (mobs 55-60)"] = true, ["59 Silithus (mobs 54-61)"] = true, ["12-16 Westfall (mobs 9-20)"] = true}
     -- zone -> its guides in this file, {planned level, name}, part 1 first
@@ -160,7 +160,7 @@ local PLAN_GUIDES = {
   [32] = {t = "51 Azshara (mobs 45-54)", a = 51, q = 82190, k = 30665, n = 18, h = 2.04, c = "chain"},
   [33] = {t = "52 Un'Goro Crater (mobs 48-56)", a = 52, q = 106925, k = 36744, n = 23, h = 2.21, c = "chain"},
   [34] = {t = "54 Burning Steppes (mobs 50-57)", a = 54, q = 28850, k = 55109, n = 6, h = 2.0, c = "chain"},
-  [35] = {t = "55-56 Western and Eastern Plaguelands (mobs 50-60)", a = 55, q = 222750, k = 55557, n = 49, h = 3.83, c = "chain"},
+  [35] = {t = "55-56 Western and Eastern Plaguelands (mobs 50-60)", a = 55, q = 222750, k = 55557, n = 49, h = 3.82, c = "chain"},
   [36] = {t = "56 Winterspring (mobs 53-59)", a = 56, q = 46475, k = 38393, n = 12, h = 1.72, c = "chain"},
   [37] = {t = "57-58 Mount Hyjal (mobs 55-60)", a = 57, q = 252025, k = 74125, n = 76, h = 4.41, c = "chain"},
   [38] = {t = "59 Silithus (mobs 54-61)", a = 59, q = 75000, k = 77611, n = 12, h = 2.88, c = "chain"},
@@ -980,31 +980,30 @@ local PLAN_QUESTS = {
   [5401] = {x = 550, l = 55, q = 55, g = 35, b = 560, ql = 55, n = "Argent Dawn Commission"},
   [5092] = {x = 5100, l = 55, q = 52, g = 35, b = 5100, ql = 52, n = "Clear the Way"},
   [5215] = {x = 525, l = 55, q = 53, g = 35, b = 530, ql = 53, n = "The Scourge Cauldrons"},
-  [5021] = {x = 2550, l = 55, q = 52, g = 35, b = 2550, ql = 52, n = "Better Late Than Never"},
   [5216] = {x = 5250, l = 55, q = 53, g = 35, b = 5250, ql = 53, n = "Target: Felstone Field"},
-  [4971] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "A Matter of Time"},
+  [5021] = {x = 2550, l = 55, q = 52, g = 35, b = 2550, ql = 52, n = "Better Late Than Never"},
   [5217] = {x = 2650, l = 55, q = 53, g = 35, b = 2650, ql = 53, n = "Return to Chillwind Camp"},
-  [5219] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "Target: Dalson's Tears"},
-  [5220] = {x = 2800, l = 55, q = 55, g = 35, b = 2800, ql = 55, n = "Return to Chillwind Camp"},
   [5097] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "All Along the Watchtowers"},
   [5533] = {x = 550, l = 55, q = 55, g = 35, b = 560, ql = 55, n = "Scholomance"},
+  [5219] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "Target: Dalson's Tears"},
+  [6004] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Unfinished Business"},
+  [6023] = {x = 6000, l = 55, q = 57, g = 35, b = 6000, ql = 57, n = "Unfinished Business"},
+  [6025] = {x = 6200, l = 55, q = 58, g = 35, b = 6200, ql = 58, n = "Unfinished Business"},
+  [5537] = {x = 4500, l = 55, q = 57, g = 35, b = 4500, ql = 57, n = "Skeletal Fragments"},
+  [5220] = {x = 2800, l = 55, q = 55, g = 35, b = 2800, ql = 55, n = "Return to Chillwind Camp"},
   [5222] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "Target: Writhing Haunt"},
   [4984] = {x = 4100, l = 55, q = 54, g = 35, b = 4100, ql = 54, n = "The Wildlife Suffers Too"},
-  [4985] = {x = 4350, l = 55, q = 56, g = 35, b = 4350, ql = 56, n = "The Wildlife Suffers Too"},
-  [6004] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Unfinished Business"},
-  [7790] = {x = 600, l = 55, q = 57, g = 35, b = 600, ql = 57, n = "River Ends"},
   [5149] = {x = 2800, l = 55, q = 55, g = 35, b = 2800, ql = 55, n = "Pamela's Doll"},
-  [5241] = {x = 2900, l = 55, q = 56, g = 35, b = 2900, ql = 56, n = "Uncle Carlin"},
+  [7790] = {x = 600, l = 55, q = 57, g = 35, b = 600, ql = 57, n = "River Ends"},
   [5211] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "Defenders of Darrowshire"},
-  [5903] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "A Plague Upon Thee"},
   [5223] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "Return to Chillwind Camp"},
-  [5537] = {x = 4500, l = 55, q = 57, g = 35, b = 4500, ql = 57, n = "Skeletal Fragments"},
+  [5903] = {x = 5650, l = 55, q = 55, g = 35, b = 5650, ql = 55, n = "A Plague Upon Thee"},
   [5152] = {x = 2900, l = 55, q = 56, g = 35, b = 2900, ql = 56, n = "Auntie Marlene"},
-  [4972] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Counting Out Time"},
+  [4971] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "A Matter of Time"},
   [5153] = {x = 4350, l = 55, q = 56, g = 35, b = 4350, ql = 56, n = "A Strange Historian"},
+  [4972] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Counting Out Time"},
   [5154] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "The Annals of Darrowshire"},
-  [5904] = {x = 2800, l = 55, q = 55, g = 35, b = 2800, ql = 55, n = "A Plague Upon Thee"},
-  [6023] = {x = 6000, l = 55, q = 57, g = 35, b = 6000, ql = 57, n = "Unfinished Business"},
+  [4985] = {x = 4350, l = 55, q = 56, g = 35, b = 4350, ql = 56, n = "The Wildlife Suffers Too"},
   [5544] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Carrion Grubbage"},
   [5543] = {x = 5800, l = 55, q = 56, g = 35, b = 5800, ql = 56, n = "Blood Tinged Skies"},
   [5281] = {x = 6600, l = 55, q = 60, g = 35, b = 6600, ql = 60, n = "The Restless Souls"},
@@ -1012,11 +1011,14 @@ local PLAN_QUESTS = {
   [5542] = {x = 5800, l = 56, q = 56, g = 35, b = 5800, ql = 56, n = "Demon Dogs"},
   [5742] = {x = 575, l = 56, q = 56, g = 35, b = 580, ql = 56, n = "Redemption"},
   [5781] = {x = 6000, l = 56, q = 57, g = 35, b = 6000, ql = 57, n = "Of Forgotten Memories"},
+  [5241] = {x = 2900, l = 56, q = 56, g = 35, b = 2900, ql = 56, n = "Uncle Carlin"},
   [5210] = {x = 2900, l = 56, q = 56, g = 35, b = 2900, ql = 56, n = "Brother Carlin"},
   [6021] = {x = 4200, l = 56, q = 55, g = 35, b = 4200, ql = 55, n = "Zaeldarr the Outcast"},
   [5845] = {x = 6200, l = 56, q = 58, g = 35, b = 6200, ql = 58, n = "Of Lost Honor"},
-  [6025] = {x = 6200, l = 56, q = 58, g = 35, b = 6200, ql = 58, n = "Unfinished Business"},
+  [5904] = {x = 2800, l = 56, q = 55, g = 35, b = 2800, ql = 55, n = "A Plague Upon Thee"},
   [5225] = {x = 6200, l = 56, q = 58, g = 35, b = 6200, ql = 58, n = "Target: Gahrron's Withering"},
+  [5846] = {x = 6200, l = 56, q = 58, g = 35, b = 6200, ql = 58, n = "Of Love and Family"},
+  [6024] = {x = 6600, l = 56, q = 60, g = 35, b = 6600, ql = 60, n = "Hameya's Plea"},
   [5168] = {x = 5800, l = 56, q = 56, g = 35, b = 5800, ql = 56, n = "Heroes of Darrowshire"},
   [5181] = {x = 6000, l = 56, q = 57, g = 35, b = 6000, ql = 57, n = "Villains of Darrowshire"},
   [5206] = {x = 6600, l = 56, q = 60, g = 35, b = 6600, ql = 60, n = "Marauders of Darrowshire"},
@@ -1024,8 +1026,6 @@ local PLAN_QUESTS = {
   [5226] = {x = 3100, l = 56, q = 58, g = 35, b = 3100, ql = 58, n = "Return to Chillwind Camp"},
   [5237] = {x = 9300, l = 56, q = 58, g = 35, b = 9300, ql = 58, n = "Mission Accomplished!"},
   [5941] = {x = 3300, l = 56, q = 60, g = 35, b = 3300, ql = 60, n = "Return to Chromie"},
-  [5846] = {x = 6200, l = 56, q = 58, g = 35, b = 6200, ql = 58, n = "Of Love and Family"},
-  [6024] = {x = 6600, l = 56, q = 60, g = 35, b = 6600, ql = 60, n = "Hameya's Plea"},
   [4808] = {x = 2700, l = 56, q = 54, g = 36, b = 2700, ql = 54, n = "Felnok Steelspring"},
   [3783] = {x = 4350, l = 56, q = 56, g = 36, b = 4350, ql = 56, n = "Are We There, Yeti?"},
   [8464] = {x = 6200, l = 56, q = 58, g = 36, b = 6200, ql = 58, n = "Winterfall Activity"},
@@ -1770,30 +1770,30 @@ local PLAN_STEPS = {
   ["5092:2"] = {g = 35, l = 55, m = 51, lo = 50, hi = 52, k = 10, x = 2400, d = 2400},
   ["5092:1"] = {g = 35, l = 55, m = 50, lo = 50, hi = 51, k = 10, x = 2200, d = 2200},
   ["8414:1"] = {g = 35, l = 55, m = 52, lo = 50, hi = 54, k = 29, x = 0, d = 7540},
-  ["4971:1"] = {g = 35, l = 55, m = 56, lo = 55, hi = 57, k = 10, x = 3360, d = 3360},
   ["5216:1"] = {g = 35, l = 55, m = 53, lo = 53, hi = 53, k = 1, x = 280, d = 280},
   ["5219:1"] = {g = 35, l = 55, m = 55, lo = 55, hi = 55, k = 1, x = 320, d = 320},
   ["4984:1"] = {g = 35, l = 55, m = 54, lo = 53, hi = 54, k = 8, x = 2400, d = 2400},
-  ["5537:1"] = {g = 35, l = 55, m = 53, lo = 50, hi = 56, k = 19, x = 5320, d = 5320},
-  ["5222:1"] = {g = 35, l = 55, m = 56, lo = 56, hi = 56, k = 1, x = 336, d = 336},
-  ["4985:1"] = {g = 35, l = 55, m = 56, lo = 55, hi = 56, k = 8, x = 2688, d = 2688},
   ["6004:3"] = {g = 35, l = 55, m = 56, lo = 55, hi = 56, k = 2, x = 672, d = 672},
-  ["6004:1"] = {g = 35, l = 55, m = 53, lo = 52, hi = 54, k = 2, x = 560, d = 560},
   ["6004:2"] = {g = 35, l = 55, m = 52, lo = 52, hi = 53, k = 2, x = 520, d = 520},
+  ["6004:1"] = {g = 35, l = 55, m = 53, lo = 52, hi = 54, k = 2, x = 560, d = 560},
   ["6004:4"] = {g = 35, l = 55, m = 54, lo = 54, hi = 55, k = 2, x = 600, d = 600},
   ["6023:2"] = {g = 35, l = 55, m = 57, lo = 57, hi = 57, k = 1, x = 352, d = 352},
   ["6023:1"] = {g = 35, l = 55, m = 56, lo = 56, hi = 56, k = 1, x = 336, d = 336},
-  ["5543:1"] = {g = 35, l = 55, m = 54, lo = 53, hi = 55, k = 30, x = 9000, d = 9000},
-  ["5542:1"] = {g = 35, l = 55, m = 54, lo = 53, hi = 54, k = 20, x = 6000, d = 6000},
+  ["4971:1"] = {g = 35, l = 55, m = 56, lo = 55, hi = 57, k = 10, x = 3360, d = 3360},
+  ["5537:1"] = {g = 35, l = 55, m = 53, lo = 50, hi = 56, k = 19, x = 5320, d = 5320},
+  ["5222:1"] = {g = 35, l = 55, m = 56, lo = 56, hi = 56, k = 1, x = 336, d = 336},
+  ["4985:1"] = {g = 35, l = 55, m = 56, lo = 55, hi = 56, k = 8, x = 2688, d = 2688},
   ["5542:2"] = {g = 35, l = 55, m = 56, lo = 55, hi = 56, k = 5, x = 1680, d = 1680},
   ["5544:1"] = {g = 35, l = 55, m = 56, lo = 54, hi = 57, k = 19, x = 6384, d = 6384},
   ["5211:1"] = {g = 35, l = 55, m = 56, lo = 54, hi = 59, k = 15, x = 5040, d = 5040},
+  ["5543:1"] = {g = 35, l = 55, m = 54, lo = 53, hi = 55, k = 30, x = 9000, d = 9000},
+  ["5542:1"] = {g = 35, l = 55, m = 54, lo = 53, hi = 54, k = 20, x = 6000, d = 6000},
   ["5542:3"] = {g = 35, l = 56, m = 58, lo = 57, hi = 58, k = 5, x = 1787, d = 1787},
+  ["5781:1"] = {g = 35, l = 56, m = 57, lo = 57, hi = 57, k = 1, x = 341, d = 341},
+  ["6021:1"] = {g = 35, l = 56, m = 54, lo = 54, hi = 55, k = 1, x = 284, d = 284},
+  ["6024:1"] = {g = 35, l = 56, m = 60, lo = 60, hi = 60, k = 1, x = 390, d = 390},
   ["84319:1"] = {g = 35, l = 56, m = 58, lo = 57, hi = 60, k = 3, x = 0, d = 1072},
   ["6041:1"] = {g = 35, l = 56, m = 1, lo = 1, hi = 1, k = 8, x = 0, d = 0},
-  ["6021:1"] = {g = 35, l = 56, m = 54, lo = 54, hi = 55, k = 1, x = 284, d = 284},
-  ["5781:1"] = {g = 35, l = 56, m = 57, lo = 57, hi = 57, k = 1, x = 341, d = 341},
-  ["6024:1"] = {g = 35, l = 56, m = 60, lo = 60, hi = 60, k = 1, x = 390, d = 390},
   ["5225:1"] = {g = 35, l = 56, m = 58, lo = 58, hi = 58, k = 1, x = 357, d = 357},
   ["5206:1"] = {g = 35, l = 56, m = 60, lo = 59, hi = 60, k = 5, x = 1950, d = 1950},
   ["8464:2"] = {g = 36, l = 56, m = 56, lo = 55, hi = 56, k = 8, x = 2600, d = 2600},
@@ -1980,7 +1980,7 @@ local PLAN_EXTRA = {
   [9052] = {g = 33, x = 5100, k = 16470, w = "Druid", b = 5100, ql = 52, l = 52},
   [8414] = {g = 35, x = 5100, k = 7540, w = "Dwarf Paladin/Human Paladin", b = 5100, ql = 52, l = 55},
   [8416] = {g = 35, x = 2550, k = 0, w = "Dwarf Paladin/Human Paladin", b = 2550, ql = 52, l = 55},
-  [84318] = {g = 35, x = 6000, k = 0, w = "Paladin", b = 6000, ql = 57, l = 55},
+  [84318] = {g = 35, x = 6000, k = 0, w = "Paladin", b = 6000, ql = 57, l = 56},
   [84319] = {g = 35, x = 6200, k = 1072, w = "Paladin", b = 6200, ql = 58, l = 56},
   [6181] = {g = 39, x = 210, k = 0, w = "Human", b = 210, ql = 10, l = 12},
 }
@@ -11113,7 +11113,7 @@ step
 step
     #label czgsb1x3
     >>|cRXP_WARN_Planned for level 11.|r The chain starts here after Dun Morogh, at about level 11 (13%). Quests need level 7-15.
-    >>|cRXP_WARN_In a group?|r Tick Uldaman and Blackrock Depths in options (Guide Routing, Dungeons): level 60 about 2.9 hours sooner (run times assumed).
+    >>|cRXP_WARN_In a group?|r Tick Uldaman and Blackrock Depths in options (Guide Routing, Dungeons): level 60 about 2.7 hours sooner (run times assumed).
     >>|cRXP_WARN_Getting to Darkshore:|r by boat to Auberdine. From Teldrassil the boat leaves Rut'theran Village (portal inside Darnassus). From the Eastern Kingdoms the boat to Auberdine leaves Menethil Harbor (Wetlands; from Loch Modan take the road north-west through Dun Algaz, and learn the Menethil flight path there). There is no boat from Ratchet: from The Barrens ride north through Ashenvale (past Astranaar) into Darkshore.
     .goto 1439,36.3,45.6
     >>|cRXP_WARN_Darkshore: arrive at level 11 (the chain brings you at about level 11 (13%)), leave at about level 16 (78%). Quests here are level 10-20. 52 quests = 49,650 XP, about 167 quest kills = 19,295 XP. Total about 68,945 XP in roughly 4.3 hours. 5 more hand-ins are optional, unconfirmed or cannot be followed by the guide: they appear only if you have the quest or its lead-in, and are not counted. Of the counted XP, about 4,883 XP (3 quests) rest on pickups the data does not confirm (steps that close by themselves if the game does not offer the quest): without them you leave at about level 16 (48%).|r
@@ -15807,6 +15807,7 @@ step
     .accept 95810 >>Accept Lost Relic Carry (use the item; from |cRXP_ENEMY_Relic Guardian|r)
     .use 270865
     .complete 95810,1
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
     .mob Relic Guardian
     .complete 95646,1
     .mob Highland Horror
@@ -17117,6 +17118,7 @@ step
     .turnin 2945 >>Turn in Grime-Encrusted Ring (+2,700 XP; click |cRXP_PICK_The Sparklematic 5200|r)
     .accept 2951 >>Accept The Sparklematic 5200! (click |cRXP_PICK_The Sparklematic 5200|r)
     .complete 2951,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Leprous Machinesmith
     .mob Leprous Technician
     .mob Caverndeep Reaver
@@ -21137,6 +21139,7 @@ step
     .complete 1053,2
     .complete 1053,3
     .complete 1053,4
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob High Inquisitor Whitemane
     .mob Scarlet Commander Mograine
     .mob Herod
@@ -21271,6 +21274,7 @@ step
     .target Belnistrasz
     .turnin 3523 >>Turn in Scourge of the Downs (+285 XP; |cRXP_FRIENDLY_Belnistrasz|r)
     .complete 3636,1
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
     .mob Amnennar the Coldbringer
     .complete 96773,1
     .accept 3525 >>Accept Extinguishing the Idol (|cRXP_FRIENDLY_Belnistrasz|r)
@@ -22900,6 +22904,7 @@ step
     .goto 1418,15.2,60.1,0
     .complete 2500,1
     .complete 2500,3
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
     .mob Giant Buzzard
     .mob Starving Buzzard
     .mob Buzzard
@@ -23071,6 +23076,7 @@ step
     .complete 1139,1
     .complete 2418,1
     .complete 2418,2
+    >>|cRXP_WARN_These mobs are 6 levels above the plan level here.|r
     .mob Shadowforge Ambusher
     .mob Shadowforge Archaeologist
     .mob Shadowforge Darkcaster
@@ -26531,6 +26537,7 @@ step
     .accept 7066 >>Accept Seed of Life (|cRXP_FRIENDLY_Zaetar's Spirit|r)
     .target Zaetar's Spirit
     .complete 7028,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Barbed Lasher
     .mob Cavern Lurker
     .mob Cavern Shambler
@@ -30017,6 +30024,8 @@ step
     >>|cRXP_WARN_It expects level 51; you should be about level 51 (84%).|r
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Azshara:|r fly to Astranaar (Ashenvale) and follow the road east past Forest Song; Talrendis Point is just over the border.
+    >>|cRXP_WARN_With a group:|r Blackrock Depths (52-60), +193k XP in ~5.5 h, 60 about 0.8 h sooner. Tick them in options (Guide Routing, Dungeons).
+    >>Also The Temple of Atal'Hakkar (50-56), +93k XP in ~5.4 h, slower than grinding here.
     .zone 1447 >>Travel to Azshara
 ]]))
 
@@ -30106,6 +30115,11 @@ step
     .complete 5535,1 --Spiritual Unrest: Highborne Apparition
     .mob Highborne Apparition
 step
+    .goto 1447,15.4,73.0
+    >>|cRXP_WARN_Grind stop 1 of 18 before Western and Eastern Plaguelands:|r kill these until level 51 (88%), about 27 kills, 17 min. Ticks itself off.
+    .xp 51.88 >>Kill |cRXP_ENEMY_Highborne Apparitions|r (level 45-46) until level 51 (88%)
+    .mob Highborne Apparition
+step
     #loop
     .goto 1447,12.7,75.3,50,0
     .goto 1447,20.9,69.5,50,0
@@ -30123,12 +30137,17 @@ step
     .complete 89001,1 --Home on the Range: Mosshoof Hide
     .mob Mosshoof Runner
 step
-    #completewith czgsb1x13
-    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Haldarr Satyrs|r as you pass.
-    .complete 5536,1 --A Land Filled with Hatred: Haldarr Satyr
-    .mob Haldarr Satyr
+    .goto 1447,20.0,68.6
+    >>|cRXP_WARN_Grind stop 2 of 18 before Western and Eastern Plaguelands:|r kill these until level 51 (93%), about 27 kills, 17 min. Ticks itself off.
+    .xp 51.93 >>Kill |cRXP_ENEMY_Mosshoof Runners|r (level 45-47) until level 51 (93%)
+    .mob Mosshoof Runner
 step
-    #label czgsb1x13
+    #completewith czgsb1x15
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Spitelash Screamers|r as you pass.
+    .complete 88807,2 --Slay the Spitelash: Spitelash Screamer
+    .mob Spitelash Screamer
+step
+    #label czgsb1x15
     #loop
     .goto 1447,29.0,58.1,50,0
     .goto 1447,33.1,57.6,50,0
@@ -30142,12 +30161,458 @@ step
     .goto 1447,33.1,57.6,0
     .goto 1447,32.5,60.7,0
     .goto 1447,35.3,61.6,0
-    >>|cRXP_WARN_Travel north-east, about 1,010 yards (2 min).|r
+    >>|cRXP_WARN_Travel north-east, about 580 yards.|r
     >>|cRXP_WARN_Valormok, around 22,50, is a Horde town (Horde innkeeper and flight master). Stay out of it and go round it.|r
-    >>Kill |cRXP_ENEMY_Spitelash Warriors|r and |cRXP_ENEMY_Spitelash Screamers|r |cRXP_WARN_(about 16 kills, +3,520 XP)|r
+    >>Kill |cRXP_ENEMY_Spitelash Warriors|r |cRXP_WARN_(about 8 kills, +1,600 XP)|r
     .complete 88807,1 --Slay the Spitelash: Spitelash Warrior
-    .complete 88807,2 --Slay the Spitelash: Spitelash Screamer
     .mob Spitelash Warrior
+step
+    .goto 1447,26.9,57.1
+    >>|cRXP_WARN_Grind stop 3 of 18 before Western and Eastern Plaguelands:|r kill these until level 51 (97%), about 27 kills, 17 min. Ticks itself off.
+    .xp 51.97 >>Kill |cRXP_ENEMY_Spitelash Warriors|r (level 46-47) until level 51 (97%)
+    .mob Spitelash Warrior
+step
+    #label czgow1x12
+    #loop
+    .goto 1447,26.1,57.2,50,0
+    .goto 1447,27.7,59.8,50,0
+    .goto 1447,31.1,61.0,50,0
+    .goto 1447,34.1,58.1,50,0
+    .goto 1447,33.6,55.6,50,0
+    .goto 1447,31.1,52.9,50,0
+    .goto 1447,33.8,49.6,50,0
+    .goto 1447,23.8,60.0,50,0
+    .goto 1447,26.1,57.2,0
+    .goto 1447,27.7,59.8,0
+    .goto 1447,31.1,61.0,0
+    .goto 1447,34.1,58.1,0
+    >>Kill |cRXP_ENEMY_Spitelash Screamers|r |cRXP_WARN_(about 8 kills, +1,920 XP)|r
+    .complete 88807,2 --Slay the Spitelash: Spitelash Screamer
+    .mob Spitelash Screamer
+step
+    .dungeon BRD >>|cRXP_WARN_With a group: Blackrock Depths (dungeon level 52-60), an optional part of the chain.|r These steps show because Blackrock Depths is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
+    >>31 quests: about 149,850 quest XP at level 52 and about 43,342 XP from kills inside, in about 5.5 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 180 min inside, 15 min to form a group for each run, about 120 min of walking to the quest givers.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Depths guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r] (The Love Potion)
+    >>|cRXP_WARN_Not in this guide:|r The Spectral Chalice (needs a profession); Favor Amongst the Brotherhood, Dark Iron Ore (needs reputation); Favor Amongst the Brotherhood, Fiery Core (needs reputation); Favor Amongst the Brotherhood, Lava Core (needs reputation); Favor Amongst the Brotherhood, Core Leather (needs reputation); Favor Amongst the Brotherhood, Blood of the Mountain (needs reputation); A Binding Contract (needs level 60, pays no XP at the level cap); Three Kings of Flame (Dungeon Set 2 chain (needs your class's dungeon set)) and 2 more
+    >>|cRXP_WARN_Left out as out of the way:|r Yuka Screwspigot (+2,650 XP); Ragnar Thunderbrew (+560 XP)
+    +Tick this to start
+step
+    #dungeon BRD
+    .xp 52 >>Reach level 52: the dungeon's level. Its quests can be taken from 52; Attunement to the Core needs a higher level and says so on its step
+step
+    #dungeon BRD
+    .goto 1455,38.4,55.3
+    >>|cRXP_WARN_Travel to Ironforge (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .accept 3702 >>Accept The Smoldering Ruins of Thaurissan
+    .target Royal Historian Archesonus
+step
+    #dungeon BRD
+    .goto 1455,38.4,55.3
+    .complete 3702,1
+step
+    #dungeon BRD
+    .goto 1455,38.4,55.3
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .turnin 3702 >>Turn in The Smoldering Ruins of Thaurissan (+540 XP)
+    .accept 3701 >>Accept The Smoldering Ruins of Thaurissan
+    .target Royal Historian Archesonus
+step
+    #dungeon BRD
+    .goto 1428,85.8,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
+    .accept 4182 >>Accept Dragonkin Menace
+    .target Helendis Riverhorn
+step
+    #dungeon BRD
+    .isQuestTurnedIn 3481
+    .goto 1428,95.1,31.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
+    .accept 4022 >>Accept A Taste of Flame
+    .target Cyrus Therepentous
+step
+    #dungeon BRD
+    .isOnQuest 4022
+    .goto 1428,95.1,31.6
+    .goto 1428,94.4,31.8,0
+    >>|cRXP_WARN_Frenzied Black Drake is elite: bring your group|r
+    .complete 4022,1
+    .complete 4022,2
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
+    .mob Frenzied Black Drake
+step
+    #dungeon BRD
+    .questcount 1,4022
+    .goto 1428,95.1,31.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
+    .turnin 4022 >>Turn in A Taste of Flame (+5,450 XP)
+    .accept 4024 >>Accept A Taste of Flame
+    .target Cyrus Therepentous
+step
+    #dungeon BRD
+    .goto 1428,83.5,29.3
+    .goto 1428,85.0,27.4,0
+    .goto 1428,89.9,43.9,0
+    .goto 1428,88.7,37.6,0
+    .goto 1428,91.7,35.8,0
+    >>|cRXP_WARN_Black Dragonspawn is elite: bring help|r
+    >>|cRXP_WARN_Black Drake is elite: bring help|r
+    >>|cRXP_WARN_Black Wyrmkin is elite: bring help|r
+    .complete 4182,1
+    .complete 4182,2
+    .complete 4182,3
+    .complete 4182,4
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
+    .mob Black Broodling
+    .mob Black Dragonspawn
+    .mob Black Drake
+    .mob Black Wyrmkin
+step
+    #dungeon BRD
+    .goto 1428,85.8,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
+    .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
+    .accept 4183 >>Accept The True Masters
+    .target Helendis Riverhorn
+step
+    #dungeon BRD
+    .goto 1428,85.4,70.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
+    .accept 4262 >>Accept Overmaster Pyron
+    .target Jalinda Sprig
+step
+    #dungeon BRD
+    .goto 1433,24.9,44.5
+    >>|cRXP_WARN_Travel to Redridge Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
+    .turnin 4183 >>Turn in The True Masters (+4,100 XP)
+    .accept 4184 >>Accept The True Masters
+    .target Magistrate Solomon
+step
+    #dungeon BRD
+    .goto 1415,46.8,67.7
+    >>|cRXP_WARN_Travel to Blackrock Mountain|r
+    >>|cRXP_WARN_Overmaster Pyron is elite: bring help|r
+    .complete 4262,1
+    .mob Overmaster Pyron
+step
+    #dungeon BRD
+    .goto 1453,80.2,38.4
+    >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
+    .turnin 4184 >>Turn in The True Masters (+4,100 XP)
+    .accept 4185 >>Accept The True Masters
+    .target Highlord Bolvar Fordragon
+step
+    #dungeon BRD
+    .goto 1453,80.1,38.2
+    .complete 4185,1
+step
+    #dungeon BRD
+    .goto 1453,80.2,38.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
+    .turnin 4185 >>Turn in The True Masters (+540 XP)
+    .accept 4186 >>Accept The True Masters
+    .target Highlord Bolvar Fordragon
+step
+    #dungeon BRD
+    .goto 1433,24.9,44.5
+    >>|cRXP_WARN_Travel to Redridge Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
+    .turnin 4186 >>Turn in The True Masters (+5,450 XP)
+    .accept 4223 >>Accept The True Masters
+    .target Magistrate Solomon
+step
+    #dungeon BRD
+    .goto 1428,85.4,70.1
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
+    .turnin 4262 >>Turn in Overmaster Pyron (+5,100 XP)
+    .accept 4263 >>Accept Incendius!
+    .target Jalinda Sprig
+step
+    #dungeon BRD
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    .turnin 4223 >>Turn in The True Masters (+540 XP)
+    .accept 4224 >>Accept The True Masters
+    .target Marshal Maxwell
+step
+    #dungeon BRD
+    .goto 1428,84.6,68.7
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Oralius|r
+    .accept 4286 >>Accept The Good Stuff
+    .target Oralius
+step
+    #dungeon BRD
+    .goto 1428,66.1,21.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
+    .accept 4136 >>Accept Ribbly Screwspigot
+    .target Yuka Screwspigot
+step
+    #dungeon BRD
+    .goto 1428,65.2,23.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Maxwort Uberglint|r
+    .accept 4123 >>Accept The Heart of the Mountain
+    .target Maxwort Uberglint
+step
+    #dungeon BRD
+    .goto 1428,65.0,23.8
+    .complete 4224,1
+step
+    #dungeon BRD
+    .goto 1428,60.5,37.2
+    .goto 1428,66.3,42.6,0
+    .goto 1428,54.4,37.8,0
+    .goto 1428,67.2,36.9,0
+    .goto 1428,59.3,42.1,0
+    .complete 3701,1
+step
+    #dungeon BRD
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    .turnin 4224 >>Turn in The True Masters (+540 XP)
+    .accept 4241 >>Accept Marshal Windsor
+    .target Marshal Maxwell
+step
+    #dungeon BRD
+    .goto 1455,38.4,55.3
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
+    .turnin 3701 >>Turn in The Smoldering Ruins of Thaurissan (+5,450 XP)
+    .target Royal Historian Archesonus
+step
+    #dungeon BRD
+    .goto 1455,39.1,56.2
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
+    .accept 4341 >>Accept Kharan Mighthammer
+    .target King Magni Bronzebeard
+step
+    #dungeon BRD
+    .goto 1426,46.8,52.4
+    >>|cRXP_WARN_Travel to Dun Morogh|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
+    .accept 4126 >>Accept Hurley Blackbreath
+    .target Ragnar Thunderbrew
+step
+    #dungeon BRD
+    .goto 1427,32.1,94.7
+    >>|cRXP_WARN_Travel to Searing Gorge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
+    .xp 55 >>|cRXP_WARN_Needs level 55:|r Attunement to the Core cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 7848 >>Accept Attunement to the Core
+    .target Lothos Riftwaker
+step
+    #dungeon BRD
+    .goto 1428,29.0,28.9
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Franclorn Forgewright|r
+    >>|cRXP_WARN_Franclorn Forgewright is a ghost: he can only be seen and spoken to while you are dead. Die nearby and walk to him as a spirit (Classic behaviour, not checked on Forever).|r
+    .accept 3801 >>Accept Dark Iron Legacy
+    .turnin 3801 >>Turn in Dark Iron Legacy (+510 XP)
+    .accept 3802 >>Accept Dark Iron Legacy
+    .target Franclorn Forgewright
+step
+    #dungeon BRD
+    #completewith dq1584_run1_brd
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_Travel to Searing Gorge|r
+    >>|cRXP_WARN_The run: Blackrock Depths|r
+    >>|cRXP_WARN_Have in your bags for The Love Potion:|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r]
+    .accept 4201 >>Accept The Love Potion (|cRXP_FRIENDLY_Mistress Nagmara|r)
+    .target Mistress Nagmara
+    .complete 3802,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
+    .mob Fineous Darkvire
+    .turnin 3802 >>Turn in Dark Iron Legacy (+5,100 XP; click |cRXP_PICK_Monument of Franclorn Forgewright|r)
+    .complete 4024,1
+    .mob Bael'Gar
+    .complete 4123,1
+    .complete 4126,1
+    .mob Blackbreath Crony
+    .mob Hurley Blackbreath
+    .complete 4136,1
+    .mob Ribbly Screwspigot
+    .complete 4263,1
+    .mob Lord Incendius
+    .complete 4286,1
+    .mob Anvilrage Captain
+    .mob Anvilrage Footman
+    .mob Anvilrage Guardsman
+    .complete 7848,1
+    .turnin 4241 >>Turn in Marshal Windsor (+5,450 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
+    .target Marshal Windsor
+    .turnin 4341 >>Turn in Kharan Mighthammer (+6,400 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
+    .target Kharan Mighthammer
+    .accept 4242 >>Accept Abandoned Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
+    .accept 4342 >>Accept Kharan's Tale (|cRXP_FRIENDLY_Kharan Mighthammer|r)
+    .complete 4342,1
+    .turnin 4342 >>Turn in Kharan's Tale (+1,600 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
+    .accept 4361 >>Accept The Bearer of Bad News (|cRXP_FRIENDLY_Kharan Mighthammer|r)
+step
+    #dungeon BRD
+    #label dq1584_run1_brd
+    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
+step
+    #dungeon BRD
+    .goto 1426,46.8,52.4
+    >>|cRXP_WARN_Travel to Dun Morogh|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
+    .turnin 4126 >>Turn in Hurley Blackbreath (+5,650 XP)
+    .target Ragnar Thunderbrew
+step
+    #dungeon BRD
+    .goto 1455,39.1,56.2
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
+    >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
+    .turnin 4361 >>Turn in The Bearer of Bad News (+6,400 XP)
+    .target King Magni Bronzebeard
+step
+    #dungeon BRD
+    .goto 1455,39.1,56.2
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
+    >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
+    >>|cRXP_WARN_The Fate of the Kingdom is handed in to Princess Moira Bronzebeard, who talks to you only under a condition, written on that NPC's step.|r
+    .accept 4362 >>Accept The Fate of the Kingdom
+    .target King Magni Bronzebeard
+step
+    #dungeon BRD
+    .goto 1447,52.0,83.6
+    .goto 1447,75.8,19.2,0
+    .goto 1447,59.6,84.5,0
+    .goto 1447,75.4,13.7,0
+    .goto 1447,51.3,77.4,0
+    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
+    >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
+    >>|cRXP_WARN_Cliff Breaker and Cliff Thunderer and Cliff Walker are elite: bring your group|r
+    .complete 4201,2
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
+    .mob Cliff Breaker
+    .mob Cliff Thunderer
+    .mob Cliff Walker
+step
+    #dungeon BRD
+    .goto 1449,32.0,49.6
+    >>|cRXP_WARN_Travel to Un'Goro Crater|r
+    >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
+    .complete 4201,3
+step
+    #dungeon BRD
+    .goto 1428,84.6,68.7
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Oralius|r
+    .turnin 4286 >>Turn in The Good Stuff (+5,800 XP)
+    .target Oralius
+step
+    #dungeon BRD
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Abandoned Hope inside Blackrock Depths; otherwise tick this.|r
+    .turnin 4242 >>Turn in Abandoned Hope (+5,450 XP)
+    .target Marshal Maxwell
+step
+    #dungeon BRD
+    .goto 1428,85.4,70.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
+    .turnin 4263 >>Turn in Incendius! (+5,800 XP)
+    .target Jalinda Sprig
+step
+    #dungeon BRD
+    .isOnQuest 4024
+    .goto 1428,95.1,31.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
+    .turnin 4024 >>Turn in A Taste of Flame (+6,200 XP)
+    .target Cyrus Therepentous
+step
+    #dungeon BRD
+    .goto 1428,66.1,21.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
+    .turnin 4136 >>Turn in Ribbly Screwspigot (+2,650 XP)
+    .target Yuka Screwspigot
+step
+    #dungeon BRD
+    .goto 1428,65.2,23.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Maxwort Uberglint|r
+    .turnin 4123 >>Turn in The Heart of the Mountain (+5,650 XP)
+    .target Maxwort Uberglint
+step
+    #dungeon BRD
+    .goto 1427,32.1,94.7
+    >>|cRXP_WARN_Travel to Searing Gorge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Attunement to the Core is in your quest log and complete (it needs level 55); otherwise tick this to skip it.|r
+    .turnin 7848 >>Turn in Attunement to the Core (+6,600 XP)
+    .target Lothos Riftwaker
+step
+    #dungeon BRD
+    #completewith dq1584_run2_brd
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_The run: Blackrock Depths|r
+    .collect 11446,1,4264
+    .accept 4264 >>Accept A Crumpled Up Note (use the item; from |cRXP_ENEMY_Ambassador Flamelash|r or |cRXP_ENEMY_Anub'shiah|r)
+    .use 11446
+    .turnin 4264 >>Turn in A Crumpled Up Note (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
+    .target Marshal Windsor
+    .complete 4362,1
+    >>|cRXP_WARN_These mobs are 8 levels above the plan level here.|r
+    .mob Emperor Dagran Thaurissan
+    >>|cRXP_WARN_The Fate of the Kingdom:|r |cRXP_WARN_Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.|r
+    .turnin 4362 >>Turn in The Fate of the Kingdom (+8,050 XP; |cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
+    .target Princess Moira Bronzebeard
+    .turnin 4201 >>Turn in The Love Potion (+5,450 XP; |cRXP_FRIENDLY_Mistress Nagmara|r)
+    .target Mistress Nagmara
+    .accept 4282 >>Accept A Shred of Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
+    .complete 4282,1
+    .complete 4282,2
+    .mob General Angerforge
+    .mob Golem Lord Argelmach
+    .turnin 4282 >>Turn in A Shred of Hope (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
+    .accept 4363 >>Accept The Princess's Surprise (|cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
+    .accept 4322 >>Accept Jail Break! (|cRXP_FRIENDLY_Marshal Windsor|r)
+    .complete 4322,1
+step
+    #dungeon BRD
+    #label dq1584_run2_brd
+    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
+step
+    #dungeon BRD
+    .goto 1428,84.7,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Jail Break! inside Blackrock Depths; otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
+    .target Marshal Maxwell
+step
+    #dungeon BRD
+    #completewith dq1584_s1_brd
+    .goto 1455,39.1,56.2
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
+    >>|cRXP_WARN_Only if you picked up The Princess's Surprise inside Blackrock Depths; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Princess Moira Bronzebeard gave you The Princess's Surprise (Princess Moira Bronzebeard talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
+    .turnin 4363 >>Turn in The Princess's Surprise (+9,650 XP)
+    .target King Magni Bronzebeard
+step
+    #dungeon BRD
+    #label dq1584_s1_brd
+    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
+    +Tick this when you are done with them, or to go on without them
+step
+    #dungeon BRD
+    >>|cRXP_WARN_Blackrock Depths is finished.|r Anything you skipped is still in your quest log
+    +Tick this to close the guide
+step
+    .goto 1447,26.8,56.9
+    >>|cRXP_WARN_Grind stop 4 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (2%), about 22 kills, 14 min. Ticks itself off.
+    .xp 52.02 >>Kill |cRXP_ENEMY_Spitelash Screamers|r (level 47-48) until level 52 (2%)
     .mob Spitelash Screamer
 step
     .goto 1447,20.6,61.9
@@ -30161,21 +30626,41 @@ step
     >>|cRXP_WARN_The data does not list this quest's objectives. It starts here as soon as you accept it: an escort, so stay with them.|r
     +|cRXP_WARN_Tick this box once your quest log shows Saving a Sentinel as complete. The guide cannot see its progress.|r
 step
-    #label czgow1x11
-    #loop
-    .goto 1447,19.8,62.2,50,0
-    .goto 1447,20.9,59.9,50,0
-    .goto 1447,19.8,62.2,0
-    .goto 1447,20.9,59.9,0
-    >>Kill |cRXP_ENEMY_Haldarr Satyrs|r, |cRXP_ENEMY_Haldarr Felsworns|r and |cRXP_ENEMY_Haldarr Tricksters|r |cRXP_WARN_(about 10 kills, +2,000 XP)|r
+    .goto 1447,19.8,62.2
+    >>Kill |cRXP_ENEMY_Haldarr Satyrs|r |cRXP_WARN_(about 6 kills, +1,200 XP)|r
     .complete 5536,1 --A Land Filled with Hatred: Haldarr Satyr
-    .complete 5536,3 --A Land Filled with Hatred: Haldarr Felsworn
-    .complete 5536,2 --A Land Filled with Hatred: Haldarr Trickster
     .mob Haldarr Satyr
+step
+    .goto 1447,20.3,61.8
+    >>|cRXP_WARN_Grind stop 5 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (6%), about 29 kills, 18 min. Ticks itself off.
+    .xp 52.06 >>Kill |cRXP_ENEMY_Haldarr Satyrs|r (level 45-46) until level 52 (6%)
+    .mob Haldarr Satyr
+step
+    #loop
+    .goto 1447,20.2,60.6,50,0
+    .goto 1447,19.1,64.0,50,0
+    .goto 1447,20.2,60.6,0
+    .goto 1447,19.1,64.0,0
+    >>Kill |cRXP_ENEMY_Haldarr Felsworns|r |cRXP_WARN_(about 2 kills, +400 XP)|r
+    .complete 5536,3 --A Land Filled with Hatred: Haldarr Felsworn
     .mob Haldarr Felsworn
+step
+    .goto 1447,19.8,61.7
+    >>|cRXP_WARN_Grind stop 6 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (9%), about 29 kills, 18 min. Ticks itself off.
+    .xp 52.09 >>Kill |cRXP_ENEMY_Haldarr Felsworns|r (level 46-47) until level 52 (9%)
+    .mob Haldarr Felsworn
+step
+    .goto 1447,20.3,62.2
+    >>Kill |cRXP_ENEMY_Haldarr Tricksters|r |cRXP_WARN_(about 2 kills, +400 XP)|r
+    .complete 5536,2 --A Land Filled with Hatred: Haldarr Trickster
     .mob Haldarr Trickster
 step
-    #label czgow1x12
+    .goto 1447,19.8,62.6
+    >>|cRXP_WARN_Grind stop 7 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (13%), about 29 kills, 18 min. Ticks itself off.
+    .xp 52.13 >>Kill |cRXP_ENEMY_Haldarr Tricksters|r (level 45-47) until level 52 (13%)
+    .mob Haldarr Trickster
+step
+    #label czgow1x22
     #loop
     .goto 1447,17.3,67.6,50,0
     .goto 1447,16.7,70.8,50,0
@@ -30185,6 +30670,11 @@ step
     .goto 1447,14.6,72.6,0
     >>Kill |cRXP_ENEMY_Highborne Lichlings|r |cRXP_WARN_(about 6 kills, +1,200 XP)|r
     .complete 5535,2 --Spiritual Unrest: Highborne Lichling
+    .mob Highborne Lichling
+step
+    .goto 1447,17.1,68.7
+    >>|cRXP_WARN_Grind stop 8 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (17%), about 29 kills, 18 min. Ticks itself off.
+    .xp 52.17 >>Kill |cRXP_ENEMY_Highborne Lichlings|r (level 46-47) until level 52 (17%)
     .mob Highborne Lichling
 step
     .goto 1447,12.6,77.4
@@ -30208,7 +30698,7 @@ step
     .target Berdun Cliffbrew
 step
     >>|cRXP_WARN_Optional, elite: Deadliest Catch needs about 3 kills of Mammoth Sharks (elite, level 54). Take it only if you can kill elites or have help. The plan does not count it.|r
-    #completewith czgel1x17
+    #completewith czgel1x28
     #czgtry new
     .isQuestTurnedIn 89228
     .goto 1447,12.6,77.4,20,0
@@ -30219,16 +30709,12 @@ step
     .isQuestOffered 240482,89015
     .target Berdun Cliffbrew
 step
-    #label czgel1x17
+    #label czgel1x28
     .goto 1447,11.4,78.2
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Loh'atu|r
     .turnin 5536 >>Turn in A Land Filled with Hatred (+4,200 XP)
     .turnin 5535 >>Turn in Spiritual Unrest (+4,200 XP)
     .target Loh'atu
-step
-    #czgnote level
-    .xp 47 >>|cRXP_WARN_Reach level 47 first: Making Contact needs it and is not offered below it.|r Kill |cRXP_ENEMY_Highborne Lichlings|r near here until level 47.
-    .mob Highborne Lichling
 step
     .goto 1447,11.8,78.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Truesong|r
@@ -30236,12 +30722,12 @@ step
     .accept 88821 >>Accept Making Contact
     .target Commander Truesong
 step
-    #completewith czgsb1x26
+    #completewith czgsb1x36
     .goto 1447,12.0,78.4
     +|cRXP_WARN_Sell and repair at|r |cRXP_FRIENDLY_Brinna Valanaar|r|cRXP_WARN_: no vendor for the next 84 min.|r
     .target Brinna Valanaar
 step
-    #label czgsb1x26
+    #label czgsb1x36
     .isQuestComplete 88857
     .goto 1447,11.8,78.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Truesong|r
@@ -30249,7 +30735,7 @@ step
     .turnin 88857 >>Turn in Saving a Sentinel (+4,200 XP)
     .target Commander Truesong
 step
-    #completewith czgtr1x19
+    #completewith czgtr1x30
     #czgtry new
     .goto 1447,11.8,78.4,20,0
     .goto 1447,11.8,78.4,0
@@ -30259,7 +30745,7 @@ step
     .isQuestOffered 239822,88812
     .target Commander Truesong
 step
-    #completewith czgtr1x19
+    #completewith czgtr1x30
     #czgtry new
     .goto 1447,11.8,78.4,20,0
     .goto 1447,11.8,78.4,0
@@ -30269,7 +30755,7 @@ step
     .isQuestOffered 239822,88809
     .target Commander Truesong
 step
-    #label czgtr1x19
+    #label czgtr1x30
     #loop
     .goto 1447,19.0,58.6,50,0
     .goto 1447,19.9,56.0,50,0
@@ -30290,10 +30776,11 @@ step
     .use 238501 >>|cRXP_WARN_Use|r {icon:238501}[|cRXP_LOOT_Pellet Gun|r] |cRXP_WARN_where the quest text says|r
     .complete 89013,1 --Gettin' Buzzed: Wild Honey
     .mob Honey Wasp
-step << Mage
-    #czgnote level
-    .xp 50 >>|cRXP_WARN_Reach level 50 first: Magic Dust needs it and is not offered below it.|r Kill |cRXP_ENEMY_Spitelash Warriors|r around 28,52 (about 400 yards away) until level 50.
-    .mob Spitelash Warrior
+step
+    .goto 1447,18.3,60.4
+    >>|cRXP_WARN_Grind stop 9 of 18 before Western and Eastern Plaguelands:|r kill these until level 52 (36%), about 24 kills, 15 min. Ticks itself off.
+    .xp 52.36 >>Kill |cRXP_ENEMY_Honey Wasps|r (level 47-49) until level 52 (36%)
+    .mob Honey Wasp
 step << Mage
     .goto 1447,29.2,40.2
     >>|cRXP_WARN_Horde NPCs near this path: Kroum (level 55) around 22,50. Go round them.|r
@@ -30301,7 +30788,7 @@ step << Mage
     .accept 8251 >>Accept Magic Dust
     .target Archmage Xylem
 step
-    #completewith czgc1x25
+    #completewith czgc1x37
     #czgtry repq
     .goto 1447,42.0,38.9,20,0
     .goto 1447,42.0,38.9,0
@@ -30312,13 +30799,13 @@ step
     .isQuestOffered 235903,86746
     .target Ekkal
 step
-    #label czgc1x25
+    #label czgc1x37
     .goto 1447,50.6,42.7
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Saria Fairmoon|r
     .turnin 88821 >>Turn in Making Contact (+490 XP)
     .target Saria Fairmoon
 step
-    #completewith czgb1x27
+    #completewith czgb1x39
     #czgtry new
     .goto 1447,50.6,42.7,20,0
     .goto 1447,50.6,42.7,0
@@ -30328,7 +30815,7 @@ step
     .isQuestOffered 239831,88917
     .target Saria Fairmoon
 step
-    #label czgb1x27
+    #label czgb1x39
     #czgnote bridge
     .goto 1447,41.0,50.6,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
 step
@@ -30345,7 +30832,7 @@ step
     .turnin 88917 >>Turn in Slithering Looters (+5,100 XP)
     .target Saria Fairmoon
 step
-    #completewith czgb1x30
+    #completewith czgb1x42
     #czgtry new
     .isQuestTurnedIn 88917
     .goto 1447,50.6,42.7,20,0
@@ -30356,7 +30843,7 @@ step
     .isQuestOffered 239831,88884
     .target Saria Fairmoon
 step
-    #label czgb1x30
+    #label czgb1x42
     #czgnote bridge
     .isQuestTurnedIn 88917
     .goto 1447,49.2,49.6,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
@@ -30383,7 +30870,7 @@ step
     .turnin 88884 >>Turn in Highborne Tablets (+5,100 XP)
     .target Saria Fairmoon
 step
-    #completewith czgsb1x46
+    #completewith czgsb1x56
     #czgtry new
     .isQuestTurnedIn 88884
     .goto 1447,50.6,42.7,20,0
@@ -30394,13 +30881,13 @@ step
     .isQuestOffered 239831,89037
     .target Saria Fairmoon
 step
-    #completewith czgsb1x46
+    #completewith czgsb1x56
     >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Legashi Satyrs|r as you pass.
     >>|cRXP_WARN_The mobs here are level 55-55: up to 4 levels above the plan's level 51 at this step. Pull one at a time.|r
     .complete -86746,1 --The Legashi Threat: Legashi Satyr
     .mob Legashi Satyr
 step
-    #label czgsb1x46
+    #label czgsb1x56
     .goto 1447,53.5,21.8
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kim'jael|r
     .accept 3601 >>Accept Kim'jael Indeed!
@@ -30428,7 +30915,7 @@ step
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
-    #completewith czgb1x42
+    #completewith czgb1x54
     #czgtry repq
     .goto 1447,57.7,21.0,20,0
     .goto 1447,57.7,21.0,0
@@ -30436,16 +30923,16 @@ step
     >>Click the |cRXP_PICK_Legashi Cauldron|r
     .accept 86926 >>Accept Felfire Burn, Cauldron Bubble
 step
-    #label czgb1x42
+    #label czgb1x54
     #czgnote bridge
     .goto 1447,62.1,19.5,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
 step
-    #completewith czgsb1x52
+    #completewith czgsb1x62
     >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Legashi Hellcallers|r as you pass.
     .complete -86746,3 --The Legashi Threat: Legashi Hellcaller
     .mob Legashi Hellcaller
 step
-    #label czgsb1x52
+    #label czgsb1x62
     .isOnQuest 86925
     #loop
     .goto 1447,62.1,19.5,50,0
@@ -30476,7 +30963,7 @@ step
     .complete -89037,1 --Murloc Thieves: Memory Crystal
     .mob Razorgill
 step
-    #label czgow1x44
+    #label czgow1x56
     .isOnQuest 86746,86926
     #loop
     .goto 1447,67.0,18.4,50,0
@@ -30570,7 +31057,7 @@ step
     .turnin 89037 >>Turn in Murloc Thieves (+5,100 XP)
     .target Saria Fairmoon
 step
-    #completewith czgb1x54
+    #completewith czgb1x66
     #czgtry new
     .isQuestTurnedIn 89037
     .goto 1447,50.6,42.7,20,0
@@ -30599,7 +31086,7 @@ step
     .mob Spitelash Battlemaster
     .mob Spitelash Enchantress
 step
-    #label czgb1x54
+    #label czgb1x66
     #czgnote bridge
     .isQuestTurnedIn 89037
     .goto 1447,71.2,89.5,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
@@ -30641,7 +31128,7 @@ step
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
-    #completewith czgb1x61
+    #completewith czgb1x73
     #czgtry follow
     .isQuestTurnedIn 89038
     .goto 1447,49.4,41.8,20,0
@@ -30650,14 +31137,14 @@ step
     >>Click the |cRXP_PICK_Saria's Knapsack|r
     .accept 89470 >>Accept Ill Tidings (only offered after its lead-in quest)
 step
-    #label czgsb1x71
+    #label czgsb1x81
     .isOnQuest 86746
     .goto 1447,42.0,38.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ekkal|r
     .turnin 86746 >>Turn in The Legashi Threat (+5,250 XP)
     .target Ekkal
 step
-    #completewith czgb1x61
+    #completewith czgb1x73
     #czgtry rep
     .isQuestTurnedIn 86746
     .goto 1447,42.0,38.9,20,0
@@ -30669,7 +31156,7 @@ step
     .isQuestOffered 235903,86752
     .target Ekkal
 step
-    #label czgb1x61
+    #label czgb1x73
     #czgnote bridge
     .isQuestTurnedIn 86746
     .goto 1447,42.3,20.1,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
@@ -30724,7 +31211,7 @@ step
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
-    #completewith czgb1x66
+    #completewith czgb1x78
     #czgtry follow
     .questcount 1,86752
     .goto 1447,42.3,20.1,50,0
@@ -30735,12 +31222,12 @@ step
     .accept 86791 >>Accept Missing Blackmaw Scouts (only offered after its lead-in quest)
     .target Gatekeeper Rageroar
 step
-    #label czgb1x66
+    #label czgb1x78
     #czgnote bridge
     .questcount 1,86752
     .goto 1447,45.3,22.3,60 >>|cRXP_WARN_Carry on to the next marked spot.|r
 step
-    #completewith czgsb1x83
+    #completewith czgsb1x93
     #czgtry rep
     .isQuestTurnedIn 86752
     .goto 1447,45.3,22.3,50,0
@@ -30757,7 +31244,7 @@ step
     .turnin 5534 >>Turn in Kim'jael's "Missing" Equipment (+6,550 XP, extra: not counted in the plan)
     .target Kim'jael
 step
-    #label czgtx1x68
+    #label czgtx1x80
     .isOnQuest 3601
     .isQuestComplete 3601
     .goto 1447,53.5,21.8
@@ -30766,7 +31253,7 @@ step
     .turnin 3601 >>Turn in Kim'jael Indeed! (+6,550 XP, extra: not counted in the plan)
     .target Kim'jael
 step
-    #label czgsb1x83
+    #label czgsb1x93
     .isOnQuest 86804
     .goto 1447,57.7,21.0
     >>Click the |cRXP_PICK_Legashi Cauldron|r
@@ -30885,7 +31372,7 @@ step
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
-    #completewith czgb1x79
+    #completewith czgb1x91
     #czgtry follow
     .isQuestTurnedIn 86752
     >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
@@ -30894,7 +31381,7 @@ step
     >>|cRXP_WARN_The data does not list this quest's objectives. It starts here as soon as you accept it: an escort, so stay with them.|r
     +|cRXP_WARN_Tick this box once your quest log shows Later, Satyr as complete. The guide cannot see its progress.|r
 step
-    #label czgb1x79
+    #label czgb1x91
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
@@ -30904,7 +31391,7 @@ step
     .complete -86777,1 --Master Feardred: Feardred's Amulet
     .mob Master Feardred
 step
-    #completewith czgsb1x97
+    #completewith czgsb1x107
     #czgtry rep
     .isOnQuest 86777
     .goto 1447,63.0,21.4,50,0
@@ -30935,7 +31422,7 @@ step
     .mob Legashi Hellraiser
     .mob Legashi Blackguard
 step
-    #label czgsb1x97
+    #label czgsb1x107
     .isOnQuest 86792
     #loop
     .goto 1447,62.1,19.6,50,0
@@ -30954,7 +31441,7 @@ step
     .complete -86792,2 --Thinning Their Forces: Legashi Soulstealer
     .mob Legashi Soulstealer
 step
-    #completewith czgsb1x102
+    #completewith czgsb1x112
     #czgtry rep
     .isOnQuest 86792
     .goto 1447,63.0,21.4,50,0
@@ -30964,7 +31451,7 @@ step
     .turnin 86792 >>Turn in Thinning Their Forces (+5,450 XP, extra: not counted in the plan)
     .target Korsa
 step
-    #completewith czgsb1x102
+    #completewith czgsb1x112
     #czgtry rep
     .isOnQuest 86796
     .isQuestComplete 86796
@@ -31006,7 +31493,7 @@ step
     +|cRXP_WARN_Tick this box once your quest log shows Transmuted Tincture as complete. The guide cannot see its progress.|r
     .mob Thunderhead Skystormer
 step
-    #label czgsb1x102
+    #label czgsb1x112
     .isOnQuest 86813
     .goto 1447,45.3,22.3
     >>|cRXP_WARN_Potential Panacea:|r Administer Bramblesnap's Panacea to Furze.
@@ -31066,7 +31553,7 @@ step
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
-    #completewith czgc1x100
+    #completewith czgc1x112
     #czgtry rep
     .isOnQuest 86812
     .isQuestComplete 86812
@@ -31090,12 +31577,12 @@ step << Mage
     .accept 8252 >>Accept The Siren's Coral (only offered after its lead-in quest)
     .target Archmage Xylem
 step
-    #completewith czgsb1x111
+    #completewith czgsb1x121
     >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Lord Sarthiss|r for {icon:280610}[|cRXP_LOOT_Lord Sarthiss' Head|r] as you pass.
     .complete -88809,2 --Preserving Eldarath: Lord Sarthiss' Head
     .mob Lord Sarthiss
 step
-    #label czgsb1x111
+    #label czgsb1x121
     .isOnQuest 3449
     .goto 1447,39.6,50.2
     >>Open the |cRXP_PICK_Rune of Jin'yael|r for {icon:10564}[|cRXP_LOOT_Rubbing: Rune of Jin'yael|r]
@@ -31137,7 +31624,7 @@ step
     .complete -3449,3 --Arcane Runes: Rubbing: Rune of Markri
     .complete -3449,1 --Arcane Runes: Rubbing: Rune of Beth'Amara
 step
-    #label czgow1x98
+    #label czgow1x110
     .isOnQuest 88809
     #loop
     .goto 1447,37.9,55.3,50,0
@@ -31154,7 +31641,7 @@ step
     .hs >>Hearth to Talrendis Point (saves about 2 min of running)
     .cooldown item,6948,>0,1
 step
-    #label czgc1x100
+    #label czgc1x112
     .goto 1447,12.6,77.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Berdun Cliffbrew|r
     .turnin 89013 >>Turn in Gettin' Buzzed (+4,400 XP)
@@ -31180,7 +31667,7 @@ step
     .turnin 88812 >>Turn in Reclaiming Ravencrest (+5,650 XP)
     .target Commander Truesong
 step
-    #completewith czgsb1x123
+    #completewith czgsb1x133
     #czgtry new
     .isQuestTurnedIn 88809
     .isQuestTurnedIn 88812
@@ -31205,7 +31692,7 @@ step
     >>Open the |cRXP_PICK_Rune of Sael'hai|r for {icon:10566}[|cRXP_LOOT_Rubbing: Rune of Sael'hai|r]
     .complete -3449,4 --Arcane Runes: Rubbing: Rune of Sael'hai
 step
-    #label czgsb1x123
+    #label czgsb1x133
     .isOnQuest 3449
     .goto 1447,77.8,91.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pilot Xiggs Fuselighter|r
@@ -31247,7 +31734,7 @@ step << Mage
     .complete -8252,1 --The Siren's Coral: Enchanted Coral
     .mob Spitelash Siren
 step
-    #completewith czgb1x111
+    #completewith czgb1x123
     #czgtry follow
     .isQuestTurnedIn 88809
     .isQuestTurnedIn 88812
@@ -31259,7 +31746,7 @@ step
     .complete 88813,1 --The Head of the Serpent: Krellian's Head
     .mob Warlord Krellian
 step
-    #label czgb1x111
+    #label czgb1x123
     #czgnote bridge
     +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
 step
@@ -31319,10 +31806,9 @@ step
     >>|cRXP_WARN_End of 51 Azshara (mobs 45-54).|r
     >>|cRXP_WARN_Optional steps, not counted: up to about 85,890 XP more (about level 53 (8%) instead of 52 (55%) if you did most of them).|r
     >>|cRXP_WARN_Next guide: 52 Un'Goro Crater (mobs 48-56)|r (Kalimdor).
-    >>|cRXP_WARN_It expects level 52; you should be about level 52 (55%).|r
+    >>|cRXP_WARN_It expects level 52; you should be about level 52 (84%).|r
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Un'Goro Crater:|r fly to Gadgetzan (Tanaris; from Talrendis Point about 6.5 minutes) and ride west to the ramp down into the crater on the west side of Tanaris.
-    >>|cRXP_WARN_With a group:|r Blackrock Depths (52-60), +193k XP in ~5.5 h, 60 about 1.0 h sooner. Tick it in options (Guide Routing, Dungeons).
     .zone 1449 >>Travel to Un'Goro Crater
 ]]))
 
@@ -31525,421 +32011,6 @@ step
     >>Kill |cRXP_ENEMY_Pterrordaxes|r |cRXP_WARN_(about 10 kills, +2,846 XP)|r
     .complete 4501,1 --Beware of Pterrordax: Pterrordax
     .mob Pterrordax
-step
-    .dungeon BRD >>|cRXP_WARN_With a group: Blackrock Depths (dungeon level 52-60), an optional part of the chain.|r These steps show because Blackrock Depths is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
-    >>31 quests: about 149,850 quest XP at level 52 and about 43,342 XP from kills inside, in about 5.5 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 180 min inside, 15 min to form a group for each run, about 120 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Depths guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
-    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r] (The Love Potion)
-    >>|cRXP_WARN_Not in this guide:|r The Spectral Chalice (needs a profession); Favor Amongst the Brotherhood, Dark Iron Ore (needs reputation); Favor Amongst the Brotherhood, Fiery Core (needs reputation); Favor Amongst the Brotherhood, Lava Core (needs reputation); Favor Amongst the Brotherhood, Core Leather (needs reputation); Favor Amongst the Brotherhood, Blood of the Mountain (needs reputation); A Binding Contract (needs level 60, pays no XP at the level cap); Three Kings of Flame (Dungeon Set 2 chain (needs your class's dungeon set)) and 2 more
-    >>|cRXP_WARN_Left out as out of the way:|r Yuka Screwspigot (+2,650 XP); Ragnar Thunderbrew (+560 XP)
-    +Tick this to start
-step
-    #dungeon BRD
-    .xp 52 >>Reach level 52: the dungeon's level. Its quests can be taken from 52; Attunement to the Core needs a higher level and says so on its step
-step
-    #dungeon BRD
-    .goto 1455,38.4,55.3
-    >>|cRXP_WARN_Travel to Ironforge (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .accept 3702 >>Accept The Smoldering Ruins of Thaurissan
-    .target Royal Historian Archesonus
-step
-    #dungeon BRD
-    .goto 1455,38.4,55.3
-    .complete 3702,1
-step
-    #dungeon BRD
-    .goto 1455,38.4,55.3
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .turnin 3702 >>Turn in The Smoldering Ruins of Thaurissan (+540 XP)
-    .accept 3701 >>Accept The Smoldering Ruins of Thaurissan
-    .target Royal Historian Archesonus
-step
-    #dungeon BRD
-    .goto 1428,85.8,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
-    .accept 4182 >>Accept Dragonkin Menace
-    .target Helendis Riverhorn
-step
-    #dungeon BRD
-    .isQuestTurnedIn 3481
-    .goto 1428,95.1,31.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    .accept 4022 >>Accept A Taste of Flame
-    .target Cyrus Therepentous
-step
-    #dungeon BRD
-    .isOnQuest 4022
-    .goto 1428,95.1,31.6
-    .goto 1428,94.4,31.8,0
-    >>|cRXP_WARN_Frenzied Black Drake is elite: bring your group|r
-    .complete 4022,1
-    .complete 4022,2
-    .mob Frenzied Black Drake
-step
-    #dungeon BRD
-    .questcount 1,4022
-    .goto 1428,95.1,31.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    .turnin 4022 >>Turn in A Taste of Flame (+5,450 XP)
-    .accept 4024 >>Accept A Taste of Flame
-    .target Cyrus Therepentous
-step
-    #dungeon BRD
-    .goto 1428,83.5,29.3
-    .goto 1428,85.0,27.4,0
-    .goto 1428,89.9,43.9,0
-    .goto 1428,88.7,37.6,0
-    .goto 1428,91.7,35.8,0
-    >>|cRXP_WARN_Black Dragonspawn is elite: bring help|r
-    >>|cRXP_WARN_Black Drake is elite: bring help|r
-    >>|cRXP_WARN_Black Wyrmkin is elite: bring help|r
-    .complete 4182,1
-    .complete 4182,2
-    .complete 4182,3
-    .complete 4182,4
-    .mob Black Broodling
-    .mob Black Dragonspawn
-    .mob Black Drake
-    .mob Black Wyrmkin
-step
-    #dungeon BRD
-    .goto 1428,85.8,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
-    .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
-    .accept 4183 >>Accept The True Masters
-    .target Helendis Riverhorn
-step
-    #dungeon BRD
-    .goto 1428,85.4,70.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
-    .accept 4262 >>Accept Overmaster Pyron
-    .target Jalinda Sprig
-step
-    #dungeon BRD
-    .goto 1433,24.9,44.5
-    >>|cRXP_WARN_Travel to Redridge Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
-    .turnin 4183 >>Turn in The True Masters (+4,100 XP)
-    .accept 4184 >>Accept The True Masters
-    .target Magistrate Solomon
-step
-    #dungeon BRD
-    .goto 1415,46.8,67.7
-    >>|cRXP_WARN_Travel to Blackrock Mountain|r
-    >>|cRXP_WARN_Overmaster Pyron is elite: bring help|r
-    .complete 4262,1
-    .mob Overmaster Pyron
-step
-    #dungeon BRD
-    .goto 1453,80.2,38.4
-    >>|cRXP_WARN_Travel to Stormwind City|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
-    .turnin 4184 >>Turn in The True Masters (+4,100 XP)
-    .accept 4185 >>Accept The True Masters
-    .target Highlord Bolvar Fordragon
-step
-    #dungeon BRD
-    .goto 1453,80.1,38.2
-    .complete 4185,1
-step
-    #dungeon BRD
-    .goto 1453,80.2,38.4
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
-    .turnin 4185 >>Turn in The True Masters (+540 XP)
-    .accept 4186 >>Accept The True Masters
-    .target Highlord Bolvar Fordragon
-step
-    #dungeon BRD
-    .goto 1433,24.9,44.5
-    >>|cRXP_WARN_Travel to Redridge Mountains|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
-    .turnin 4186 >>Turn in The True Masters (+5,450 XP)
-    .accept 4223 >>Accept The True Masters
-    .target Magistrate Solomon
-step
-    #dungeon BRD
-    .goto 1428,85.4,70.1
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
-    .turnin 4262 >>Turn in Overmaster Pyron (+5,100 XP)
-    .accept 4263 >>Accept Incendius!
-    .target Jalinda Sprig
-step
-    #dungeon BRD
-    .goto 1428,84.7,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    .turnin 4223 >>Turn in The True Masters (+540 XP)
-    .accept 4224 >>Accept The True Masters
-    .target Marshal Maxwell
-step
-    #dungeon BRD
-    .goto 1428,84.6,68.7
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Oralius|r
-    .accept 4286 >>Accept The Good Stuff
-    .target Oralius
-step
-    #dungeon BRD
-    .goto 1428,66.1,21.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
-    .accept 4136 >>Accept Ribbly Screwspigot
-    .target Yuka Screwspigot
-step
-    #dungeon BRD
-    .goto 1428,65.2,23.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Maxwort Uberglint|r
-    .accept 4123 >>Accept The Heart of the Mountain
-    .target Maxwort Uberglint
-step
-    #dungeon BRD
-    .goto 1428,65.0,23.8
-    .complete 4224,1
-step
-    #dungeon BRD
-    .goto 1428,60.5,37.2
-    .goto 1428,66.3,42.6,0
-    .goto 1428,54.4,37.8,0
-    .goto 1428,67.2,36.9,0
-    .goto 1428,59.3,42.1,0
-    .complete 3701,1
-step
-    #dungeon BRD
-    .goto 1428,84.7,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    .turnin 4224 >>Turn in The True Masters (+540 XP)
-    .accept 4241 >>Accept Marshal Windsor
-    .target Marshal Maxwell
-step
-    #dungeon BRD
-    .goto 1455,38.4,55.3
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Royal Historian Archesonus|r
-    .turnin 3701 >>Turn in The Smoldering Ruins of Thaurissan (+5,450 XP)
-    .target Royal Historian Archesonus
-step
-    #dungeon BRD
-    .goto 1455,39.1,56.2
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
-    .accept 4341 >>Accept Kharan Mighthammer
-    .target King Magni Bronzebeard
-step
-    #dungeon BRD
-    .goto 1426,46.8,52.4
-    >>|cRXP_WARN_Travel to Dun Morogh|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
-    .accept 4126 >>Accept Hurley Blackbreath
-    .target Ragnar Thunderbrew
-step
-    #dungeon BRD
-    .goto 1427,32.1,94.7
-    >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
-    .xp 55 >>|cRXP_WARN_Needs level 55:|r Attunement to the Core cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 7848 >>Accept Attunement to the Core
-    .target Lothos Riftwaker
-step
-    #dungeon BRD
-    .goto 1428,29.0,28.9
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Franclorn Forgewright|r
-    >>|cRXP_WARN_Franclorn Forgewright is a ghost: he can only be seen and spoken to while you are dead. Die nearby and walk to him as a spirit (Classic behaviour, not checked on Forever).|r
-    .accept 3801 >>Accept Dark Iron Legacy
-    .turnin 3801 >>Turn in Dark Iron Legacy (+510 XP)
-    .accept 3802 >>Accept Dark Iron Legacy
-    .target Franclorn Forgewright
-step
-    #dungeon BRD
-    #completewith dq1584_run1_brd
-    .goto 1427,34.8,85.3
-    .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|cRXP_WARN_The run: Blackrock Depths|r
-    >>|cRXP_WARN_Have in your bags for The Love Potion:|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r]
-    .accept 4201 >>Accept The Love Potion (|cRXP_FRIENDLY_Mistress Nagmara|r)
-    .target Mistress Nagmara
-    .complete 3802,1
-    .mob Fineous Darkvire
-    .turnin 3802 >>Turn in Dark Iron Legacy (+5,100 XP; click |cRXP_PICK_Monument of Franclorn Forgewright|r)
-    .complete 4024,1
-    .mob Bael'Gar
-    .complete 4123,1
-    .complete 4126,1
-    .mob Blackbreath Crony
-    .mob Hurley Blackbreath
-    .complete 4136,1
-    .mob Ribbly Screwspigot
-    .complete 4263,1
-    .mob Lord Incendius
-    .complete 4286,1
-    .mob Anvilrage Captain
-    .mob Anvilrage Footman
-    .mob Anvilrage Guardsman
-    .complete 7848,1
-    .turnin 4241 >>Turn in Marshal Windsor (+5,450 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
-    .target Marshal Windsor
-    .turnin 4341 >>Turn in Kharan Mighthammer (+6,400 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
-    .target Kharan Mighthammer
-    .accept 4242 >>Accept Abandoned Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
-    .accept 4342 >>Accept Kharan's Tale (|cRXP_FRIENDLY_Kharan Mighthammer|r)
-    .complete 4342,1
-    .turnin 4342 >>Turn in Kharan's Tale (+1,600 XP; |cRXP_FRIENDLY_Kharan Mighthammer|r)
-    .accept 4361 >>Accept The Bearer of Bad News (|cRXP_FRIENDLY_Kharan Mighthammer|r)
-step
-    #dungeon BRD
-    #label dq1584_run1_brd
-    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
-step
-    #dungeon BRD
-    .goto 1426,46.8,52.4
-    >>|cRXP_WARN_Travel to Dun Morogh|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
-    .turnin 4126 >>Turn in Hurley Blackbreath (+5,650 XP)
-    .target Ragnar Thunderbrew
-step
-    #dungeon BRD
-    .goto 1455,39.1,56.2
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
-    >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
-    .turnin 4361 >>Turn in The Bearer of Bad News (+6,400 XP)
-    .target King Magni Bronzebeard
-step
-    #dungeon BRD
-    .goto 1455,39.1,56.2
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
-    >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
-    >>|cRXP_WARN_The Fate of the Kingdom is handed in to Princess Moira Bronzebeard, who talks to you only under a condition, written on that NPC's step.|r
-    .accept 4362 >>Accept The Fate of the Kingdom
-    .target King Magni Bronzebeard
-step
-    #dungeon BRD
-    .goto 1447,52.0,83.6
-    .goto 1447,75.8,19.2,0
-    .goto 1447,59.6,84.5,0
-    .goto 1447,75.4,13.7,0
-    .goto 1447,51.3,77.4,0
-    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
-    >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
-    >>|cRXP_WARN_Cliff Breaker and Cliff Thunderer and Cliff Walker are elite: bring your group|r
-    .complete 4201,2
-    .mob Cliff Breaker
-    .mob Cliff Thunderer
-    .mob Cliff Walker
-step
-    #dungeon BRD
-    .goto 1449,32.0,49.6
-    >>|cRXP_WARN_Travel to Un'Goro Crater|r
-    >>|cRXP_WARN_Only if you picked up The Love Potion inside Blackrock Depths; otherwise tick this.|r
-    .complete 4201,3
-step
-    #dungeon BRD
-    .goto 1428,84.6,68.7
-    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Oralius|r
-    .turnin 4286 >>Turn in The Good Stuff (+5,800 XP)
-    .target Oralius
-step
-    #dungeon BRD
-    .goto 1428,84.7,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up Abandoned Hope inside Blackrock Depths; otherwise tick this.|r
-    .turnin 4242 >>Turn in Abandoned Hope (+5,450 XP)
-    .target Marshal Maxwell
-step
-    #dungeon BRD
-    .goto 1428,85.4,70.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jalinda Sprig|r
-    .turnin 4263 >>Turn in Incendius! (+5,800 XP)
-    .target Jalinda Sprig
-step
-    #dungeon BRD
-    .isOnQuest 4024
-    .goto 1428,95.1,31.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    .turnin 4024 >>Turn in A Taste of Flame (+6,200 XP)
-    .target Cyrus Therepentous
-step
-    #dungeon BRD
-    .goto 1428,66.1,21.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yuka Screwspigot|r
-    .turnin 4136 >>Turn in Ribbly Screwspigot (+2,650 XP)
-    .target Yuka Screwspigot
-step
-    #dungeon BRD
-    .goto 1428,65.2,23.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Maxwort Uberglint|r
-    .turnin 4123 >>Turn in The Heart of the Mountain (+5,650 XP)
-    .target Maxwort Uberglint
-step
-    #dungeon BRD
-    .goto 1427,32.1,94.7
-    >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    >>|cRXP_WARN_Only if Attunement to the Core is in your quest log and complete (it needs level 55); otherwise tick this to skip it.|r
-    .turnin 7848 >>Turn in Attunement to the Core (+6,600 XP)
-    .target Lothos Riftwaker
-step
-    #dungeon BRD
-    #completewith dq1584_run2_brd
-    .goto 1427,34.8,85.3
-    .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_The run: Blackrock Depths|r
-    .collect 11446,1,4264
-    .accept 4264 >>Accept A Crumpled Up Note (use the item; from |cRXP_ENEMY_Ambassador Flamelash|r or |cRXP_ENEMY_Anub'shiah|r)
-    .use 11446
-    .turnin 4264 >>Turn in A Crumpled Up Note (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
-    .target Marshal Windsor
-    .complete 4362,1
-    .mob Emperor Dagran Thaurissan
-    >>|cRXP_WARN_The Fate of the Kingdom:|r |cRXP_WARN_Kill Emperor Dagran Thaurissan and leave Princess Moira alive. She fights beside him and heals him, but she must survive. Talk to her when the Emperor is dead.|r
-    .turnin 4362 >>Turn in The Fate of the Kingdom (+8,050 XP; |cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
-    .target Princess Moira Bronzebeard
-    .turnin 4201 >>Turn in The Love Potion (+5,450 XP; |cRXP_FRIENDLY_Mistress Nagmara|r)
-    .target Mistress Nagmara
-    .accept 4282 >>Accept A Shred of Hope (|cRXP_FRIENDLY_Marshal Windsor|r)
-    .complete 4282,1
-    .complete 4282,2
-    .mob General Angerforge
-    .mob Golem Lord Argelmach
-    .turnin 4282 >>Turn in A Shred of Hope (+6,200 XP; |cRXP_FRIENDLY_Marshal Windsor|r)
-    .accept 4363 >>Accept The Princess's Surprise (|cRXP_FRIENDLY_Princess Moira Bronzebeard|r)
-    .accept 4322 >>Accept Jail Break! (|cRXP_FRIENDLY_Marshal Windsor|r)
-    .complete 4322,1
-step
-    #dungeon BRD
-    #label dq1584_run2_brd
-    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
-step
-    #dungeon BRD
-    .goto 1428,84.7,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up Jail Break! inside Blackrock Depths; otherwise tick this.|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
-    .target Marshal Maxwell
-step
-    #dungeon BRD
-    #completewith dq1584_s1_brd
-    .goto 1455,39.1,56.2
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
-    >>|cRXP_WARN_Only if you picked up The Princess's Surprise inside Blackrock Depths; otherwise tick this.|r
-    >>|cRXP_WARN_Only if Princess Moira Bronzebeard gave you The Princess's Surprise (Princess Moira Bronzebeard talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    .turnin 4363 >>Turn in The Princess's Surprise (+9,650 XP)
-    .target King Magni Bronzebeard
-step
-    #dungeon BRD
-    #label dq1584_s1_brd
-    >>|cRXP_WARN_The steps above that close by themselves are optional.|r Do what you can of them
-    +Tick this when you are done with them, or to go on without them
-step
-    #dungeon BRD
-    >>|cRXP_WARN_Blackrock Depths is finished.|r Anything you skipped is still in your quest log
-    +Tick this to close the guide
 step
     .goto 1449,57.0,9.2
     >>|cRXP_WARN_Grind stop 1 of 17 before Burning Steppes:|r kill these until level 52 (60%), about 20 kills, 13 min. Ticks itself off.
@@ -32572,6 +32643,7 @@ step
     >>|cRXP_WARN_End of 52 Un'Goro Crater (mobs 48-56).|r
     >>|cRXP_WARN_Next guide: 54 Burning Steppes (mobs 50-57)|r (Eastern Kingdoms).
     >>|cRXP_WARN_It is planned for level 54; you should be about level 53 (80%), 33,816 XP below.|r 6 grind stops there make it up.
+    >>|cRXP_WARN_With a group:|r Blackrock Depths (52-60, +150k quest XP) and Maraudon (46-55, +45k quest XP, if grinding is slow) (dungeon guides). Alone, skip them.
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Burning Steppes is on the other continent:|r Menethil to Auberdine or Theramore, Booty Bay to Ratchet (Classic boats; not checked on Forever).
     >>|cRXP_WARN_Getting to Burning Steppes:|r fly to Thorium Point (Searing Gorge) and ride east through Blackrock Mountain into the Burning Steppes; the first stop is at Flame Crest. Morgan's Vigil (flight path) is in the south-east, also reached from Lakeshire (Redridge Mountains) by the road north. (Classic routes; not checked on Forever.)
@@ -32848,11 +32920,10 @@ step
 step
     >>|cRXP_WARN_End of 54 Burning Steppes (mobs 50-57).|r
     >>|cRXP_WARN_Next guide: 55-56 Western and Eastern Plaguelands (mobs 50-60)|r (Eastern Kingdoms).
-    >>|cRXP_WARN_It is planned for level 55; you should be about level 54 (48%), 89,941 XP below.|r 13 grind stops there make it up.
+    >>|cRXP_WARN_It is planned for level 55; you should be about level 54 (48%), 89,941 XP below.|r 9 grind stops there make it up.
     >>|cRXP_WARN_Stopping for the day? Log out in an inn or a city: rested XP doubles your kill XP.|r
     >>|cRXP_WARN_Getting to Western and Eastern Plaguelands:|r fly to Southshore (Hillsbrad Foothills) and ride north into the Western Plaguelands (the road passes Tarren Mill, a Horde town: go round it); Chillwind Camp, where the guide starts, is just over the border. Learn its flight path. (Classic route; not checked on Forever.)
     >>|cRXP_WARN_Mage: Teleport: Ironforge, then on from there: about 2 min less than the way below (needs a Rune of Teleportation). Class teleports as in Classic; not checked on Forever.|r << Mage
-    >>|cRXP_WARN_With a group:|r The Temple of Atal'Hakkar (50-56), +93k XP in ~5.4 h, slower than grinding here. Tick it in options (Guide Routing, Dungeons).
     .zone 1422 >>Travel to Western and Eastern Plaguelands
 ]]))
 
@@ -32885,14 +32956,26 @@ step
     .collect 10562,8,6026 --Hi-Explosive Bomb (8)
     .collect 10560,8,6026 --Unstable Trigger (8)
 step
-    >>|cRXP_WARN_Planned for level 55.|r The chain reaches it from Burning Steppes at about level 54 (48%), 89,941 XP below: 13 grind stops here. Quests need level 48-55.
+    >>|cRXP_WARN_Planned for level 55.|r The chain reaches it from Burning Steppes at about level 54 (48%), 89,941 XP below: 9 grind stops here. Quests need level 48-55.
     >>|cRXP_WARN_Getting to Western and Eastern Plaguelands:|r fly to Southshore (Hillsbrad Foothills) and ride north into the Western Plaguelands (the road passes Tarren Mill, a Horde town: go round it); Chillwind Camp, where the guide starts, is just over the border. Learn its flight path. (Classic route; not checked on Forever.)
     .goto 1422,42.9,85.1
-    >>|cRXP_WARN_Western and Eastern Plaguelands: arrive at level 55, leave at about level 56 (52%). Quests here are level 52-60. 49 quests = 222,750 XP, about 181 quest kills = 55,557 XP. Total about 278,307 XP in roughly 3.8 hours. 6 more hand-ins are optional, unconfirmed or cannot be followed by the guide: they appear only if you have the quest or its lead-in, and are not counted. Optional steps hold about 40 more kills, also not counted. Doing the optional steps adds about 2 min of walking, not in the hours above. Of the counted XP, about 2,900 XP (1 quest) rest on pickups the data does not confirm (steps that close by themselves if the game does not offer the quest): without them you leave at about level 56 (50%).|r
+    >>|cRXP_WARN_Western and Eastern Plaguelands: arrive at level 55, leave at about level 56 (52%). Quests here are level 52-60. 49 quests = 222,750 XP, about 181 quest kills = 55,557 XP. Total about 278,307 XP in roughly 3.8 hours. 6 more hand-ins are optional, unconfirmed or cannot be followed by the guide: they appear only if you have the quest or its lead-in, and are not counted. Optional steps hold about 40 more kills, also not counted. Doing the optional steps adds about 4 min of walking, not in the hours above. Of the counted XP, about 2,900 XP (1 quest) rest on pickups the data does not confirm (steps that close by themselves if the game does not offer the quest): without them you leave at about level 56 (50%).|r
     >>|cRXP_WARN_For your race and class: 4 more quests here, about 28,462 XP on top of the numbers above (shown only to you).|r << Dwarf Paladin/Human Paladin
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Bibilfaz Featherwhistle|r
     .fp Chillwind Camp >>Get the Chillwind Camp flight path
     .target Bibilfaz Featherwhistle
+step
+    #czgnote level
+    .xp 55 >>|cRXP_WARN_Reach level 55 first: A Cousin Abroad needs it and is not offered below it.|r Kill |cRXP_ENEMY_Skeletal Acolytes|r near here until level 55.
+    .mob Skeletal Acolyte
+step
+    #label czgah1
+    .goto 1422,43.0,83.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Argent Officer Pureheart|r
+    .accept 5401 >>Accept Argent Dawn Commission
+    .accept 92842 >>Accept A Cousin Abroad (requires level 55)
+    .turnin 5401 >>Turn in Argent Dawn Commission (+550 XP)
+    .target Argent Officer Pureheart
 step
     .isOnQuest 5066
     .goto 1422,42.7,84.0
@@ -32900,11 +32983,6 @@ step
     .turnin 5066 >>Turn in A Call to Arms: The Plaguelands! (+470 XP, extra: not counted in the plan)
     .target Commander Ashlam Valorfist
 step
-    #czgnote level
-    .xp 50 >>|cRXP_WARN_Reach level 50 first: Clear the Way needs it and is not offered below it.|r Kill |cRXP_ENEMY_Slavering Ghouls|r around 50,80 (about 350 yards away) until level 50.
-    .mob Slavering Ghoul
-step
-    #label czgah1
     .goto 1422,42.7,84.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
     .accept 5092 >>Accept Clear the Way
@@ -32915,16 +32993,11 @@ step << Dwarf Paladin/Human Paladin
     .accept 8414 >>Accept Dispelling Evil
     .target Commander Ashlam Valorfist
 step
-    #czgnote level
-    .xp 55 >>|cRXP_WARN_Reach level 55 first: A Cousin Abroad needs it and is not offered below it.|r Kill |cRXP_ENEMY_Skeletal Acolytes|r near here until level 55.
-    .mob Skeletal Acolyte
-step
-    .goto 1422,43.0,83.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Argent Officer Pureheart|r
-    .accept 5401 >>Accept Argent Dawn Commission
-    .turnin 5401 >>Turn in Argent Dawn Commission (+550 XP)
-    .accept 92842 >>Accept A Cousin Abroad (requires level 55)
-    .target Argent Officer Pureheart
+    .goto 1422,43.4,84.8
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nathaniel Dumah|r
+    .accept 5903 >>Accept A Plague Upon Thee
+    >>|cRXP_WARN_A Plague Upon Thee has several stages, and some may come before you leave here. Quest text:|r Use the Empty Termite Jar on the Termite Mounds in Eastern Plaguelands. After you've gathered 100 Plagueland Termites, return to Nathaniel Dumah at Chillwind Camp in Western Plaguelands.
+    .target Nathaniel Dumah
 step
     #completewith czgsb1x10
     >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Skeletal Flayers|r as you pass.
@@ -32946,11 +33019,11 @@ step
     .mob Slavering Ghoul
 step
     .goto 1422,50.5,80.3
-    >>|cRXP_WARN_Grind stop 1 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (54%), about 28 kills, 18 min. Ticks itself off.
-    .xp 54.54 >>Kill |cRXP_ENEMY_Slavering Ghouls|r (level 50-52) until level 54 (54%)
+    >>|cRXP_WARN_Grind stop 10 of 18 before Western and Eastern Plaguelands:|r kill these until level 54 (79%), about 21 kills, 13 min. Ticks itself off.
+    .xp 54.79 >>Kill |cRXP_ENEMY_Slavering Ghouls|r (level 50-52) until level 54 (79%)
     .mob Slavering Ghoul
 step
-    #label czgow1x7
+    #label czgow1x8
     #loop
     .goto 1422,48.9,81.8,50,0
     .goto 1422,47.4,84.3,50,0
@@ -32965,8 +33038,8 @@ step
     .mob Skeletal Flayer
 step
     .goto 1422,50.9,80.7
-    >>|cRXP_WARN_Grind stop 2 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (59%), about 31 kills, 20 min. Ticks itself off.
-    .xp 54.59 >>Kill |cRXP_ENEMY_Skeletal Flayers|r (level 50-51) until level 54 (59%)
+    >>|cRXP_WARN_Grind stop 11 of 18 before Western and Eastern Plaguelands:|r kill these until level 54 (84%), about 23 kills, 15 min. Ticks itself off.
+    .xp 54.84 >>Kill |cRXP_ENEMY_Skeletal Flayers|r (level 50-51) until level 54 (84%)
     .mob Skeletal Flayer
 step << Dwarf Paladin/Human Paladin
     .isOnQuest 8414
@@ -33028,29 +33101,14 @@ step
     >>|cRXP_WARN_A Matter of Time has several stages, and some may come before you leave here. Quest text:|r Use the Temporal Displacer near one of Andorhal's silos and uncover Temporal Parasites. Slay 10 Temporal Parasites, and then return the Temporal Displacer to Chromie in the Andorhal Inn, Western Plaguelands.
     .target Chromie
 step
-    #loop
-    .goto 1422,42.3,66.2,50,0
-    .goto 1422,44.3,63.2,50,0
-    .goto 1422,42.3,66.2,0
-    .goto 1422,44.3,63.2,0
-    >>|cRXP_WARN_Skeletal Warlord (elite, level 57) stands next to the marked spot: pull it away first, or bring help.|r
-    >>At |cRXP_FRIENDLY_Andorhal Tower Two|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
-    >>At |cRXP_FRIENDLY_Andorhal Tower Three|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Searing Ghoul, level 56).|r
-    .complete 5097,2 --All Along the Watchtowers: Andorhal Tower Two
-    .complete 5097,3 --All Along the Watchtowers: Andorhal Tower Three
-step
-    #loop
-    .goto 1422,47.9,65.9,50,0
-    .goto 1422,50.3,67.2,50,0
-    .goto 1422,46.4,62.3,50,0
-    .goto 1422,47.9,65.9,0
-    .goto 1422,50.3,67.2,0
-    .goto 1422,46.4,62.3,0
-    >>Kill |cRXP_ENEMY_Temporal Parasites|r |cRXP_WARN_(about 10 kills, +3,360 XP)|r
-    >>|cRXP_WARN_A Matter of Time has several stages. Quest text:|r Use the Temporal Displacer near one of Andorhal's silos and uncover Temporal Parasites. Slay 10 Temporal Parasites, and then return the Temporal Displacer to Chromie in the Andorhal Inn, Western Plaguelands.
-    .complete 4971,1 --A Matter of Time: Temporal Parasite
-    .mob Temporal Parasite
+    .goto 1422,36.9,57.4
+    >>Kill |cRXP_ENEMY_Cauldron Lord Bilemaw|r. Loot it for {icon:13194}[|cRXP_LOOT_Felstone Field Cauldron Key|r] |cRXP_WARN_(about 1 kill, +280 XP)|r
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Jabbering Ghoul, level 54).|r
+    >>|cRXP_WARN_Cauldron Lord Bilemaw has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
+    >>|cRXP_WARN_Target: Felstone Field gives you Empty Felstone Field Bottle to use. Quest text:|r Go to Felstone Field in Western Plaguelands to locate and defeat the Cauldron Lord present there. It may have a key that will allow access to the cauldron. You must have the Empty Felstone Field Bottle with you to secure a sample of the poisons used inside the cauldron.
+    .use 13186 >>|cRXP_WARN_Use|r {icon:13186}[|cRXP_LOOT_Empty Felstone Field Bottle|r] |cRXP_WARN_where the quest text says|r
+    .complete 5216,1 --Target: Felstone Field: Felstone Field Cauldron Key
+    .mob Cauldron Lord Bilemaw
 step
     .dungeon ST >>|cRXP_WARN_With a group: The Temple of Atal'Hakkar (dungeon level 50-56), an optional part of the chain.|r These steps show because The Temple of Atal'Hakkar is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>18 quests: about 73,550 quest XP at level 54 and about 19,894 XP from kills inside, in about 5.4 hours with a group (less XP an hour than grinding at that level: worth it if you have a group anyway). The times are assumed, not measured: 80 min inside, 15 min to form a group for each run, about 228 min of walking to the quest givers.
@@ -33452,6 +33510,7 @@ step << Priest
     .goto 1452,53.0,39.8,0
     >>|cRXP_WARN_Travel to Winterspring|r
     .complete 8256,1
+    >>|cRXP_WARN_These mobs are 6 levels above the plan level here.|r
     .mob Anguished Highborne
     .mob Damned Soul
     .mob Suffering Highborne
@@ -33735,10 +33794,15 @@ step
     >>|cRXP_WARN_The Temple of Atal'Hakkar is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
 step
-    .goto 1422,46.7,63.3
-    >>|cRXP_WARN_Grind stop 3 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (68%), about 21 kills, 13 min. Ticks itself off.
-    .xp 54.68 >>Kill |cRXP_ENEMY_Temporal Parasites|r (level 55-57) until level 54 (68%)
-    .mob Temporal Parasite
+    .goto 1422,36.9,57.4
+    >>|cRXP_WARN_Grind stop 12 of 18 before Western and Eastern Plaguelands:|r kill these until level 54 (90%), about 18 kills, 11 min. Ticks itself off.
+    .xp 54.90 >>Kill |cRXP_ENEMY_Cauldron Lord Bilemaw|r (level 53-53) until level 54 (90%)
+    .mob Cauldron Lord Bilemaw
+step
+    .goto 1422,37.2,56.8
+    >>Click the |cRXP_PICK_Scourge Cauldron|r
+    .turnin 5216 >>Turn in Target: Felstone Field (+5,250 XP)
+    .accept 5217 >>Accept Return to Chillwind Camp
 step
     .goto 1422,38.4,54.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Janice Felstone|r
@@ -33750,45 +33814,28 @@ step
     >>|cRXP_WARN_Better Late Than Never (quest text):|r The ramblings of the ghostly woman indicated that she needed a package delivered. She claimed that it was where her horse was. As to where the horse is or where the package was to be delivered - the ghost remains incomprehensible.
     .turnin 5021 >>Turn in Better Late Than Never (+2,550 XP)
 step
-    .goto 1422,36.9,57.4
-    >>Kill |cRXP_ENEMY_Cauldron Lord Bilemaw|r. Loot it for {icon:13194}[|cRXP_LOOT_Felstone Field Cauldron Key|r] |cRXP_WARN_(about 1 kill, +280 XP)|r
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Jabbering Ghoul, level 54).|r
-    >>|cRXP_WARN_Cauldron Lord Bilemaw has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
-    >>|cRXP_WARN_Target: Felstone Field gives you Empty Felstone Field Bottle to use. Quest text:|r Go to Felstone Field in Western Plaguelands to locate and defeat the Cauldron Lord present there. It may have a key that will allow access to the cauldron. You must have the Empty Felstone Field Bottle with you to secure a sample of the poisons used inside the cauldron.
-    .use 13186 >>|cRXP_WARN_Use|r {icon:13186}[|cRXP_LOOT_Empty Felstone Field Bottle|r] |cRXP_WARN_where the quest text says|r
-    .complete 5216,1 --Target: Felstone Field: Felstone Field Cauldron Key
-    .mob Cauldron Lord Bilemaw
+    #completewith czgsb1x28
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Temporal Parasites|r as you pass.
+    .complete 4971,1 --A Matter of Time: Temporal Parasite
+    .mob Temporal Parasite
 step
-    .goto 1422,36.9,57.4
-    >>|cRXP_WARN_Grind stop 4 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (74%), about 24 kills, 15 min. Ticks itself off.
-    .xp 54.74 >>Kill |cRXP_ENEMY_Cauldron Lord Bilemaw|r (level 53-53) until level 54 (74%)
-    .mob Cauldron Lord Bilemaw
-step
-    .goto 1422,37.2,56.8
-    >>Click the |cRXP_PICK_Scourge Cauldron|r
-    .turnin 5216 >>Turn in Target: Felstone Field (+5,250 XP)
-    .accept 5217 >>Accept Return to Chillwind Camp
-step
-    .goto 1422,39.5,66.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Chromie|r
-    .turnin 4971 >>Turn in A Matter of Time (+5,800 XP)
-    .accept 4972 >>Accept Counting Out Time
-    .target Chromie
-step
+    #label czgsb1x28
     #loop
-    .goto 1422,40.9,67.1,50,0
-    .goto 1422,42.7,69.6,50,0
-    .goto 1422,43.6,73.5,50,0
-    .goto 1422,48.7,69.8,50,0
-    .goto 1422,46.6,66.5,50,0
-    .goto 1422,38.3,69.6,50,0
-    .goto 1422,40.9,67.1,0
-    .goto 1422,42.7,69.6,0
-    .goto 1422,43.6,73.5,0
-    .goto 1422,48.7,69.8,0
-    >>Open the |cRXP_PICK_Small Lockbox|r for {icon:12638}[|cRXP_LOOT_Andorhal Watch|r]
-    >>|cRXP_WARN_Guarded: about 4 more mobs to fight on the way in (Searing Ghoul, level 56).|r
-    .complete 4972,1 --Counting Out Time: Andorhal Watch
+    .goto 1422,44.3,63.2,50,0
+    .goto 1422,42.3,66.2,50,0
+    .goto 1422,44.3,63.2,0
+    .goto 1422,42.3,66.2,0
+    >>|cRXP_WARN_Skeletal Warlord (elite, level 57) stands next to the marked spot: pull it away first, or bring help.|r
+    >>At |cRXP_FRIENDLY_Andorhal Tower Three|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
+    >>At |cRXP_FRIENDLY_Andorhal Tower Two|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Soulless Ghoul, level 55).|r
+    .complete 5097,3 --All Along the Watchtowers: Andorhal Tower Three
+    .complete 5097,2 --All Along the Watchtowers: Andorhal Tower Two
+step
+    .goto 1422,46.6,71.0
+    >>|cRXP_WARN_Skeletal Warlord (elite, level 57) stands next to the marked spot: pull it away first, or bring help.|r
+    >>At |cRXP_FRIENDLY_Andorhal Tower Four|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
+    .complete 5097,4 --All Along the Watchtowers: Andorhal Tower Four
 step
     .goto 1422,43.0,84.5
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Priestess MacDonnell|r
@@ -33796,12 +33843,26 @@ step
     .accept 5219 >>Accept Target: Dalson's Tears
     .target High Priestess MacDonnell
 step
-    .goto 1422,43.4,84.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nathaniel Dumah|r
-    .accept 5903 >>Accept A Plague Upon Thee
-    >>|cRXP_WARN_A Plague Upon Thee has several stages, and some may come before you leave here. Quest text:|r Use the Empty Termite Jar on the Termite Mounds in Eastern Plaguelands. After you've gathered 100 Plagueland Termites, return to Nathaniel Dumah at Chillwind Camp in Western Plaguelands.
-    .target Nathaniel Dumah
+    .goto 1422,42.7,84.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
+    .turnin 5097 >>Turn in All Along the Watchtowers (+5,800 XP)
+    .accept 5533 >>Accept Scholomance (requires level 55)
+    .target Commander Ashlam Valorfist
 step
+    .goto 1422,42.7,83.8
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Alchemist Arbington|r
+    .turnin 5533 >>Turn in Scholomance (+550 XP)
+    .accept 5537 >>Accept Skeletal Fragments (requires level 55)
+    .target Alchemist Arbington
+step
+    #completewith czgsb1x34
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Skeletal Acolytes|r, |cRXP_ENEMY_Skeletal Flayers|r and |cRXP_ENEMY_Skeletal Executioners|r for {icon:14619}[|cRXP_LOOT_Skeletal Fragments|r] as you pass.
+    .complete 5537,1 --Skeletal Fragments: Skeletal Fragments
+    .mob Skeletal Acolyte
+    .mob Skeletal Flayer
+    .mob Skeletal Executioner
+step
+    #label czgsb1x34
     .goto 1422,53.7,64.7
     >>|cRXP_WARN_Travel north-east, about 730 yards (1 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mulgris Deepriver|r
@@ -33824,8 +33885,8 @@ step
     .mob Cauldron Lord Malvinious
 step
     .goto 1422,46.1,52.6
-    >>|cRXP_WARN_Grind stop 5 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (86%), about 22 kills, 14 min. Ticks itself off.
-    .xp 54.86 >>Kill |cRXP_ENEMY_Cauldron Lord Malvinious|r (level 55-55) until level 54 (86%)
+    >>|cRXP_WARN_Grind stop 13 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (3%), about 17 kills, 11 min. Ticks itself off.
+    .xp 55.03 >>Kill |cRXP_ENEMY_Cauldron Lord Malvinious|r (level 55-55) until level 55 (3%)
     .mob Cauldron Lord Malvinious
 step
     .goto 1422,46.2,51.9
@@ -33833,33 +33894,193 @@ step
     .turnin 5219 >>Turn in Target: Dalson's Tears (+5,650 XP)
     .accept 5220 >>Accept Return to Chillwind Camp
 step
-    #label czgow1x33
+    #label czgow1x32
     #loop
-    .goto 1422,43.5,55.2,50,0
-    .goto 1422,48.6,60.2,50,0
-    .goto 1422,52.0,61.0,50,0
-    .goto 1422,51.1,64.3,50,0
-    .goto 1422,52.5,70.5,50,0
-    .goto 1422,51.1,53.1,50,0
-    .goto 1422,46.6,47.1,50,0
-    .goto 1422,44.4,45.9,50,0
-    .goto 1422,43.5,55.2,0
-    .goto 1422,48.6,60.2,0
-    .goto 1422,52.0,61.0,0
-    .goto 1422,51.1,64.3,0
+    .goto 1422,48.0,47.3,50,0
+    .goto 1422,51.8,47.0,50,0
+    .goto 1422,45.7,43.9,50,0
+    .goto 1422,46.6,40.2,50,0
+    .goto 1422,49.0,36.7,50,0
+    .goto 1422,50.3,34.5,50,0
+    .goto 1422,51.2,30.9,50,0
+    .goto 1422,48.9,28.3,50,0
+    .goto 1422,48.0,47.3,0
+    .goto 1422,51.8,47.0,0
+    .goto 1422,45.7,43.9,0
+    .goto 1422,46.6,40.2,0
     >>Kill |cRXP_ENEMY_Diseased Wolves|r |cRXP_WARN_(about 8 kills, +2,400 XP)|r
     .complete 4984,1 --The Wildlife Suffers Too: Diseased Wolf
     .mob Diseased Wolf
 step
-    .goto 1422,49.0,59.0
-    >>|cRXP_WARN_Grind stop 6 of 13 before Western and Eastern Plaguelands:|r kill these until level 54 (95%), about 23 kills, 15 min. Ticks itself off.
-    .xp 54.95 >>Kill |cRXP_ENEMY_Diseased Wolves|r (level 53-54) until level 54 (95%)
+    .goto 1422,50.9,33.6
+    >>|cRXP_WARN_Grind stop 14 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (10%), about 18 kills, 11 min. Ticks itself off.
+    .xp 55.10 >>Kill |cRXP_ENEMY_Diseased Wolves|r (level 53-54) until level 55 (10%)
     .mob Diseased Wolf
 step
-    .goto 1422,46.6,71.0
-    >>|cRXP_WARN_Skeletal Warlord (elite, level 57) stands next to the marked spot: pull it away first, or bring help.|r
-    >>At |cRXP_FRIENDLY_Andorhal Tower Four|r: Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it.  Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in...
-    .complete 5097,4 --All Along the Watchtowers: Andorhal Tower Four
+    .goto 1422,51.9,28.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
+    .accept 6004 >>Accept Unfinished Business
+    .target Kirsta Deepshadow
+step
+    #completewith czgsb1x43
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Scarlet Knights|r as you pass.
+    .complete 6004,4 --Unfinished Business: Scarlet Knight
+    .mob Scarlet Knight
+step
+    #label czgsb1x43
+    #loop
+    .goto 1422,57.6,35.6,50,0
+    .goto 1422,52.8,37.6,50,0
+    .goto 1422,51.3,40.5,50,0
+    .goto 1422,57.6,35.6,0
+    .goto 1422,52.8,37.6,0
+    .goto 1422,51.3,40.5,0
+    >>Kill |cRXP_ENEMY_Scarlet Mages|r |cRXP_WARN_(about 2 kills, +672 XP)|r
+    .complete 6004,3 --Unfinished Business: Scarlet Mage
+    .mob Scarlet Mage
+step
+    .goto 1422,52.3,38.5
+    >>|cRXP_WARN_Grind stop 15 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (13%), about 16 kills, 10 min. Ticks itself off.
+    .xp 55.13 >>Kill |cRXP_ENEMY_Scarlet Mages|r (level 55-56) until level 55 (13%)
+    .mob Scarlet Mage
+step
+    #completewith czgsb1x46
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Scarlet Medics|r as you pass.
+    .complete 6004,1 --Unfinished Business: Scarlet Medic
+    .mob Scarlet Medic
+step
+    #label czgsb1x46
+    #loop
+    .goto 1422,51.7,44.0,50,0
+    .goto 1422,47.3,51.4,50,0
+    .goto 1422,41.0,52.4,50,0
+    .goto 1422,51.7,44.0,0
+    .goto 1422,47.3,51.4,0
+    .goto 1422,41.0,52.4,0
+    >>Kill |cRXP_ENEMY_Scarlet Hunters|r |cRXP_WARN_(about 2 kills, +520 XP)|r
+    .complete 6004,2 --Unfinished Business: Scarlet Hunter
+    .mob Scarlet Hunter
+step
+    .goto 1422,51.8,44.3
+    >>|cRXP_WARN_Grind stop 16 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (17%), about 21 kills, 13 min. Ticks itself off.
+    .xp 55.17 >>Kill |cRXP_ENEMY_Scarlet Hunters|r (level 52-53) until level 55 (17%)
+    .mob Scarlet Hunter
+step
+    #label czgow1x39
+    #loop
+    .goto 1422,51.9,44.6,50,0
+    .goto 1422,47.3,51.3,50,0
+    .goto 1422,40.8,51.9,50,0
+    .goto 1422,51.9,44.6,0
+    .goto 1422,47.3,51.3,0
+    .goto 1422,40.8,51.9,0
+    >>Kill |cRXP_ENEMY_Scarlet Medics|r |cRXP_WARN_(about 2 kills, +560 XP)|r
+    .complete 6004,1 --Unfinished Business: Scarlet Medic
+    .mob Scarlet Medic
+step
+    .goto 1422,51.9,44.7
+    >>|cRXP_WARN_Grind stop 17 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (20%), about 19 kills, 12 min. Ticks itself off.
+    .xp 55.20 >>Kill |cRXP_ENEMY_Scarlet Medics|r (level 52-54) until level 55 (20%)
+    .mob Scarlet Medic
+step
+    #label czgow1x41
+    #loop
+    .goto 1422,50.4,41.1,50,0
+    .goto 1422,53.2,37.0,50,0
+    .goto 1422,57.7,36.4,50,0
+    .goto 1422,48.8,34.5,50,0
+    .goto 1422,47.4,31.9,50,0
+    .goto 1422,45.8,34.4,50,0
+    .goto 1422,50.4,41.1,0
+    .goto 1422,53.2,37.0,0
+    .goto 1422,57.7,36.4,0
+    .goto 1422,48.8,34.5,0
+    >>Kill |cRXP_ENEMY_Scarlet Knights|r |cRXP_WARN_(about 2 kills, +600 XP)|r
+    .complete 6004,4 --Unfinished Business: Scarlet Knight
+    .mob Scarlet Knight
+step
+    .goto 1422,51.5,39.4
+    >>|cRXP_WARN_Grind stop 18 of 18 before Western and Eastern Plaguelands:|r kill these until level 55 (21%), about 5 kills, 3 min. Ticks itself off.
+    .xp 55.21 >>Kill |cRXP_ENEMY_Scarlet Knights|r (level 54-55) until level 55 (21%)
+    .mob Scarlet Knight
+step
+    .goto 1422,51.9,28.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
+    .turnin 6004 >>Turn in Unfinished Business (+5,800 XP)
+    .accept 6023 >>Accept Unfinished Business
+    .target Kirsta Deepshadow
+step
+    .goto 1422,55.1,23.6
+    >>Kill |cRXP_ENEMY_Cavalier Durgen|r |cRXP_WARN_(about 1 kill, +352 XP)|r
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Scarlet Spellbinder, level 58).|r
+    >>|cRXP_WARN_Cavalier Durgen has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
+    .complete 6023,2 --Unfinished Business: Cavalier Durgen
+    .mob Cavalier Durgen
+step
+    .goto 1422,57.8,36.1
+    >>Kill |cRXP_ENEMY_Huntsman Radley|r |cRXP_WARN_(about 1 kill, +336 XP)|r
+    >>|cRXP_WARN_Guarded: about 1 more mob to fight on the way in (Bloodshot, level 54).|r
+    >>|cRXP_WARN_Huntsman Radley has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
+    .complete 6023,1 --Unfinished Business: Huntsman Radley
+    .mob Huntsman Radley
+step
+    .goto 1422,51.9,28.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
+    .turnin 6023 >>Turn in Unfinished Business (+6,000 XP)
+    .accept 6025 >>Accept Unfinished Business
+    >>|cRXP_WARN_Unfinished Business: The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
+    .target Kirsta Deepshadow
+step
+    .goto 1422,45.8,18.2
+    >>|cRXP_WARN_Elite nearby: High Protector Lorik (level 61), Scarlet Executioner (level 60). Do not pull them.|r
+    >>Overlook Hearthglen from a high vantage point (at the marked spot)
+    >>|cRXP_WARN_The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
+    .complete 6025,1 --Unfinished Business: Overlook Hearthglen from a high vantage point
+step
+    .goto 1422,51.9,28.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
+    .turnin 6025 >>Turn in Unfinished Business (+6,200 XP)
+    >>|cRXP_WARN_Unfinished Business: The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
+    .target Kirsta Deepshadow
+step
+    #label czgow1x49
+    #loop
+    .goto 1422,46.4,62.3,50,0
+    .goto 1422,47.9,65.9,50,0
+    .goto 1422,50.3,67.2,50,0
+    .goto 1422,46.4,62.3,0
+    .goto 1422,47.9,65.9,0
+    .goto 1422,50.3,67.2,0
+    >>|cRXP_WARN_Travel south, about 1,010 yards (2 min).|r
+    >>Kill |cRXP_ENEMY_Temporal Parasites|r |cRXP_WARN_(about 10 kills, +3,360 XP)|r
+    >>|cRXP_WARN_A Matter of Time has several stages. Quest text:|r Use the Temporal Displacer near one of Andorhal's silos and uncover Temporal Parasites. Slay 10 Temporal Parasites, and then return the Temporal Displacer to Chromie in the Andorhal Inn, Western Plaguelands.
+    .complete 4971,1 --A Matter of Time: Temporal Parasite
+    .mob Temporal Parasite
+step
+    #label czgow1x50
+    #loop
+    .goto 1422,48.6,69.7,50,0
+    .goto 1422,45.9,70.3,50,0
+    .goto 1422,45.8,73.4,50,0
+    .goto 1422,43.4,74.9,50,0
+    .goto 1422,49.6,76.6,50,0
+    .goto 1422,48.9,81.8,50,0
+    .goto 1422,47.4,84.3,50,0
+    .goto 1422,54.6,79.9,50,0
+    .goto 1422,48.6,69.7,0
+    .goto 1422,45.9,70.3,0
+    .goto 1422,45.8,73.4,0
+    .goto 1422,43.4,74.9,0
+    >>Kill |cRXP_ENEMY_Skeletal Acolytes|r, |cRXP_ENEMY_Skeletal Flayers|r and |cRXP_ENEMY_Skeletal Executioners|r. Loot them for {icon:14619}[|cRXP_LOOT_Skeletal Fragments|r] (1 more kind of mob here drops it just as often) |cRXP_WARN_(about 19 kills, +5,320 XP)|r
+    .complete 5537,1 --Skeletal Fragments: Skeletal Fragments
+    .mob Skeletal Acolyte
+    .mob Skeletal Flayer
+    .mob Skeletal Executioner
+step
+    .goto 1422,42.7,83.8
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Alchemist Arbington|r
+    .turnin 5537 >>Turn in Skeletal Fragments (+4,500 XP)
+    .target Alchemist Arbington
 step
     .goto 1422,43.0,84.5
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Priestess MacDonnell|r
@@ -33867,61 +34088,14 @@ step
     .accept 5222 >>Accept Target: Writhing Haunt
     .target High Priestess MacDonnell
 step
-    .goto 1422,42.7,84.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Commander Ashlam Valorfist|r
-    .turnin 5097 >>Turn in All Along the Watchtowers (+5,800 XP)
-    .accept 5533 >>Accept Scholomance (requires level 55)
-    .target Commander Ashlam Valorfist
-step
-    #completewith czgsb1x45
-    .goto 1422,42.8,83.7
-    +|cRXP_WARN_Sell and repair at|r |cRXP_FRIENDLY_Argent Quartermaster Lightspark|r|cRXP_WARN_: no vendor for the next 91 min.|r
-    .target Argent Quartermaster Lightspark
-step
-    #label czgsb1x45
-    .goto 1422,42.7,83.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Alchemist Arbington|r
-    .turnin 5533 >>Turn in Scholomance (+550 XP)
-    .accept 5537 >>Accept Skeletal Fragments (requires level 55)
-    .target Alchemist Arbington
-step
-    #label czgtr1x38
-    #loop
-    .goto 1422,47.4,84.3,50,0
-    .goto 1422,48.9,81.8,50,0
-    .goto 1422,49.6,76.6,50,0
-    .goto 1422,45.8,73.4,50,0
-    .goto 1422,43.4,74.9,50,0
-    .goto 1422,45.9,70.3,50,0
-    .goto 1422,48.6,69.7,50,0
-    .goto 1422,54.6,79.9,50,0
-    .goto 1422,47.4,84.3,0
-    .goto 1422,48.9,81.8,0
-    .goto 1422,49.6,76.6,0
-    .goto 1422,45.8,73.4,0
-    >>Kill |cRXP_ENEMY_Skeletal Acolytes|r, |cRXP_ENEMY_Skeletal Flayers|r and |cRXP_ENEMY_Skeletal Executioners|r. Loot them for {icon:14619}[|cRXP_LOOT_Skeletal Fragments|r] (1 more kind of mob here drops it just as often) |cRXP_WARN_(about 19 kills, +5,320 XP)|r
-    .complete 5537,1 --Skeletal Fragments: Skeletal Fragments
-    .mob Skeletal Acolyte
-    .mob Skeletal Flayer
-    .mob Skeletal Executioner
-step
-    .goto 1422,54.6,80.1
-    >>|cRXP_WARN_Grind stop 7 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (7%), about 26 kills, 16 min. Ticks itself off.
-    .xp 55.07 >>Kill |cRXP_ENEMY_Skeletal Acolytes|r (level 50-56) until level 55 (7%)
-    .mob Skeletal Acolyte
-step
     .goto 1422,52.9,66.1
+    >>|cRXP_WARN_Travel north-east, about 680 yards (1 min).|r
     >>Kill |cRXP_ENEMY_Cauldron Lord Razarch|r. Loot it for {icon:13197}[|cRXP_LOOT_Writhing Haunt Cauldron Key|r] |cRXP_WARN_(about 1 kill, +336 XP)|r
     >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Freezing Ghoul, level 56).|r
     >>|cRXP_WARN_Cauldron Lord Razarch has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
     >>|cRXP_WARN_Target: Writhing Haunt gives you Empty Writhing Haunt Bottle to use. Quest text:|r Go to the Writhing Haunt in Western Plaguelands to locate and defeat the Cauldron Lord present there, and use its key to gain access to the cauldron. You must have the Empty Writhing Haunt Bottle with you to secure a sample of the poisons used inside the cauldron.
     .use 13188 >>|cRXP_WARN_Use|r {icon:13188}[|cRXP_LOOT_Empty Writhing Haunt Bottle|r] |cRXP_WARN_where the quest text says|r
     .complete 5222,1 --Target: Writhing Haunt: Writhing Haunt Cauldron Key
-    .mob Cauldron Lord Razarch
-step
-    .goto 1422,52.9,66.1
-    >>|cRXP_WARN_Grind stop 8 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (11%), about 21 kills, 13 min. Ticks itself off.
-    .xp 55.11 >>Kill |cRXP_ENEMY_Cauldron Lord Razarch|r (level 56-56) until level 55 (11%)
     .mob Cauldron Lord Razarch
 step
     .goto 1422,53.0,65.6
@@ -33952,189 +34126,8 @@ step
     .complete 4985,1 --The Wildlife Suffers Too: Diseased Grizzly
     .mob Diseased Grizzly
 step
-    .goto 1422,56.4,62.0
-    >>|cRXP_WARN_Grind stop 9 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (22%), about 21 kills, 13 min. Ticks itself off.
-    .xp 55.22 >>Kill |cRXP_ENEMY_Diseased Grizzlies|r (level 55-56) until level 55 (22%)
-    .mob Diseased Grizzly
-step
-    .goto 1422,53.7,64.7
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mulgris Deepriver|r
-    .turnin 4985 >>Turn in The Wildlife Suffers Too (+4,350 XP)
-    .target Mulgris Deepriver
-step
-    .goto 1422,51.9,28.1
-    >>|cRXP_WARN_Travel north, about 1,050 yards (2 min).|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
-    .accept 6004 >>Accept Unfinished Business
-    .target Kirsta Deepshadow
-step
-    #completewith czgsb1x57
-    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Scarlet Knights|r as you pass.
-    .complete 6004,4 --Unfinished Business: Scarlet Knight
-    .mob Scarlet Knight
-step
-    #label czgsb1x57
-    #loop
-    .goto 1422,57.6,35.6,50,0
-    .goto 1422,52.8,37.6,50,0
-    .goto 1422,51.3,40.5,50,0
-    .goto 1422,57.6,35.6,0
-    .goto 1422,52.8,37.6,0
-    .goto 1422,51.3,40.5,0
-    >>Kill |cRXP_ENEMY_Scarlet Mages|r |cRXP_WARN_(about 2 kills, +672 XP)|r
-    .complete 6004,3 --Unfinished Business: Scarlet Mage
-    .mob Scarlet Mage
-step
-    .goto 1422,52.3,38.5
-    >>|cRXP_WARN_Grind stop 10 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (28%), about 21 kills, 13 min. Ticks itself off.
-    .xp 55.28 >>Kill |cRXP_ENEMY_Scarlet Mages|r (level 55-56) until level 55 (28%)
-    .mob Scarlet Mage
-step
-    #completewith czgsb1x60
-    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Scarlet Hunters|r as you pass.
-    .complete 6004,2 --Unfinished Business: Scarlet Hunter
-    .mob Scarlet Hunter
-step
-    #label czgsb1x60
-    #loop
-    .goto 1422,51.9,44.6,50,0
-    .goto 1422,47.3,51.3,50,0
-    .goto 1422,40.8,51.9,50,0
-    .goto 1422,51.9,44.6,0
-    .goto 1422,47.3,51.3,0
-    .goto 1422,40.8,51.9,0
-    >>Kill |cRXP_ENEMY_Scarlet Medics|r |cRXP_WARN_(about 2 kills, +560 XP)|r
-    .complete 6004,1 --Unfinished Business: Scarlet Medic
-    .mob Scarlet Medic
-step
-    .goto 1422,51.9,44.7
-    >>|cRXP_WARN_Grind stop 11 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (32%), about 26 kills, 16 min. Ticks itself off.
-    .xp 55.32 >>Kill |cRXP_ENEMY_Scarlet Medics|r (level 52-54) until level 55 (32%)
-    .mob Scarlet Medic
-step
-    #label czgow1x53
-    #loop
-    .goto 1422,51.7,44.0,50,0
-    .goto 1422,47.3,51.4,50,0
-    .goto 1422,41.0,52.4,50,0
-    .goto 1422,51.7,44.0,0
-    .goto 1422,47.3,51.4,0
-    .goto 1422,41.0,52.4,0
-    >>Kill |cRXP_ENEMY_Scarlet Hunters|r |cRXP_WARN_(about 2 kills, +520 XP)|r
-    .complete 6004,2 --Unfinished Business: Scarlet Hunter
-    .mob Scarlet Hunter
-step
-    .goto 1422,51.8,44.3
-    >>|cRXP_WARN_Grind stop 12 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (37%), about 28 kills, 18 min. Ticks itself off.
-    .xp 55.37 >>Kill |cRXP_ENEMY_Scarlet Hunters|r (level 52-53) until level 55 (37%)
-    .mob Scarlet Hunter
-step
-    #label czgow1x55
-    #loop
-    .goto 1422,50.4,41.1,50,0
-    .goto 1422,53.2,37.0,50,0
-    .goto 1422,57.7,36.4,50,0
-    .goto 1422,48.8,34.5,50,0
-    .goto 1422,47.4,31.9,50,0
-    .goto 1422,45.8,34.4,50,0
-    .goto 1422,50.4,41.1,0
-    .goto 1422,53.2,37.0,0
-    .goto 1422,57.7,36.4,0
-    .goto 1422,48.8,34.5,0
-    >>Kill |cRXP_ENEMY_Scarlet Knights|r |cRXP_WARN_(about 2 kills, +600 XP)|r
-    .complete 6004,4 --Unfinished Business: Scarlet Knight
-    .mob Scarlet Knight
-step
-    .goto 1422,51.5,39.4
-    >>|cRXP_WARN_Grind stop 13 of 13 before Western and Eastern Plaguelands:|r kill these until level 55 (40%), about 18 kills, 11 min. Ticks itself off.
-    .xp 55.40 >>Kill |cRXP_ENEMY_Scarlet Knights|r (level 54-55) until level 55 (40%)
-    .mob Scarlet Knight
-step
-    .goto 1422,51.9,28.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
-    .turnin 6004 >>Turn in Unfinished Business (+5,800 XP)
-    .accept 6023 >>Accept Unfinished Business
-    .target Kirsta Deepshadow
-step
-    .goto 1422,55.1,23.6
-    >>Kill |cRXP_ENEMY_Cavalier Durgen|r |cRXP_WARN_(about 1 kill, +352 XP)|r
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Scarlet Spellbinder, level 58).|r
-    >>|cRXP_WARN_Cavalier Durgen has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
-    .complete 6023,2 --Unfinished Business: Cavalier Durgen
-    .mob Cavalier Durgen
-step
-    .goto 1422,57.8,36.1
-    >>Kill |cRXP_ENEMY_Huntsman Radley|r |cRXP_WARN_(about 1 kill, +336 XP)|r
-    >>|cRXP_WARN_Guarded: about 1 more mob to fight on the way in (Bloodshot, level 54).|r
-    >>|cRXP_WARN_Huntsman Radley has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
-    .complete 6023,1 --Unfinished Business: Huntsman Radley
-    .mob Huntsman Radley
-step
-    .goto 1423,5.2,35.6
-    >>|cRXP_WARN_Travel into the next zone.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
-    .accept 5544 >>Accept Carrion Grubbage
-    .accept 5542 >>Accept Demon Dogs
-    .accept 5543 >>Accept Blood Tinged Skies
-    .target Tirion Fordring
-step
-    .goto 1422,70.1,44.1
-    >>|cRXP_WARN_Travel into the next zone.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Skyborne|r
-    .accept 7790 >>Accept River Ends
-    .target Fallen Skyborne
-step
-    .goto 1422,70.1,44.1
-    >>Click the |cRXP_PICK_Argent Wayfinder|r
-    .turnin 7790 >>Turn in River Ends (+600 XP)
-step
-    #loop
-    .goto 1423,15.7,57.5,50,0
-    .goto 1423,14.7,62.9,50,0
-    .goto 1423,11.8,64.2,50,0
-    .goto 1423,13.5,67.4,50,0
-    .goto 1423,15.9,66.6,50,0
-    .goto 1423,15.2,69.9,50,0
-    .goto 1423,24.5,59.0,50,0
-    .goto 1423,22.7,53.8,50,0
-    .goto 1423,15.7,57.5,0
-    .goto 1423,14.7,62.9,0
-    .goto 1423,11.8,64.2,0
-    .goto 1423,13.5,67.4,0
-    >>Kill |cRXP_ENEMY_Plaguebats|r |cRXP_WARN_(about 30 kills, +9,000 XP)|r
-    .complete 5543,1 --Blood Tinged Skies: Plaguebat
-    .mob Plaguebat
-step
-    #completewith czgsb1x74
-    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Carrion Grubs|r and |cRXP_ENEMY_Carrion Devourers|r for {icon:13853}[|cRXP_LOOT_Slab of Carrion Worm Meat|r] as you pass.
-    .complete 5544,1 --Carrion Grubbage: Slab of Carrion Worm Meat
-    .mob Carrion Grub
-    .mob Carrion Devourer
-step
-    #label czgsb1x74
-    #loop
-    .goto 1423,17.4,56.4,50,0
-    .goto 1423,12.4,54.9,50,0
-    .goto 1423,13.7,52.3,50,0
-    .goto 1423,22.6,53.7,50,0
-    .goto 1423,20.8,60.5,50,0
-    .goto 1423,16.8,67.5,50,0
-    .goto 1423,13.2,67.1,50,0
-    .goto 1423,11.3,63.9,50,0
-    .goto 1423,17.4,56.4,0
-    .goto 1423,12.4,54.9,0
-    .goto 1423,13.7,52.3,0
-    .goto 1423,22.6,53.7,0
-    >>|cRXP_WARN_Horde NPCs near this path: Nathanos Blightcaller (level 62) around 22,64, Blighthound (level 59) around 22,63. Go round them.|r
-    >>Kill |cRXP_ENEMY_Plaguehound Runts|r |cRXP_WARN_(about 20 kills, +6,000 XP)|r
-    .complete 5542,1 --Demon Dogs: Plaguehound Runt
-    .mob Plaguehound Runt
-step
-    .goto 1423,22.9,73.0
-    >>Click the |cRXP_PICK_Torn Scroll|r
-    .accept 6024 >>Accept Hameya's Plea
-step
     .goto 1423,31.1,78.0
+    >>|cRXP_WARN_Travel into the next zone (2 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pamela Redpath|r
     .accept 5149 >>Accept Pamela's Doll
     .target Pamela Redpath
@@ -34153,7 +34146,7 @@ step
     .accept 5152 >>Accept Auntie Marlene
     .target Pamela Redpath
 step
-    #completewith czgc1x70
+    #completewith czgc1x61
     #czgtry crumb
     .goto 1423,31.1,78.0,20,0
     .goto 1423,31.1,78.0,0
@@ -34163,122 +34156,137 @@ step
     .isQuestOffered 10926,5241
     .target Pamela Redpath
 step
-    #label czgc1x70
-    #loop
-    .goto 1423,36.1,32.8,50,0
-    .goto 1423,37.7,25.9,50,0
-    .goto 1423,34.9,24.5,50,0
-    .goto 1423,38.3,20.2,50,0
-    .goto 1423,35.5,18.9,50,0
-    .goto 1423,29.7,21.1,50,0
-    .goto 1423,26.6,22.9,50,0
-    .goto 1423,28.4,29.8,50,0
-    .goto 1423,36.1,32.8,0
-    .goto 1423,37.7,25.9,0
-    .goto 1423,34.9,24.5,0
-    .goto 1423,38.3,20.2,0
-    >>|cRXP_WARN_Travel north, about 1,300 yards (2 min).|r
-    >>Open the |cRXP_PICK_Large Termite Mound|r for {icon:15043}[|cRXP_LOOT_Plagueland Termites|r]
-    >>|cRXP_WARN_A Plague Upon Thee has several stages. Quest text:|r Use the Empty Termite Jar on the Termite Mounds in Eastern Plaguelands. After you've gathered 100 Plagueland Termites, return to Nathaniel Dumah at Chillwind Camp in Western Plaguelands.
-    .use 15042 >>|cRXP_WARN_Use|r {icon:15042}[|cRXP_LOOT_Empty Termite Jar|r] |cRXP_WARN_where the quest text says|r
-    .complete 5903,1 --A Plague Upon Thee: Plagueland Termites
+    #label czgc1x61
+    .goto 1422,70.1,44.1
+    >>|cRXP_WARN_Travel into the next zone (2 min).|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Fallen Skyborne|r
+    .accept 7790 >>Accept River Ends
+    .target Fallen Skyborne
 step
-    #completewith czgsb1x82
+    .goto 1423,5.2,35.6
+    >>|cRXP_WARN_Travel into the next zone.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
+    .accept 5544 >>Accept Carrion Grubbage
+    .accept 5543 >>Accept Blood Tinged Skies
+    .accept 5542 >>Accept Demon Dogs
+    .target Tirion Fordring
+step
+    #completewith czgsb1x73
+    >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Carrion Grubs|r and |cRXP_ENEMY_Carrion Devourers|r for {icon:13853}[|cRXP_LOOT_Slab of Carrion Worm Meat|r] as you pass.
+    .complete 5544,1 --Carrion Grubbage: Slab of Carrion Worm Meat
+    .mob Carrion Grub
+    .mob Carrion Devourer
+step
+    #label czgsb1x73
+    .goto 1423,4.0,33.0
+    >>Click the |cRXP_PICK_Argent Wayfinder|r
+    .turnin 7790 >>Turn in River Ends (+600 XP)
+step
+    .goto 1423,11.4,26.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Augustus the Touched|r
+    .accept 6164 >>Accept Augustus' Receipt Book
+    .target Augustus the Touched
+step
+    .goto 1423,14.0,24.2
+    >>Collect {icon:15884}[|cRXP_LOOT_Augustus' Receipt Book|r]
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Scourge Soldier, level 54).|r
+    .complete 6164,1 --Augustus' Receipt Book: Augustus' Receipt Book
+step
+    #completewith czgsb1x77
     >>|cRXP_WARN_On the way:|r Kill |cRXP_ENEMY_Frenzied Plaguehounds|r as you pass.
     >>|cRXP_WARN_The mobs here are level 57-58: up to 3 levels above the plan's level 55 at this step. Pull one at a time.|r
     .complete 5542,3 --Demon Dogs: Frenzied Plaguehound
     .mob Frenzied Plaguehound
 step
-    #label czgsb1x82
+    #label czgsb1x77
     #loop
-    .goto 1423,42.7,46.7,50,0
+    .goto 1423,15.9,26.8,50,0
+    .goto 1423,21.0,30.4,50,0
+    .goto 1423,22.4,26.6,50,0
+    .goto 1423,28.4,29.8,50,0
+    .goto 1423,29.7,21.1,50,0
+    .goto 1423,25.7,15.6,50,0
+    .goto 1423,19.8,18.9,50,0
+    .goto 1423,18.5,15.5,50,0
+    .goto 1423,15.9,26.8,0
+    .goto 1423,21.0,30.4,0
+    .goto 1423,22.4,26.6,0
+    .goto 1423,28.4,29.8,0
+    >>Open the |cRXP_PICK_Large Termite Mound|r for {icon:15043}[|cRXP_LOOT_Plagueland Termites|r]
+    >>|cRXP_WARN_A Plague Upon Thee has several stages. Quest text:|r Use the Empty Termite Jar on the Termite Mounds in Eastern Plaguelands. After you've gathered 100 Plagueland Termites, return to Nathaniel Dumah at Chillwind Camp in Western Plaguelands.
+    .use 15042 >>|cRXP_WARN_Use|r {icon:15042}[|cRXP_LOOT_Empty Termite Jar|r] |cRXP_WARN_where the quest text says|r
+    .complete 5903,1 --A Plague Upon Thee: Plagueland Termites
+step
+    #label czgow1x67
+    #loop
+    .goto 1423,41.7,52.7,50,0
+    .goto 1423,46.2,52.1,50,0
     .goto 1423,47.2,48.1,50,0
     .goto 1423,49.5,49.4,50,0
-    .goto 1423,46.2,52.1,50,0
-    .goto 1423,41.7,52.7,50,0
-    .goto 1423,47.6,44.7,50,0
-    .goto 1423,56.0,46.8,50,0
-    .goto 1423,57.7,49.2,50,0
-    .goto 1423,42.7,46.7,0
+    .goto 1423,58.4,51.5,50,0
+    .goto 1423,59.7,49.1,50,0
+    .goto 1423,62.3,51.3,50,0
+    .goto 1423,58.2,58.8,50,0
+    .goto 1423,41.7,52.7,0
+    .goto 1423,46.2,52.1,0
     .goto 1423,47.2,48.1,0
     .goto 1423,49.5,49.4,0
-    .goto 1423,46.2,52.1,0
-    >>Kill |cRXP_ENEMY_Plaguehounds|r |cRXP_WARN_(about 5 kills, +1,680 XP)|r
+    >>|cRXP_WARN_Travel south-east, about 1,330 yards (2 min).|r
+    >>Kill |cRXP_ENEMY_Plaguehounds|r |cRXP_WARN_(about 24 kills, +8,064 XP)|r
+    >>Kill |cRXP_ENEMY_Carrion Grubs|r and |cRXP_ENEMY_Carrion Devourers|r. Loot them for {icon:13853}[|cRXP_LOOT_Slab of Carrion Worm Meat|r]
     .complete 5542,2 --Demon Dogs: Plaguehound
-    .mob Plaguehound
-step
-    #label czgow1x72
-    #loop
-    .goto 1423,48.1,46.9,50,0
-    .goto 1423,53.1,45.0,50,0
-    .goto 1423,47.8,41.0,50,0
-    .goto 1423,61.2,40.3,50,0
-    .goto 1423,58.4,51.5,50,0
-    .goto 1423,57.3,54.5,50,0
-    .goto 1423,58.1,57.1,50,0
-    .goto 1423,60.1,55.2,50,0
-    .goto 1423,48.1,46.9,0
-    .goto 1423,53.1,45.0,0
-    .goto 1423,47.8,41.0,0
-    .goto 1423,61.2,40.3,0
-    >>Kill |cRXP_ENEMY_Carrion Grubs|r and |cRXP_ENEMY_Carrion Devourers|r. Loot them for {icon:13853}[|cRXP_LOOT_Slab of Carrion Worm Meat|r] |cRXP_WARN_(about 19 kills, +6,384 XP)|r
     .complete 5544,1 --Carrion Grubbage: Slab of Carrion Worm Meat
+    .mob Plaguehound
     .mob Carrion Grub
     .mob Carrion Devourer
-step << Paladin
-    #completewith czgb1x75
-    #czgtry new
-    .goto 1423,53.5,58.5,20,0
-    .goto 1423,53.5,58.5,0
-    >>|cRXP_WARN_Optional: Oi! (level 57, needs level 54 by the data) may not be offered yet. If not, carry on.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
-    .accept 84318 >>Accept Oi!
-    .isQuestOffered 228619,84318
-    .target Orthas
-step << Paladin
-    #completewith czgb1x75
-    #czgtry follow
-    .goto 1423,53.5,58.6
-    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
-    >>Open the |cRXP_PICK_Orthas's Hammer|r for {icon:227686}[|cRXP_LOOT_Ornate Warhammer|r]
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Hate Shrieker, level 57).|r
-    >>|cRXP_WARN_Oi! gives you Orthas' Favorite Gold Tooth to use. Quest text:|r Find Orthas' missing hammer in Corrin's Crossing.
-    .use 227687 >>|cRXP_WARN_Use|r {icon:227687}[|cRXP_LOOT_Orthas' Favorite Gold Tooth|r] |cRXP_WARN_where the quest text says|r
-    .complete 84318,1 --Oi!: Ornate Warhammer
 step
-    #label czgb1x75
-    #czgnote bridge
-    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
-step << Paladin
-    .isOnQuest 84318
-    .goto 1423,53.5,58.6
-    >>Open the |cRXP_PICK_Orthas's Hammer|r for {icon:227686}[|cRXP_LOOT_Ornate Warhammer|r]
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Hate Shrieker, level 57).|r
-    .complete -84318,1 --Oi!: Ornate Warhammer
-step << Paladin
-    .isOnQuest 84318
-    .goto 1423,53.5,58.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
-    .turnin 84318 >>Turn in Oi! (+6,000 XP, extra for Paladin: not in the numbers of the first step)
-    .target Orthas
-step << Paladin
-    #completewith czgc1x78
-    #czgtry new
-    .isQuestTurnedIn 84318
-    .goto 1423,53.5,58.5,20,0
-    .goto 1423,53.5,58.5,0
-    >>|cRXP_WARN_Optional: Oh No Ye Don't! (level 58, needs level 54 by the data) may not be offered yet. If not, carry on.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
-    .accept 84319 >>Accept Oh No Ye Don't! (only offered after its lead-in quest)
-    .isQuestOffered 228619,84319
-    .target Orthas
-step
-    #label czgc1x78
     .goto 1423,71.8,49.6
-    >>|cRXP_WARN_Travel east, about 820 yards (1 min).|r
+    >>|cRXP_WARN_Travel east, about 1,290 yards (2 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Khaelyn Steelwing|r
     .fp Light's Hope Chapel >>Get the Light's Hope Chapel flight path
     .target Khaelyn Steelwing
+step
+    .goto 1423,69.9,53.7
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Caretaker Alen|r
+    .accept 6021 >>Accept Zaeldarr the Outcast
+    .accept 5281 >>Accept The Restless Souls (requires level 55)
+    .target Caretaker Alen
+step
+    .goto 1423,71.8,48.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jessica Chambers|r
+    >>|cRXP_WARN_You will hearth back here later in this guide|r
+    .home >>Set your Hearthstone to Light's Hope Chapel
+    >>|cRXP_WARN_Stopping for the day? Log out here in the inn: rested XP doubles your kill XP.|r
+    .bindlocation 2268
+    >>|cRXP_WARN_Skip this if your hearthstone is still set to Talrendis Point (51 Azshara (mobs 45-54)): keep it there, you hearth back to it at the end of 55-56 Western and Eastern Plaguelands (mobs 50-60).|r
+    .bindlocation 3137
+    .target Jessica Chambers
+step
+    .goto 1423,71.7,50.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
+    .accept 5211 >>Accept Defenders of Darrowshire
+    .target Carlin Redpath
+step
+    #loop
+    .goto 1423,69.6,46.6,50,0
+    .goto 1423,67.1,43.8,50,0
+    .goto 1423,67.1,40.3,50,0
+    .goto 1423,69.6,36.6,50,0
+    .goto 1423,71.8,34.2,50,0
+    .goto 1423,74.3,33.0,50,0
+    .goto 1423,76.3,35.1,50,0
+    .goto 1423,74.5,36.9,50,0
+    .goto 1423,69.6,46.6,0
+    .goto 1423,67.1,43.8,0
+    .goto 1423,67.1,40.3,0
+    .goto 1423,69.6,36.6,0
+    >>|cRXP_WARN_The mobs here are level 54-59: up to 4 levels above the plan's level 55 at this step. Pull one at a time.|r
+    >>Kill |cRXP_ENEMY_Diseased Flayers|r, |cRXP_ENEMY_Cannibal Ghouls|r and |cRXP_ENEMY_Gibbering Ghouls|r |cRXP_WARN_(about 15 kills, +5,040 XP)|r
+    >>|cRXP_WARN_How:|r Slay ghouls to free Darrowshire spirits
+    .complete 5211,1 --Defenders of Darrowshire: Diseased Flayer, Cannibal Ghoul, Gibbering Ghoul
+    .mob Diseased Flayer
+    .mob Cannibal Ghoul
+    .mob Gibbering Ghoul
 step
     .itemcount 12359,2
     .itemcount 11128,1
@@ -34303,76 +34311,23 @@ step
     >>|cRXP_WARN_When Smokey Sings, I Get Violent has several stages, and some may come before you leave here. Quest text:|r Travel to Plaguewood, northwest of Light's Hope. Destroy 8 Scourge Structures by using Smokey's Special Compound at the Mark of Detonation planted inside each building. Smokey has had the Ziggurats and Slaughterhouses marked. Once you plant the bomb, leave the building and marvel at your handiwork. By the way, Smokey's Special Compound is rather... unstable.
     .target Smokey LaRue
 step
-    .goto 1423,71.8,48.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jessica Chambers|r
-    >>|cRXP_WARN_You will hearth back here later in this guide|r
-    .home >>Set your Hearthstone to Light's Hope Chapel
-    >>|cRXP_WARN_Stopping for the day? Log out here in the inn: rested XP doubles your kill XP.|r
-    .bindlocation 2268
-    >>|cRXP_WARN_Skip this if your hearthstone is still set to Talrendis Point (51 Azshara (mobs 45-54)): keep it there, you hearth back to it at the end of 55-56 Western and Eastern Plaguelands (mobs 50-60).|r
-    .bindlocation 3137
-    .target Jessica Chambers
-step
-    .isOnQuest 5241
-    .goto 1423,71.7,50.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
-    .turnin 5241 >>Turn in Uncle Carlin (+2,900 XP)
-    .target Carlin Redpath
-step
-    .goto 1423,71.7,50.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
-    .accept 5211 >>Accept Defenders of Darrowshire
-    .target Carlin Redpath
-step
-    .goto 1423,69.9,53.7
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Caretaker Alen|r
-    .accept 6021 >>Accept Zaeldarr the Outcast
-    .accept 5281 >>Accept The Restless Souls (requires level 55)
-    .target Caretaker Alen
-step
-    #loop
-    .goto 1423,69.6,46.6,50,0
-    .goto 1423,67.1,43.8,50,0
-    .goto 1423,67.1,40.3,50,0
-    .goto 1423,69.6,36.6,50,0
-    .goto 1423,71.8,34.2,50,0
-    .goto 1423,74.3,33.0,50,0
-    .goto 1423,76.3,35.1,50,0
-    .goto 1423,74.5,36.9,50,0
-    .goto 1423,69.6,46.6,0
-    .goto 1423,67.1,43.8,0
-    .goto 1423,67.1,40.3,0
-    .goto 1423,69.6,36.6,0
-    >>|cRXP_WARN_The mobs here are level 54-59: up to 4 levels above the plan's level 55 at this step. Pull one at a time.|r
-    >>Kill |cRXP_ENEMY_Diseased Flayers|r, |cRXP_ENEMY_Cannibal Ghouls|r and |cRXP_ENEMY_Gibbering Ghouls|r |cRXP_WARN_(about 15 kills, +5,040 XP)|r
-    >>|cRXP_WARN_How:|r Slay ghouls to free Darrowshire spirits
-    .complete 5211,1 --Defenders of Darrowshire: Diseased Flayer, Cannibal Ghoul, Gibbering Ghoul
-    .mob Diseased Flayer
-    .mob Cannibal Ghoul
-    .mob Gibbering Ghoul
-step
     .goto 1423,71.7,50.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
     .turnin 5211 >>Turn in Defenders of Darrowshire (+5,650 XP)
     .target Carlin Redpath
 step
-    .goto 1422,43.4,84.8
-    >>|cRXP_WARN_Travel into the next zone (3 min).|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nathaniel Dumah|r
-    .turnin 5903 >>Turn in A Plague Upon Thee (+5,650 XP)
-    .accept 5904 >>Accept A Plague Upon Thee
-    .target Nathaniel Dumah
-step
     .goto 1422,43.0,84.5
+    >>|cRXP_WARN_Travel into the next zone (3 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Priestess MacDonnell|r
     .turnin 5223 >>Turn in Return to Chillwind Camp (+5,650 XP)
     .accept 5225 >>Accept Target: Gahrron's Withering
     .target High Priestess MacDonnell
 step
-    .goto 1422,42.7,83.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Alchemist Arbington|r
-    .turnin 5537 >>Turn in Skeletal Fragments (+4,500 XP)
-    .target Alchemist Arbington
+    .goto 1422,43.4,84.8
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Nathaniel Dumah|r
+    .turnin 5903 >>Turn in A Plague Upon Thee (+5,650 XP)
+    .accept 5904 >>Accept A Plague Upon Thee
+    .target Nathaniel Dumah
 step
     .goto 1422,49.2,78.6
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marlene Redpath|r
@@ -34388,36 +34343,64 @@ step
     .goto 1422,39.5,66.8
     >>|cRXP_WARN_Travel north-west, about 530 yards.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Chromie|r
-    .turnin 4972 >>Turn in Counting Out Time (+5,800 XP)
+    .turnin 4971 >>Turn in A Matter of Time (+5,800 XP)
     .turnin 5153 >>Turn in A Strange Historian (+4,350 XP)
     .accept 5154 >>Accept The Annals of Darrowshire
+    .accept 4972 >>Accept Counting Out Time
     .target Chromie
 step
-    .goto 1422,43.4,69.7
+    #loop
+    .goto 1422,40.9,67.1,50,0
+    .goto 1422,38.3,69.6,50,0
+    .goto 1422,43.4,69.7,50,0
+    .goto 1422,43.6,73.5,50,0
+    .goto 1422,48.7,69.8,50,0
+    .goto 1422,46.6,66.5,50,0
+    .goto 1422,40.9,67.1,0
+    .goto 1422,38.3,69.6,0
+    .goto 1422,43.4,69.7,0
+    .goto 1422,43.6,73.5,0
     >>Open the |cRXP_PICK_Musty Tome|r for {icon:12900}[|cRXP_LOOT_Annals of Darrowshire|r]
+    >>Open the |cRXP_PICK_Small Lockbox|r for {icon:12638}[|cRXP_LOOT_Andorhal Watch|r]
+    >>|cRXP_WARN_Guarded: about 4 more mobs to fight on the way in (Searing Ghoul, level 56).|r
     .complete 5154,1 --The Annals of Darrowshire: Annals of Darrowshire
+    .complete 4972,1 --Counting Out Time: Andorhal Watch
 step
     .goto 1422,39.5,66.8
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Chromie|r
+    .turnin 4972 >>Turn in Counting Out Time (+5,800 XP)
     .turnin 5154 >>Turn in The Annals of Darrowshire (+5,800 XP)
     .accept 5210 >>Accept Brother Carlin
     .target Chromie
 step
-    .goto 1422,48.3,32.0
-    >>|cRXP_WARN_Travel north, about 1,070 yards (2 min).|r
-    >>Click the |cRXP_PICK_Termite Barrel|r
-    .turnin 5904 >>Turn in A Plague Upon Thee (+2,800 XP)
-    .accept 6389 >>Accept A Plague Upon Thee
+    .goto 1422,53.7,64.7
+    >>|cRXP_WARN_Travel east, about 620 yards.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mulgris Deepriver|r
+    .turnin 4985 >>Turn in The Wildlife Suffers Too (+4,350 XP)
+    .target Mulgris Deepriver
 step
-    .goto 1422,51.9,28.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
-    .turnin 6023 >>Turn in Unfinished Business (+6,000 XP)
-    .accept 6025 >>Accept Unfinished Business
-    >>|cRXP_WARN_Unfinished Business: The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
-    .target Kirsta Deepshadow
+    #loop
+    .goto 1423,15.7,57.5,50,0
+    .goto 1423,14.7,62.9,50,0
+    .goto 1423,11.8,64.2,50,0
+    .goto 1423,13.5,67.4,50,0
+    .goto 1423,15.9,66.6,50,0
+    .goto 1423,15.2,69.9,50,0
+    .goto 1423,24.5,59.0,50,0
+    .goto 1423,22.7,53.8,50,0
+    .goto 1423,15.7,57.5,0
+    .goto 1423,14.7,62.9,0
+    .goto 1423,11.8,64.2,0
+    .goto 1423,13.5,67.4,0
+    >>|cRXP_WARN_Travel into the next zone (2 min).|r
+    >>Kill |cRXP_ENEMY_Plaguebats|r and |cRXP_ENEMY_Plaguehound Runts|r |cRXP_WARN_(about 50 kills, +15,000 XP)|r
+    .complete 5543,1 --Blood Tinged Skies: Plaguebat
+    .complete 5542,1 --Demon Dogs: Plaguehound Runt
+    .mob Plaguebat
+    .mob Plaguehound Runt
 step
     .goto 1423,5.2,35.6
-    >>|cRXP_WARN_Travel into the next zone (1 min).|r
+    >>|cRXP_WARN_Travel north-west, about 770 yards (1 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
     .turnin 5544 >>Turn in Carrion Grubbage (+5,800 XP)
     .turnin 5543 >>Turn in Blood Tinged Skies (+5,800 XP)
@@ -34430,10 +34413,10 @@ step
 step
     .goto 1423,11.4,26.4
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Augustus the Touched|r
-    .accept 6164 >>Accept Augustus' Receipt Book
+    .turnin 6164 >>Turn in Augustus' Receipt Book (+1,400 XP)
     .target Augustus the Touched
 step
-    #label czgow1x101
+    #label czgow1x89
     #loop
     .goto 1423,18.9,28.0,50,0
     .goto 1423,26.3,29.4,50,0
@@ -34446,58 +34429,9 @@ step
     >>Kill |cRXP_ENEMY_Frenzied Plaguehounds|r |cRXP_WARN_(about 5 kills, +1,787 XP)|r
     .complete 5542,3 --Demon Dogs: Frenzied Plaguehound
     .mob Frenzied Plaguehound
-step << Paladin
-    .isOnQuest 84319
-    #loop
-    .goto 1423,23.5,17.9,50,0
-    .goto 1423,27.5,23.1,50,0
-    .goto 1423,31.1,21.5,50,0
-    .goto 1423,30.9,18.8,50,0
-    .goto 1423,34.8,28.2,50,0
-    .goto 1423,23.0,31.7,50,0
-    .goto 1423,21.4,25.2,50,0
-    .goto 1423,19.2,12.1,50,0
-    .goto 1423,23.5,17.9,0
-    .goto 1423,27.5,23.1,0
-    .goto 1423,31.1,21.5,0
-    .goto 1423,30.9,18.8,0
-    >>|cRXP_WARN_The mobs here are level 57-60: up to 4 levels above the plan's level 56 at this step. Pull one at a time.|r
-    >>Kill |cRXP_ENEMY_Stitched Horrors|r and |cRXP_ENEMY_Abominations|r. Loot them for {icon:227689}[|cRXP_LOOT_Partially-Digested Plate Armor|r] |cRXP_WARN_(about 3 kills, +1,072 XP; extra: optional quest, not counted in the plan)|r
-    >>|cRXP_WARN_Partially-Digested Plate Armor: drop rate not known, so the kill count is a guess.|r
-    .complete -84319,1 --Oh No Ye Don't!: Partially-Digested Plate Armor
-    .mob Stitched Horror
-    .mob Abomination
-step
-    .isOnQuest 6041
-    #loop
-    .goto 1423,22.7,29.2,50,0
-    .goto 1423,27.4,23.9,50,0
-    .goto 1423,28.0,17.8,50,0
-    .goto 1423,24.7,17.9,50,0
-    .goto 1423,19.5,15.9,50,0
-    .goto 1423,32.2,13.9,50,0
-    .goto 1423,22.7,29.2,0
-    .goto 1423,27.4,23.9,0
-    .goto 1423,28.0,17.8,0
-    .goto 1423,24.7,17.9,0
-    >>Kill |cRXP_ENEMY_Scourge Structures|r |cRXP_WARN_(about 8 kills; these mobs are too far below your level to give XP)|r
-    >>|cRXP_WARN_How:|r Plant the bomb!
-    >>|cRXP_WARN_When Smokey Sings, I Get Violent has several stages. Quest text:|r Travel to Plaguewood, northwest of Light's Hope. Destroy 8 Scourge Structures by using Smokey's Special Compound at the Mark of Detonation planted inside each building. Smokey has had the Ziggurats and Slaughterhouses marked. Once you plant the bomb, leave the building and marvel at your handiwork. By the way, Smokey's Special Compound is rather... unstable.
-    .use 15736 >>|cRXP_WARN_Use|r {icon:15736}[|cRXP_LOOT_Smokey's Special Compound|r] |cRXP_WARN_where the quest text says|r
-    .complete -6041,1 --When Smokey Sings, I Get Violent: Scourge Structure
-    .mob Scourge Structure
-step
-    .goto 1423,14.0,24.2
-    >>Collect {icon:15884}[|cRXP_LOOT_Augustus' Receipt Book|r]
-    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Scourge Soldier, level 54).|r
-    .complete 6164,1 --Augustus' Receipt Book: Augustus' Receipt Book
-step
-    .goto 1423,11.4,26.4
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Augustus the Touched|r
-    .turnin 6164 >>Turn in Augustus' Receipt Book (+1,400 XP)
-    .target Augustus the Touched
 step
     .goto 1423,5.2,35.6
+    >>|cRXP_WARN_Travel west, about 620 yards.|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
     .turnin 5542 >>Turn in Demon Dogs (+5,800 XP)
     .accept 5742 >>Accept Redemption
@@ -34514,23 +34448,27 @@ step
     >>|cRXP_WARN_Of Forgotten Memories: Classic behaviour (not checked on Forever): search the false grave first; Mercutio Filthgorger and three Crypt Robbers then attack. The hammer drops from Mercutio.|r
     .target Tirion Fordring
 step
-    .goto 1423,23.1,72.6
+    .goto 1423,22.9,73.0
     >>|cRXP_WARN_Travel south-east, about 1,300 yards (2 min).|r
-    >>Kill |cRXP_ENEMY_Zaeldarr the Outcast|r. Loot it for {icon:15785}[|cRXP_LOOT_Zaeldarr's Head|r] |cRXP_WARN_(about 2 kills, +625 XP)|r
-    >>Kill |cRXP_ENEMY_Mercutio Filthgorger|r. Loot it for {icon:14613}[|cRXP_LOOT_Taelan's Hammer|r]
+    >>Click the |cRXP_PICK_Torn Scroll|r
+    .accept 6024 >>Accept Hameya's Plea
+step
+    .goto 1423,23.9,74.2
+    >>Kill |cRXP_ENEMY_Mercutio Filthgorger|r. Loot it for {icon:14613}[|cRXP_LOOT_Taelan's Hammer|r] |cRXP_WARN_(about 2 kills, +625 XP)|r
+    >>Kill |cRXP_ENEMY_Zaeldarr the Outcast|r. Loot it for {icon:15785}[|cRXP_LOOT_Zaeldarr's Head|r]
     >>|cRXP_WARN_How:|r Search the false grave for the Taelan's Hammer.
-    >>|cRXP_WARN_Guarded: about 4 more mobs to fight on the way in (Mossflayer Zombie, level 54).|r
+    >>|cRXP_WARN_Guarded: about 4 more mobs to fight on the way in (Dirt Mound, level 60).|r
     >>|cRXP_WARN_Classic behaviour (not checked on Forever): search the false grave first; Mercutio Filthgorger and three Crypt Robbers then attack. The hammer drops from Mercutio.|r
-    >>|cRXP_WARN_Zaeldarr the Outcast has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
     >>|cRXP_WARN_Mercutio Filthgorger has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
+    >>|cRXP_WARN_Zaeldarr the Outcast has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
     >>|cRXP_WARN_Zaeldarr the Outcast has several stages. Quest text:|r Bring Zaeldarr's Head to Caretaker Alen at Light's Hope Chapel.
-    .complete 6021,1 --Zaeldarr the Outcast: Zaeldarr's Head
     .complete 5781,1 --Of Forgotten Memories: Taelan's Hammer
-    .mob Zaeldarr the Outcast
+    .complete 6021,1 --Zaeldarr the Outcast: Zaeldarr's Head
     .mob Mercutio Filthgorger
+    .mob Zaeldarr the Outcast
 step
     .goto 1423,5.2,35.6
-    >>|cRXP_WARN_Travel north-west, about 1,300 yards (2 min).|r
+    >>|cRXP_WARN_Travel north-west, about 1,360 yards (2 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
     .turnin 5781 >>Turn in Of Forgotten Memories (+6,000 XP)
     >>|cRXP_WARN_Of Forgotten Memories: Classic behaviour (not checked on Forever): search the false grave first; Mercutio Filthgorger and three Crypt Robbers then attack. The hammer drops from Mercutio.|r
@@ -34552,12 +34490,6 @@ step
     >>|cRXP_WARN_Classic behaviour (not checked on Forever): the Symbol of Lost Honor lies on the bed of the lake.|r
     .complete 5845,1 --Of Lost Honor: Symbol of Lost Honor
 step
-    .isOnQuest 6041
-    .goto 1423,70.9,48.4
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Smokey LaRue|r
-    .turnin 6041 >>Turn in When Smokey Sings, I Get Violent (+6,200 XP, extra: not counted in the plan)
-    .target Smokey LaRue
-step
     .goto 1423,71.7,50.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
     .turnin 5210 >>Turn in Brother Carlin (+2,900 XP)
@@ -34565,49 +34497,134 @@ step
     .accept 5168 >>Accept Heroes of Darrowshire
     .target Carlin Redpath
 step
+    .isOnQuest 5241
+    .goto 1423,71.7,50.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
+    .turnin 5241 >>Turn in Uncle Carlin (+2,900 XP)
+    .target Carlin Redpath
+step
     .goto 1423,69.9,53.7
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Caretaker Alen|r
     .turnin 6021 >>Turn in Zaeldarr the Outcast (+4,200 XP)
     .target Caretaker Alen
+step << Paladin
+    #completewith czgc1x103
+    #czgtry new
+    .goto 1423,53.5,58.5,20,0
+    .goto 1423,53.5,58.5,0
+    >>|cRXP_WARN_Optional: Oi! (level 57, needs level 54 by the data) may not be offered yet. If not, carry on.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
+    .accept 84318 >>Accept Oi!
+    .isQuestOffered 228619,84318
+    .target Orthas
+step << Paladin
+    #completewith czgc1x103
+    #czgtry follow
+    .goto 1423,53.5,58.6
+    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
+    >>Open the |cRXP_PICK_Orthas's Hammer|r for {icon:227686}[|cRXP_LOOT_Ornate Warhammer|r]
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Hate Shrieker, level 57).|r
+    >>|cRXP_WARN_Oi! gives you Orthas' Favorite Gold Tooth to use. Quest text:|r Find Orthas' missing hammer in Corrin's Crossing.
+    .use 227687 >>|cRXP_WARN_Use|r {icon:227687}[|cRXP_LOOT_Orthas' Favorite Gold Tooth|r] |cRXP_WARN_where the quest text says|r
+    .complete 84318,1 --Oi!: Ornate Warhammer
 step
+    #label czgc1x103
+    .goto 1423,46.9,55.4
+    >>Collect {icon:12957}[|cRXP_LOOT_Shattered Sword of Marduk|r]
+    >>|cRXP_WARN_Villains of Darrowshire has several stages. Quest text:|r Bring the Skull of Horgus and the Shattered Sword of Marduk to Carlin Redpath at Light's Hope Chapel.
+    .complete 5181,2 --Villains of Darrowshire: Shattered Sword of Marduk
+step << Paladin
+    .isOnQuest 84318
+    .goto 1423,53.5,58.6
+    >>Open the |cRXP_PICK_Orthas's Hammer|r for {icon:227686}[|cRXP_LOOT_Ornate Warhammer|r]
+    >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Hate Shrieker, level 57).|r
+    .complete -84318,1 --Oi!: Ornate Warhammer
+step << Paladin
+    .isOnQuest 84318
+    .goto 1423,53.5,58.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
+    .turnin 84318 >>Turn in Oi! (+6,000 XP, extra for Paladin: not in the numbers of the first step)
+    .target Orthas
+step << Paladin
+    #completewith czgc1x107
+    #czgtry new
+    .isQuestTurnedIn 84318
+    .goto 1423,53.5,58.5,20,0
+    .goto 1423,53.5,58.5,0
+    >>|cRXP_WARN_Optional: Oh No Ye Don't! (level 58, needs level 54 by the data) may not be offered yet. If not, carry on.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Orthas|r
+    .accept 84319 >>Accept Oh No Ye Don't! (only offered after its lead-in quest)
+    .isQuestOffered 228619,84319
+    .target Orthas
+step
+    #label czgc1x107
     .goto 1423,44.3,41.2
-    >>|cRXP_WARN_Travel west, about 1,150 yards (2 min).|r
     >>Open the |cRXP_PICK_Horgus' Skull|r for {icon:12956}[|cRXP_LOOT_Skull of Horgus|r]
     >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Blighted Horror, level 57).|r
-    >>|cRXP_WARN_Villains of Darrowshire has several stages. Quest text:|r Bring the Skull of Horgus and the Shattered Sword of Marduk to Carlin Redpath at Light's Hope Chapel.
     .complete 5181,1 --Villains of Darrowshire: Skull of Horgus
+step << Paladin
+    .isOnQuest 84319
+    #loop
+    .goto 1423,35.8,27.2,50,0
+    .goto 1423,38.0,25.7,50,0
+    .goto 1423,31.1,21.5,50,0
+    .goto 1423,30.9,18.8,50,0
+    .goto 1423,32.1,14.7,50,0
+    .goto 1423,27.5,23.1,50,0
+    .goto 1423,21.8,26.7,50,0
+    .goto 1423,23.0,31.7,50,0
+    .goto 1423,35.8,27.2,0
+    .goto 1423,38.0,25.7,0
+    .goto 1423,31.1,21.5,0
+    .goto 1423,30.9,18.8,0
+    >>|cRXP_WARN_The mobs here are level 57-60: up to 4 levels above the plan's level 56 at this step. Pull one at a time.|r
+    >>Kill |cRXP_ENEMY_Stitched Horrors|r and |cRXP_ENEMY_Abominations|r. Loot them for {icon:227689}[|cRXP_LOOT_Partially-Digested Plate Armor|r] |cRXP_WARN_(about 3 kills, +1,072 XP; extra: optional quest, not counted in the plan)|r
+    >>|cRXP_WARN_Partially-Digested Plate Armor: drop rate not known, so the kill count is a guess.|r
+    .complete -84319,1 --Oh No Ye Don't!: Partially-Digested Plate Armor
+    .mob Stitched Horror
+    .mob Abomination
+step
+    .isOnQuest 6041
+    #loop
+    .goto 1423,27.4,23.9,50,0
+    .goto 1423,28.0,17.8,50,0
+    .goto 1423,24.7,17.9,50,0
+    .goto 1423,19.5,15.9,50,0
+    .goto 1423,32.2,13.9,50,0
+    .goto 1423,22.7,29.2,50,0
+    .goto 1423,27.4,23.9,0
+    .goto 1423,28.0,17.8,0
+    .goto 1423,24.7,17.9,0
+    .goto 1423,19.5,15.9,0
+    >>Kill |cRXP_ENEMY_Scourge Structures|r |cRXP_WARN_(about 8 kills; these mobs are too far below your level to give XP)|r
+    >>|cRXP_WARN_How:|r Plant the bomb!
+    >>|cRXP_WARN_When Smokey Sings, I Get Violent has several stages. Quest text:|r Travel to Plaguewood, northwest of Light's Hope. Destroy 8 Scourge Structures by using Smokey's Special Compound at the Mark of Detonation planted inside each building. Smokey has had the Ziggurats and Slaughterhouses marked. Once you plant the bomb, leave the building and marvel at your handiwork. By the way, Smokey's Special Compound is rather... unstable.
+    .use 15736 >>|cRXP_WARN_Use|r {icon:15736}[|cRXP_LOOT_Smokey's Special Compound|r] |cRXP_WARN_where the quest text says|r
+    .complete -6041,1 --When Smokey Sings, I Get Violent: Scourge Structure
+    .mob Scourge Structure
 step
     .goto 1423,5.2,35.6
-    >>|cRXP_WARN_Travel west, about 1,680 yards (2 min).|r
+    >>|cRXP_WARN_Travel west, about 1,000 yards (1 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tirion Fordring|r
     .turnin 5845 >>Turn in Of Lost Honor (+6,200 XP)
     >>|cRXP_WARN_Of Lost Honor: Classic behaviour (not checked on Forever): the Symbol of Lost Honor lies on the bed of the lake.|r
     .accept 5846 >>Accept Of Love and Family
     .target Tirion Fordring
 step
-    #loop
-    .goto 1422,45.8,18.2,50,0
-    .goto 1422,42.5,19.0,50,0
-    .goto 1422,45.8,18.2,0
-    .goto 1422,42.5,19.0,0
-    >>|cRXP_WARN_Travel into the next zone (1 min).|r
-    >>|cRXP_WARN_Scarlet High Clerist (elite, level 63) stands next to the Davil's Libram: pull it away first, or bring help.|r
-    >>|cRXP_WARN_Elite nearby: High Protector Lorik (level 61), Scarlet Executioner (level 60). Do not pull them.|r
-    >>Overlook Hearthglen from a high vantage point (at the marked spot)
+    .goto 1422,42.5,19.0
+    >>|cRXP_WARN_Travel into the next zone (2 min).|r
+    >>|cRXP_WARN_Elite nearby: Scarlet High Clerist (level 63), Scarlet Priest (level 57). Do not pull them.|r
     >>Collect {icon:12954}[|cRXP_LOOT_Davil's Libram|r]
     >>|cRXP_WARN_Guarded: about 3 more mobs to fight on the way in (Scarlet Paladin, elite, level 56). Elites hit far harder than ordinary mobs: pull them one at a time or bring help.|r
-    >>|cRXP_WARN_The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
-    .complete 6025,1 --Unfinished Business: Overlook Hearthglen from a high vantage point
     .complete 5168,1 --Heroes of Darrowshire: Davil's Libram
 step
-    .goto 1422,51.9,28.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kirsta Deepshadow|r
-    .turnin 6025 >>Turn in Unfinished Business (+6,200 XP)
-    >>|cRXP_WARN_Unfinished Business: The data lists 37 elite Scarlet Paladins and Cavaliers (level 55-58) in Hearthglen. Keep to the wall on the way to the tower, or bring a group.|r
-    .target Kirsta Deepshadow
+    .goto 1422,48.3,32.0
+    >>Click the |cRXP_PICK_Termite Barrel|r
+    .turnin 5904 >>Turn in A Plague Upon Thee (+2,800 XP)
+    .accept 6389 >>Accept A Plague Upon Thee
 step
     .goto 1422,62.2,59.1
-    >>|cRXP_WARN_Travel south-east, about 990 yards (1 min).|r
+    >>|cRXP_WARN_Travel south-east, about 980 yards (1 min).|r
     >>Kill |cRXP_ENEMY_Cauldron Lord Soulwrath|r. Loot it for {icon:13196}[|cRXP_LOOT_Gahrron's Withering Cauldron Key|r] |cRXP_WARN_(about 1 kill, +357 XP)|r
     >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Haunting Vision, level 58).|r
     >>|cRXP_WARN_Cauldron Lord Soulwrath has a single spawn point. If it is not there, it was killed a moment ago: wait, or skip this step by hand and come back.|r
@@ -34626,13 +34643,23 @@ step
     >>|cRXP_WARN_Guarded: about 2 more mobs to fight on the way in (Hungering Wraith, level 58).|r
     .complete 5168,2 --Heroes of Darrowshire: Redpath's Shield
 step
-    .goto 1423,46.9,55.4
-    >>|cRXP_WARN_Travel into the next zone (3 min).|r
-    >>Collect {icon:12957}[|cRXP_LOOT_Shattered Sword of Marduk|r]
-    .complete 5181,2 --Villains of Darrowshire: Shattered Sword of Marduk
+    .goto 1422,65.8,75.4
+    >>|cRXP_WARN_Travel south, about 530 yards.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Artist Renfray|r
+    .turnin 5846 >>Turn in Of Love and Family (+6,200 XP)
+    .target Artist Renfray
+step
+    .goto 1423,23.6,73.8
+    >>|cRXP_WARN_Travel into the next zone (1 min).|r
+    >>Click the |cRXP_PICK_Mound of Dirt|r
+    .turnin 6024 >>Turn in Hameya's Plea (+6,600 XP)
+step
+    #completewith next
+    .hs >>Hearth to Light's Hope Chapel (saves about 3 min of running)
+    .bindlocation 3137
+    .cooldown item,6948,>0,1
 step
     .goto 1423,71.7,50.0
-    >>|cRXP_WARN_Travel east, about 1,070 yards (2 min).|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
     .turnin 5168 >>Turn in Heroes of Darrowshire (+5,800 XP)
     .turnin 5181 >>Turn in Villains of Darrowshire (+6,000 XP)
@@ -34655,6 +34682,12 @@ step
     >>Kill |cRXP_ENEMY_Scourge Champions|r. Loot them for 5 |cRXP_LOOT_Fetid Skull|r (with them you make {icon:13155}[|cRXP_LOOT_Resonating Skull|r]) |cRXP_WARN_(about 5 kills, +1,950 XP)|r
     .complete 5206,1 --Marauders of Darrowshire: Resonating Skull
     .mob Scourge Champion
+step
+    .isOnQuest 6041
+    .goto 1423,70.9,48.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Smokey LaRue|r
+    .turnin 6041 >>Turn in When Smokey Sings, I Get Violent (+6,200 XP, extra: not counted in the plan)
+    .target Smokey LaRue
 step
     .goto 1423,71.7,50.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Carlin Redpath|r
@@ -34692,7 +34725,7 @@ step
     .turnin 5941 >>Turn in Return to Chromie (+3,300 XP)
     .target Chromie
 step
-    #completewith czgc1x133
+    #completewith czgsb1y1
     #czgtry group
     .group 5 >>|cRXP_WARN_Group quest: do not try this alone. Bring 5 players or more.|r
     .goto 1422,39.5,66.8,20,0
@@ -34703,45 +34736,6 @@ step
     .isQuestOffered 10667,5721
     >>|cRXP_WARN_The Battle of Darrowshire has several stages, and some may come before you leave here. Quest text:|r Place the Relic Bundle at the Darrowshire town square. Prevent Davil Lightfire's death until the death of Horgus. Prevent Captain Redpath's death until Redpath the Corrupted appears. Defeat Redpath the Corrupted. Speak with the spirit of Joseph Redpath when he appears at the town square, then speak with Pamela at her home.
     .target Chromie
-step
-    #label czgc1x133
-    .goto 1422,65.8,75.4
-    >>|cRXP_WARN_Travel east, about 1,160 yards (2 min).|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Artist Renfray|r
-    .turnin 5846 >>Turn in Of Love and Family (+6,200 XP)
-    .target Artist Renfray
-step
-    .goto 1423,23.6,73.8
-    >>|cRXP_WARN_Travel into the next zone (1 min).|r
-    >>Click the |cRXP_PICK_Mound of Dirt|r
-    .turnin 6024 >>Turn in Hameya's Plea (+6,600 XP)
-step
-    .isOnQuest 5721
-    .group 5 >>|cRXP_WARN_Group quest: do not try this alone. Bring 5 players or more.|r
-    .goto 1423,33.6,78.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tSpeak with |cRXP_FRIENDLY_Joseph Redpath|r
-    >>|cRXP_WARN_How:|r Place the Relic Bundle in the Town Square.
-    >>|cRXP_WARN_The Battle of Darrowshire has several stages. Quest text:|r Place the Relic Bundle at the Darrowshire town square. Prevent Davil Lightfire's death until the death of Horgus. Prevent Captain Redpath's death until Redpath the Corrupted appears. Defeat Redpath the Corrupted. Speak with the spirit of Joseph Redpath when he appears at the town square, then speak with Pamela at her home.
-    .use 15209 >>|cRXP_WARN_Use|r {icon:15209}[|cRXP_LOOT_Relic Bundle|r] |cRXP_WARN_where the quest text says|r
-    .complete -5721,1 --The Battle of Darrowshire: Joseph Redpath
-step
-    .isOnQuest 5721
-    .group 5 >>|cRXP_WARN_Group quest: do not try this alone. Bring 5 players or more.|r
-    .goto 1423,31.1,78.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pamela Redpath|r
-    .turnin 5721 >>Turn in The Battle of Darrowshire (+8,300 XP, extra: not counted in the plan)
-    .target Pamela Redpath
-step
-    .isQuestTurnedIn 5721
-    .goto 1423,31.1,78.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pamela Redpath|r
-    .accept 5942 >>Accept Hidden Treasures (only offered after its lead-in quest)
-    .target Pamela Redpath
-step
-    .isOnQuest 5942
-    .goto 1423,30.9,77.8
-    >>Click the |cRXP_PICK_Joseph's Chest|r
-    .turnin 5942 >>Turn in Hidden Treasures (+9,950 XP, extra: not counted in the plan)
 step << Paladin
     .isOnQuest 84319
     .goto 1423,53.5,58.5
@@ -34749,11 +34743,54 @@ step << Paladin
     .turnin 84319 >>Turn in Oh No Ye Don't! (+6,200 XP, extra for Paladin: not in the numbers of the first step)
     .target Orthas
 step
-    .hs >>Hearth to Light's Hope Chapel and leave from the flight master there (saves about 3 min of running)
-    .bindlocation 3137
-    .cooldown item,6948,>0,1
+    #completewith czgsb1y1
+    #czgtry follow
+    .group 5 >>|cRXP_WARN_Group quest: do not try this alone. Bring 5 players or more.|r
+    .goto 1423,33.6,78.5
+    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tSpeak with |cRXP_FRIENDLY_Joseph Redpath|r
+    >>|cRXP_WARN_How:|r Place the Relic Bundle in the Town Square.
+    >>|cRXP_WARN_The Battle of Darrowshire has several stages. Quest text:|r Place the Relic Bundle at the Darrowshire town square. Prevent Davil Lightfire's death until the death of Horgus. Prevent Captain Redpath's death until Redpath the Corrupted appears. Defeat Redpath the Corrupted. Speak with the spirit of Joseph Redpath when he appears at the town square, then speak with Pamela at her home.
+    .use 15209 >>|cRXP_WARN_Use|r {icon:15209}[|cRXP_LOOT_Relic Bundle|r] |cRXP_WARN_where the quest text says|r
+    .complete 5721,1 --The Battle of Darrowshire: Joseph Redpath
 step
-    .hs >>Hearth to Talrendis Point: your hearthstone is still set there from 51 Azshara (mobs 45-54), on the continent of the next guide (saves about 12 min of travel)
+    #label czgsb1y1
+    #czgnote bridge
+    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
+step
+    #completewith czgsb1y2
+    #czgtry follow
+    .group 5 >>|cRXP_WARN_Group quest: do not try this alone. Bring 5 players or more.|r
+    .goto 1423,31.1,78.0,20,0
+    .goto 1423,31.1,78.0,0
+    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pamela Redpath|r
+    .turnin 5721 >>Turn in The Battle of Darrowshire (+8,300 XP, extra: not counted in the plan)
+    .target Pamela Redpath
+step
+    #completewith czgsb1y2
+    #czgtry follow
+    .goto 1423,31.1,78.0,20,0
+    .goto 1423,31.1,78.0,0
+    >>|cRXP_WARN_Optional as well: same as the step above (Pamela Redpath).|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Pamela Redpath|r
+    .accept 5942 >>Accept Hidden Treasures (only offered after its lead-in quest)
+    .target Pamela Redpath
+step
+    #label czgsb1y2
+    #czgnote bridge
+    +|cRXP_WARN_Done with the optional steps above? Tick this box.|r
+step
+    #completewith czgend1
+    #czgtry follow
+    .goto 1423,30.9,77.8,20,0
+    .goto 1423,30.9,77.8,0
+    >>|cRXP_WARN_Follows the optional step above; skip it if you did not get that far.|r
+    >>Click the |cRXP_PICK_Joseph's Chest|r
+    .turnin 5942 >>Turn in Hidden Treasures (+9,950 XP, extra: not counted in the plan)
+step
+    #label czgsb1x145
+    .hs >>Hearth to Talrendis Point: your hearthstone is still set there from 51 Azshara (mobs 45-54), on the continent of the next guide (saves about 10 min of travel)
     >>|cRXP_WARN_Not checked on Forever yet: this step should only show while your hearthstone is set to Talrendis Point. If it shows although it is set elsewhere, skip it and travel on as the closing step says.|r
     .bindlocation 3137,1
     .cooldown item,6948,>0,1
@@ -35469,6 +35506,7 @@ step
     .complete 4742,2
     .complete 4742,3
     .complete 4742,4
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
     .mob Highlord Omokk
     .mob War Master Voone
     .mob Overlord Wyrmthalak
@@ -35505,6 +35543,7 @@ step
     .complete 4734,1
     .complete 4764,1
     .complete 6821,1
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
     .mob Pyroguard Emberseer
     .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP; click |cRXP_PICK_Drakkisath's Brand|r)
 step
@@ -35907,6 +35946,7 @@ step
     .complete 5081,1
     .complete 5081,2
     .complete 5081,3
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
     .mob War Master Voone
     .mob Highlord Omokk
     .mob Overlord Wyrmthalak
@@ -35925,6 +35965,7 @@ step
     >>|cRXP_WARN_The run: Upper Blackrock Spire|r
     .complete 4735,1
     .complete 5102,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob General Drakkisath
     .complete 6502,1
 step
@@ -37949,6 +37990,7 @@ step
     .target Shen'dralar Ancient
     .complete 7461,1
     .complete 7461,2
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
     .mob Immol'thar
     .mob Prince Tortheldrin
     .turnin 7461 >>Turn in The Madness Within (+9,950 XP; |cRXP_FRIENDLY_Shen'dralar Ancient|r)
@@ -38083,6 +38125,7 @@ step
     .complete 5122,1
     .turnin 5122 >>Turn in The Medallion of Faith (|cRXP_FRIENDLY_Aurius|r)
     .complete 5212,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Baron Rivendare
     .mob Baroness Anastari
     .mob Bile Spewer
@@ -38269,6 +38312,7 @@ step
     .goto 1423,41.5,17.7,0
     >>|cRXP_WARN_The run: Stratholme|r
     .complete 5263,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Baron Rivendare
     .turnin 5463 >>Turn in Menethil's Gift (+6,600 XP; click |cRXP_PICK_Menethil's Gift|r)
     .accept 5464 >>Accept Menethil's Gift (click |cRXP_PICK_Menethil's Gift|r)
@@ -38402,6 +38446,7 @@ step
     .complete 5382,1
     .complete 5382,2
     .complete 5382,3
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
     .mob Doctor Theolen Krastinov
     .turnin 5382 >>Turn in Doctor Theolen Krastinov, the Butcher (+6,600 XP; |cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
     .mob Plagued Hatchling
@@ -38419,6 +38464,7 @@ step
     .goto 1422,69.7,73.2
     >>|cRXP_WARN_The run: Scholomance|r
     .target Eva Sarkhoff
+    >>|cRXP_WARN_These mobs are 4 levels above the plan level here.|r
     .mob Doctor Theolen Krastinov
     .complete 5343,1
     .complete 5343,2
@@ -38432,6 +38478,7 @@ step << Shaman
     #dungeon SCHOLO
     #completewith dq2057_run1_scholo
     .complete 97169,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Death Knight Darkreaver
 step
     #dungeon SCHOLO
@@ -38617,6 +38664,7 @@ step
     .accept 5466 >>Accept The Lich, Ras Frostwhisper (|cRXP_FRIENDLY_Magistrate Marduke|r, at the door: step out, same instance)
     .target Magistrate Marduke
     .complete 5466,1
+    >>|cRXP_WARN_These mobs are 5 levels above the plan level here.|r
     .mob Ras Frostwhisper
     .turnin 5466 >>Turn in The Lich, Ras Frostwhisper (+9,950 XP; |cRXP_FRIENDLY_Magistrate Marduke|r, at the door: step out, same instance)
     .complete 4771,1
@@ -38635,6 +38683,7 @@ step
     >>|cRXP_WARN_Alexi Barov is elite: bring your group|r
     >>|cRXP_WARN_This step closes by itself when you do the next one.|r
     .complete 5344,1
+    >>|cRXP_WARN_These mobs are 3 levels above the plan level here.|r
     .mob Alexi Barov
 step
     #dungeon SCHOLO

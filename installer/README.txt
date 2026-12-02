@@ -16,7 +16,7 @@ Three add-on files for the free RestedXP Guides add-on (RXPGuides), made for WoW
 
 Steps adapt to your race and class by themselves. Nothing to set.
 
-This build is from 1 December 2026. It has been checked with the add-on's own code outside the game
+This build is from 2 December 2026. It has been checked with the add-on's own code outside the game
 and played in part. Please report anything that looks wrong.
 
 You need
