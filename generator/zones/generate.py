@@ -4791,6 +4791,48 @@ def emit_part(z, P, k, suggestions):
                       f"    +|cRXP_WARN_{'Sell and repair' if vrep_ else 'Sell your loot'} at|r |cRXP_FRIENDLY_{vname_}|r|cRXP_WARN_: no vendor "
                       f"for the next {vmins_} min.|r"]
                 if OKTARGET(vname_): L.append(f"    .target {vname_}")
+        # One "On the way" box for this stop (also before a step the data cannot follow): the kills the plan makes in
+        # passing (with their number) and the note above, one line per kind of mob, at most three of them (the planned
+        # ones first)
+        ents_ = collections.OrderedDict()                           # mob names -> what they serve
+        def _ent(names, gj, t, ixs, items, n_, wh_, xp_=0):
+            e_ = ents_.setdefault(names, dict(gj=gj, ts=[], items=[], n=0, xp=0, booked=False, camp=True))
+            e_["gj"] = max(e_["gj"], gj)
+            e_["ts"] += [(t, ix) for ix in ixs if not any(t2_["q"] == t["q"] and ix2_ == ix for t2_, ix2_ in e_["ts"])]
+            e_["items"] += [x_ for x_ in items if x_ not in e_["items"]]
+            if n_: e_["n"] += n_; e_["xp"] += xp_; e_["booked"] = True
+            e_["camp"] = e_["camp"] and wh_ == "camp"
+        for t2, j_, n_, wh_, xp_ in booked.get(gi, []):
+            x_ = (t2["o"].get("subs") or [t2["o"]])[j_]
+            _ent(tuple(dict.fromkeys(n for n in (x_.get("mobs") or ()) if n)), grp_of[id(t2)], t2,
+                 [x_["idx"]] if t2["o"].get("subs") else (t2["o"].get("idxs") or [t2["o"]["idx"]]),
+                 [item_tag(x_)] if x_["kind"] == "item" and x_.get("item") else [], n_, wh_, xp_)
+        for t, gj in passing.get(gi, []):
+            o = t["o"]
+            names = tuple(dict.fromkeys(n for n in (o["mobs"] or [o["label"]]) if n))
+            def _theirs(x_): return bool(set(x_.get("mobs") or ()) & set(names))       # an objective these mobs serve (a kill or a drop)
+            # only what these mobs drop: an object pickup, a vendor item or a critter the data marks friendly has no mobs
+            items = list(dict.fromkeys(item_tag(x_) for x_ in (o.get("subs") or [o]) if x_["kind"] == "item" and x_.get("item") and _theirs(x_)))
+            ixs_ = [x_["idx"] for x_ in o["subs"] if _theirs(x_)] if o.get("subs") else []     # a mixed step: only these mobs' parts
+            _ent(names, gj, t, ixs_ or o.get("idxs") or [o["idx"]], items, 0, "leg")
+        if ents_:
+            es_ = sorted(ents_.items(), key=lambda kv: (not kv[1]["booked"], -kv[1]["n"]))[:3]
+            what, bk_ = [], [e_ for _, e_ in es_ if e_["booked"]]
+            for names, e_ in es_:
+                w_ = join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
+                if e_["items"]: w_ += " for " + join_and(e_["items"])
+                if e_["booked"] and len(bk_) > 1: w_ += f" (about {e_['n']})"
+                what.append(w_)
+            # the planned kills' number and XP in the form the level replay reads ("about N kills, +X XP")
+            nk_, xk_ = sum(e_["n"] for e_ in bk_), sum(e_["xp"] for e_ in bk_)
+            tot_ = f" (about {nk_} kill{'s' if nk_ != 1 else ''}, +{xk_:,} XP)" if nk_ and xk_ else f" (about {nk_})" if nk_ else ""
+            L += ["step", "    #completewith " + labels[max(e_["gj"] for _, e_ in es_)],
+                  f"    >>|cRXP_WARN_On the way:|r Kill {join_and(what)} " + ("here as well" if all(e_["camp"] for _, e_ in es_) else "as you pass") + tot_ + "."]
+            for names, e_ in es_:      # each objective line with its own label (a mixed step's parts differ)
+                for t, ix in e_["ts"]:
+                    sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
+                    L.append(f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}")
+            L += [f"    .mob {n}" for n in dict.fromkeys(n for names, _ in es_ for n in names) if OKNAME(n)]
         if s["kind"] == "O" and s["o"]["kind"] == "blind":
             # Work the data cannot follow (no objective list, or an item with no known source). The step says so and can
             # never hold the guide up for good: with a place it is a step the player ticks off himself; without one it
@@ -4836,47 +4878,6 @@ def emit_part(z, P, k, suggestions):
                 L += step_notes(v0, s, "O", noted) + [f"    .complete {s['q']},{x['idx']}" for x in mine_]
             continue
         v0 = quests[s["q"]] if s["q"] else None
-        # One "On the way" box for this stop: the kills the plan makes in passing (with their number) and the note above,
-        # one line per kind of mob, at most three of them (the planned ones first)
-        ents_ = collections.OrderedDict()                           # mob names -> what they serve
-        def _ent(names, gj, t, ixs, items, n_, wh_, xp_=0):
-            e_ = ents_.setdefault(names, dict(gj=gj, ts=[], items=[], n=0, xp=0, booked=False, camp=True))
-            e_["gj"] = max(e_["gj"], gj)
-            e_["ts"] += [(t, ix) for ix in ixs if not any(t2_["q"] == t["q"] and ix2_ == ix for t2_, ix2_ in e_["ts"])]
-            e_["items"] += [x_ for x_ in items if x_ not in e_["items"]]
-            if n_: e_["n"] += n_; e_["xp"] += xp_; e_["booked"] = True
-            e_["camp"] = e_["camp"] and wh_ == "camp"
-        for t2, j_, n_, wh_, xp_ in booked.get(gi, []):
-            x_ = (t2["o"].get("subs") or [t2["o"]])[j_]
-            _ent(tuple(dict.fromkeys(n for n in (x_.get("mobs") or ()) if n)), grp_of[id(t2)], t2,
-                 [x_["idx"]] if t2["o"].get("subs") else (t2["o"].get("idxs") or [t2["o"]["idx"]]),
-                 [item_tag(x_)] if x_["kind"] == "item" and x_.get("item") else [], n_, wh_, xp_)
-        for t, gj in passing.get(gi, []):
-            o = t["o"]
-            names = tuple(dict.fromkeys(n for n in (o["mobs"] or [o["label"]]) if n))
-            def _theirs(x_): return bool(set(x_.get("mobs") or ()) & set(names))       # an objective these mobs serve (a kill or a drop)
-            # only what these mobs drop: an object pickup, a vendor item or a critter the data marks friendly has no mobs
-            items = list(dict.fromkeys(item_tag(x_) for x_ in (o.get("subs") or [o]) if x_["kind"] == "item" and x_.get("item") and _theirs(x_)))
-            ixs_ = [x_["idx"] for x_ in o["subs"] if _theirs(x_)] if o.get("subs") else []     # a mixed step: only these mobs' parts
-            _ent(names, gj, t, ixs_ or o.get("idxs") or [o["idx"]], items, 0, "leg")
-        if ents_:
-            es_ = sorted(ents_.items(), key=lambda kv: (not kv[1]["booked"], -kv[1]["n"]))[:3]
-            what, bk_ = [], [e_ for _, e_ in es_ if e_["booked"]]
-            for names, e_ in es_:
-                w_ = join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
-                if e_["items"]: w_ += " for " + join_and(e_["items"])
-                if e_["booked"] and len(bk_) > 1: w_ += f" (about {e_['n']})"
-                what.append(w_)
-            # the planned kills' number and XP in the form the level replay reads ("about N kills, +X XP")
-            nk_, xk_ = sum(e_["n"] for e_ in bk_), sum(e_["xp"] for e_ in bk_)
-            tot_ = f" (about {nk_} kill{'s' if nk_ != 1 else ''}, +{xk_:,} XP)" if nk_ and xk_ else f" (about {nk_})" if nk_ else ""
-            L += ["step", "    #completewith " + labels[max(e_["gj"] for _, e_ in es_)],
-                  f"    >>|cRXP_WARN_On the way:|r Kill {join_and(what)} " + ("here as well" if all(e_["camp"] for _, e_ in es_) else "as you pass") + tot_ + "."]
-            for names, e_ in es_:      # each objective line with its own label (a mixed step's parts differ)
-                for t, ix in e_["ts"]:
-                    sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
-                    L.append(f"    .complete {t['q']},{ix} --{quests[t['q']]['name']}: {(sub_lb.get(ix) or t['o']['label'])[:40]}")
-            L += [f"    .mob {n}" for n in dict.fromkeys(n for names, _ in es_ for n in names) if OKNAME(n)]
         if s["kind"] in "AT":   # the guide says so before a pickup needs a level
             gl_ = max(guard_lv, guard_by.get(WHO(s), 0))
             lv_ = [(quests[t["q"]]["req"], quests[t["q"]]["name"]) for t in grp if t["kind"] == "A" and (not t["cond"] or quests[t["q"]].get("extra"))
@@ -5236,9 +5237,9 @@ def emit_part(z, P, k, suggestions):
                 kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{note.replace(' (', '; ').rstrip(')')}{left_})|r"
                 if first_obj_ < len(L) and L[first_obj_].startswith("    >>"): L[first_obj_] += kl_
                 else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{note}{left_}|r")
-            elif any(t.get("gone") for t in grp):
+            elif all(t.get("gone") for t in grp):        # (only when nothing else is left on the stop: a pylon to click keeps it)
                 L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, this step skips itself.|r")
-            elif any(t.get("owcut") for t in grp):      # (the step stays for its other work, or for the kills it makes on the way itself)
+            elif any(t.get("gone") or t.get("owcut") for t in grp):     # (the stop stays for its other work, or for the kills it makes on the way itself)
                 L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, they are done.|r")
             for t in grp:
                 v, o = quests[t["q"]], t["o"]
