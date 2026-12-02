@@ -7297,7 +7297,7 @@ if __name__ == "__main__":
         def band_ok(t_, lo_, hi_):
             """a chain guide inside the dungeon's band: planned from its top or below, left at its low end or above"""
             return PI[t_]["arrive"] <= hi_ and level_of(PI[t_]["x_out"])[0] >= lo_
-        plan_ = []
+        plan_, openings_ = [], {}                    # (openings_: dungeon -> its guides' opening steps)
         for c in conf:
             if c["dungeon"] not in dg or c["tag"] not in tags:
                 say(f"(dungeon part {c['dungeon']}: " + ("no such dungeon guide" if c["dungeon"] not in dg else f"the addon knows no dungeon {c['tag']}") + "; left out)")
@@ -7305,7 +7305,7 @@ if __name__ == "__main__":
             lo_, hi_, bodies = dg[c["dungeon"]]
             # one part from all of the dungeon's guides: the first guide's opening and level steps, then every guide's own
             # steps; the opening and level steps of the later guides and the closing step of all but the last are left out
-            blocks, opening_ = [], []
+            blocks, opening_ = [], openings_.setdefault(c["dungeon"], [])
             for gi_, body in enumerate(bodies):
                 bl_ = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
                 opening_.append(bl_[0])
@@ -7485,7 +7485,7 @@ if __name__ == "__main__":
                       f"{run_:.0f} min inside, {GROUP_MIN:.0f} min to form a group for each run, about {float(c.get('world_min', 0)):.0f} min "
                       f"of walking to the quest givers")
             keep_ = []
-            for o_ in opening_:
+            for o_ in openings_[c["dungeon"]]:
                 for l_ in [l_ for l_ in o_.split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]:
                     if l_ not in keep_ and " first:|r this guide goes on from where it ends." not in l_: keep_.append(l_)
             intro = ["step",                         # '.dungeon TAG' with a text: the addon keeps it as the step's first line
