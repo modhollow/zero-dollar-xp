@@ -1193,6 +1193,51 @@ def stray_record(nid, p):
             if len(flag_) == len(recs_): flag_ = set()                   # every record sits on someone: no way to tell, keep all
         _STRAY[nid] = flag_
     return (p[0], p[1], p[2]) in _STRAY[nid]
+_COPIED, _QENT = {}, {}
+COPY_YD, COPY_WORLD_YD = 2.5, 300.0
+SPAWN_DROP = {(k_, int(i_)): [(zone_of(int(r_[0])), float(r_[1]), float(r_[2])) for r_ in v_]
+              for k_ in ("npc", "object") for i_, v_ in _S1.get(k_ + "_spawn_drop", {}).items()}   # records wrong by hand
+def _records(kind, eid):
+    e_ = (NPC if kind == "npc" else OBJ).get(eid) or {}
+    return [(x_[0], x_[1], zone_of(int(a_))) for a_, ps_ in area_map(e_.get("7" if kind == "npc" else "4")).items()
+            for x_ in ps_ if len(x_) >= 2 and x_[0] >= 0 and x_[1] >= 0]
+def _apart(p, q):
+    """Yards between two spawn records: on one map from the zone width, across maps from travel.json's world placement
+    (off by up to about 130 yards at a zone border); None when a map has no placement."""
+    if p[2] == q[2]:
+        w_ = WIDTH.get(p[2], 3500)
+        return math.hypot((p[0] - q[0]) * w_ / 100.0, (p[1] - q[1]) * w_ / 150.0)
+    a_, b_ = world_pos(p), world_pos(q)
+    return math.hypot(a_[0] - b_[0], a_[1] - b_[1]) if a_ and b_ and a_[2] == b_[2] else None
+def copied_record(kind, eid, p):
+    """A spawn record of a quest NPC or object that is another quest NPC's or object's spot: it is the entity's only
+    record in its zone, it lies more than COPY_WORLD_YD yards from each of the entity's records in other zones, and it is
+    within COPY_YD yards of a record of a differently named quest NPC or object whose own records all agree with each
+    other. (The Argent Wayfinder has a Western Plaguelands record on Fallen Skyborne's spot; the Wayfinder stands in
+    the Eastern Plaguelands.) Such a record is not a place to send the player. Cities are too crowded to tell. Records
+    found wrong by hand are listed in who_and_when.json (npc_spawn_drop, object_spawn_drop)."""
+    key_ = (kind, eid, p[0], p[1], p[2])
+    if key_ not in _COPIED:
+        rs_ = _records(kind, eid)
+        hit_ = any(a_ == p[2] and abs(x_ - p[0]) < 0.05 and abs(y_ - p[1]) < 0.05 for a_, x_, y_ in SPAWN_DROP.get((kind, eid), ()))
+        if not hit_ and p[2] not in CITIES and sum(1 for r_ in rs_ if r_[2] == p[2]) == 1:
+            far_ = [_apart(p, r_) for r_ in rs_ if r_[2] != p[2]]
+            if far_ and all(d_ is not None and d_ > COPY_WORLD_YD for d_ in far_):
+                if not _QENT:
+                    ids_ = {(k2_, i2_) for q_ in Q.values() for f_ in ("2", "3") for j_, k2_ in ((0, "npc"), (1, "object"))
+                            for i2_ in (pos(q_.get(f_), j_) or [])}
+                    for k2_, i2_ in sorted(ids_):
+                        for r_ in _records(k2_, i2_): _QENT.setdefault(r_[2], []).append((k2_, i2_, r_))
+                name_ = clean(((NPC if kind == "npc" else OBJ).get(eid) or {}).get("1")).lower()
+                for k2_, i2_, r_ in _QENT.get(p[2], ()):
+                    if (k2_, i2_) == (kind, eid) or _apart(p, r_) > COPY_YD: continue
+                    if clean(((NPC if k2_ == "npc" else OBJ).get(i2_) or {}).get("1")).lower() == name_: continue
+                    rs2_ = _records(k2_, i2_)
+                    if all(d_ is not None and d_ <= COPY_WORLD_YD for d_ in (_apart(a_, b_) for a_ in rs2_ for b_ in rs2_)):
+                        hit_ = True
+                        break
+        _COPIED[key_] = hit_
+    return _COPIED[key_]
 _QNPC = []
 def _quest_npcs():
     if not _QNPC:
@@ -1240,14 +1285,14 @@ def givers(q, field, zone):
         if tr_[0] == "horde": continue
         if field == "2" and (nid in BAD_GIVER_IDS or clean(n.get("1")) in BAD_GIVERS): continue
         anywhere = True
-        pts = [p_ for p_ in spawns_in(n, "7", zone) if not stray_record(nid, p_)]
+        pts = [p_ for p_ in spawns_in(n, "7", zone) if not stray_record(nid, p_) and not copied_record("npc", nid, p_)]
         if pts:
             res.append(Giver("npc", nid, clean(n.get("1")), pts)); res[-1].trust, res[-1].why = tr_
     for oid in pos(t, 1) or []:
         o = OBJ.get(oid)
         if not o: continue
         anywhere = True
-        pts = spawns_in(o, "4", zone)
+        pts = [p_ for p_ in spawns_in(o, "4", zone) if not copied_record("object", oid, p_)]
         if pts: res.append(Giver("object", oid, clean(o.get("1")), pts))
     for iid in pos(t, 2) or []:
         by_item = True
@@ -5327,7 +5372,7 @@ import pickle as _pk, hashlib as _hl, types as _ty, dis as _dis, time as _time, 
 _CACHE_DIR = _os.environ.get("CZG_CACHE", "")
 _CACHE_KEYED = ("EXCLUSIVE_TAKEN", "GUIDE_LEVEL", "GUIDE_HANDS", "GUIDE_TAKES", "GUIDE_TAKES_SURE", "GUIDE_AREAS", "EXTERNAL", "INDEX_ON")
 _CACHE_RECORDED = ("UNIQUE_NAMES", "BUY_FROM")
-_CACHE_PURE = ("_YC", "_TMEMO", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
+_CACHE_PURE = ("_YC", "_TMEMO", "_AXP", "_HOSTILE", "_TRUST", "_STRAY", "_COPIED", "_QENT", "_ZONE_NAMES", "_NPCQ", "_QNPC", "_QKILL", "_ITEM_BY_NAME", "_HUB", "_DANGER")
 _CACHE = dict(on=bool(_CACHE_DIR) and not any(_os.environ.get(v_) for v_ in ("CZG_DEBUG", "CZG_DEBUG_MV", "CZG_ROUTE")),
               started=False, pid=None, checked_pid=None, static=None, static_files=0, names=None, base=None, pids=None,
               in_unit=False, run=None, warned=False)

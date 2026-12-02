@@ -121,5 +121,10 @@
  "pvp_quests": {
   "9664": "capturing the four towers is a world PvP objective"
  },
- "_pvp_quests": "9664 Establishing New Outposts. Quests whose kill targets are marked Horde in the database are found by the generator itself."
+ "_pvp_quests": "9664 Establishing New Outposts. Quests whose kill targets are marked Horde in the database are found by the generator itself.",
+
+ "object_spawn_drop": {
+  "668183": [[28, 70.09, 44.12]]
+ },
+ "_object_spawn_drop": "Spawn records (area, x, y) that are not where the object stands: the guides never send the player there. Keys are object ids; npc_spawn_drop is the same for NPC ids. 668183 Argent Wayfinder (hand-in of 7790 River Ends): its Western Plaguelands record 70.1, 44.1 is Fallen Skyborne's spot, which in Eastern Plaguelands map terms is 8.0, 55.4. The Wayfinder stands in the Eastern Plaguelands at 4.0, 33.0, its other record; a player report confirms the hand-in there (4.1, 33.2). The generator's copied-record rule finds this record as well."
 }
