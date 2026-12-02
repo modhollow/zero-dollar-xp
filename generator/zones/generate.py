@@ -7517,6 +7517,29 @@ if __name__ == "__main__":
                 # with a radius the point is a place to reach: the step closes on arrival (without one it is an arrow only)
                 steps_.insert(k_, [steps_[k_][0], f"    #dungeon {tag}", ",".join(g_.split(" >>")[0].split(",")[:3]) + ",20",
                                    f"    >>|cRXP_WARN_Go to the entrance of {c['dungeon']}.|r"])
+            # A kill step whose mobs are 3 or more levels above the level there says so, as the zone guides' own steps do
+            # (band_lines, which runs before the parts are put in): against the part's level or the host guide's
+            # arrival level, whichever is lower (the grind stop before the part may not have been played to its end)
+            if not _NPC_BY_NAME:
+                for nid_ in sorted(NPC):
+                    nm2_ = clean(NPC[nid_].get("1"))
+                    if nm2_: _NPC_BY_NAME.setdefault(nm2_, []).append(nid_)
+            lv0_ = min(at_lvl, PI[host]["arrive"])
+            for sub in steps_:
+                mi_ = [i2_ for i2_, l_ in enumerate(sub) if re.match(r"\s*\.mob ", l_)]
+                if not mi_ or any(r_.search(l_) for l_ in sub for r_ in _BAND_SAID): continue
+                def placed_(nm2_):
+                    """the NPCs of that name with a spawn on record, those near the dungeon's band first (Forever re-uses
+                    names: a level 62 Techbot stands in Tanaris)"""
+                    ids_ = _NPC_BY_NAME.get(nm2_, [])
+                    ids_ = [i_ for i_ in ids_ if NPC[i_].get("7")] or ids_
+                    return [i_ for i_ in ids_ if lo_ - 5 <= (NPC[i_].get("5") or NPC[i_].get("4") or 0) <= hi_ + 5] or ids_
+                # per name the lowest top level of its namesakes (the dungeon's ordinary mob, not a harder copy of it)
+                top_ = max([min([lv_ for i_ in placed_(l_.split(".mob", 1)[1].strip())
+                                 for lv_ in [NPC[i_].get("5") or NPC[i_].get("4") or 0] if 0 < lv_ <= 63] or [0])
+                            for l_ in (sub[i2_] for i2_ in mi_)] or [0])
+                if top_ - lv0_ >= 3:
+                    sub.insert(mi_[0], f"    >>|cRXP_WARN_These mobs are {top_ - lv0_} levels above the plan level here.|r")
             kept_before |= own - zone_owned
             text_ = "\n".join("\n".join(l_) for l_ in steps_)
             for a_, b2_ in relabel.items(): text_ = re.sub(rf"(?<=[ ,]){re.escape(a_)}\b", b2_, text_)
