@@ -116,21 +116,27 @@ do
         local steps = frame and frame.activeSteps
         if type(steps) ~= "table" then return end
         for _, step in ipairs(steps) do
-            local kills, plan
+            -- a step with several objectives: the one whose mobs (n) include this kill, else the first
+            local kills, plan, named
             for _, el in ipairs(type(step) == "table" and step.elements or {}) do
                 if type(el.mobs) == "table" then
                     for _, m in ipairs(el.mobs) do
                         if type(m) == "string" and m:gsub("::%d+$", "") == name then kills = true end
                     end
                 end
-                if not plan and el.tag == "complete" and tonumber(el.questId) and tonumber(el.obj) then
+                if not named and el.tag == "complete" and tonumber(el.questId) and tonumber(el.obj) then
                     local key = fmt("%d:%d", math.abs(el.questId), el.obj)
                     local p = PLAN_STEPS[key]
                     if p and p.same then p = PLAN_STEPS[p.same] end
-                    if p and (p.k or 0) > 0 and (p.d or 0) > 0 then plan = p end
+                    if p and (p.k or 0) > 0 and (p.d or 0) > 0 then
+                        plan = plan or p
+                        for _, m in ipairs(type(p.n) == "table" and p.n or {}) do
+                            if m == name then named = p end
+                        end
+                    end
                 end
             end
-            if kills and plan then return plan end
+            if kills and plan then return named or plan end
         end
     end
 

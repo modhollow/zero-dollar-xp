@@ -8358,17 +8358,28 @@ if __name__ == "__main__":
                 base_lvl, base_xp = XP.get(v["id"], (v["lvl"], 0))
                 plan_q.append(f'  [{v["id"]}] = {{x = {st["xp"]}, l = {st["level"]}, q = {v["lvl"]}, g = {gi}, b = {base_xp}, ql = {base_lvl}, n = "{name}"}},')
         # kill and collect steps, keyed "quest:objective" as on the step's .complete line: mob level used by the plan (m), the
-        # database range (lo-hi), planned kills (k), the kill XP the plan counts (x) and what the kills pay at the plan level (d)
+        # database range (lo-hi), planned kills (k), the kill XP the plan counts (x) and what the kills pay at the plan level (d).
+        # The kills the plan makes on the way for an objective (its "On the way" box carries the same .complete line) are
+        # in its entry: the module reads one entry per objective, wherever its line is.
+        ow_obj_ = collections.defaultdict(lambda: [0, 0])
+        for P2_ in BUILT[n][0]["parts"]:
+            for t_ in P2_["steps"]:
+                for owq_, owi_, _j, own_, _w, owxp_ in t_.get("ow") or ():
+                    ow_obj_[(owq_, owi_)][0] += own_; ow_obj_[(owq_, owi_)][1] += owxp_
         for st in P["steps"]:
             if st["kind"] != "O" or st["q"] is None: continue
             mr = mob_range(st["o"])
-            if not (mr or st["kills"]): continue
+            owk_, owx_ = ow_obj_.pop((st["q"], st["o"]["idx"]), (0, 0))
+            if not (mr or st["kills"] or owk_): continue
             ids = st["o"].get("idxs") or [st["o"]["idx"]]
             key0 = f"{st['q']}:{ids[0]}"
             if key0 in plan_s_seen: continue
             plan_s_seen.add(key0)
+            # n: the mobs the objective counts, so the tracker can tell which of a step's objectives a kill is for
+            nm_ = [m for x_ in [st["o"]] + list(st["o"].get("subs") or ()) for m in dict.fromkeys(x_.get("mobs") or ()) if OKNAME(m)]
+            nm_ = f', n = {{{", ".join(chr(34) + m + chr(34) for m in dict.fromkeys(nm_))}}}' if nm_ else ""
             plan_s.append(f'  ["{key0}"] = {{g = {gi}, l = {st["level"]}, m = {round(st["o"]["moblvl"])}, lo = {mr[0] if mr else 0}, hi = {mr[1] if mr else 0}, '
-                          f'k = {st["kills"]}, x = {st["kxp"]}, d = {st.get("dxp", 0)}}},')
+                          f'k = {st["kills"] + owk_}, x = {st["kxp"] + owx_}, d = {st.get("dxp", 0) + owx_}{nm_}}},')
             for ix in ids[1:]:
                 if f"{st['q']}:{ix}" not in plan_s_seen:
                     plan_s_seen.add(f"{st['q']}:{ix}"); plan_s.append(f'  ["{st["q"]}:{ix}"] = {{g = {gi}, same = "{key0}"}},')
