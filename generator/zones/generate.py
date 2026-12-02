@@ -5230,6 +5230,8 @@ def emit_part(z, P, k, suggestions):
                 else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{left_}{note}|r")
             elif any(t.get("gone") for t in grp):
                 L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, this step skips itself.|r")
+            elif any(t.get("owcut") for t in grp):      # (the step stays for its other work, or for the kills it makes on the way itself)
+                L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, they are done.|r")
             for t in grp:
                 v, o = quests[t["q"]], t["o"]
                 # the addon rejects .complete without an objective number, so a merged step lists each one
