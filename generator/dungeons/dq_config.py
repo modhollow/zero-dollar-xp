@@ -167,10 +167,10 @@ ENTRANCE_NOTE = {
     16620: "The portal is in the basement of the large building on Alcaz Island, off the north-east coast of Dustwallow Marsh: "
            "from the dock take the hill path on the left. (Swimming to the island from the coast was not checked in play.)",
     1583: "Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its "
-          "door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in this guide). "
-          "Lines marked [UBRS] need that group.",
+          "door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in the Lower "
+          "Blackrock Spire guides). The Upper Blackrock Spire guides need that group.",
     2557: "Dire Maul is three instances. East is open; West and North need the Crescent Key (from Pusillin in East) or someone "
-          "who has it. Lines are marked with their wing.",
+          "who has it.",
     796: "Scarlet Monastery is four instances with their own doors: Graveyard, Library, Armory, Cathedral (the Cathedral door "
          "needs the key from the Library's end). Lines are marked with their wing.",
     2057: "The gate needs a Skeleton Key holder in the group (the key chain is in this guide before the run) or a rogue to open "
@@ -197,6 +197,13 @@ WINGS = {
            "Urok Doomhowl": "LBRS", "Halycon": "LBRS", "Gizrul the Slavener": "LBRS", "Quartermaster Zigris": "LBRS",
            "Shadow Hunter Vosh'gajin": "LBRS", "Bannok Grimaxe": "LBRS", "Spire Spider Egg": "LBRS", "Warosh": "LBRS",
            "Bijou": "LBRS", "Bijou's Belongings": "LBRS", "Scarshield Infiltrator": "LBRS"},
+}
+# dungeon -> its wings (tags of WINGS) in the order a group goes through them, with the menu name of each wing's guide.
+# Every run of such a dungeon becomes one guide per wing it visits; a line with no wing goes with the first wing of
+# its run. Dire Maul East is open and gives the Crescent Key that opens West and North (ENTRANCE_NOTE).
+WING_GUIDES = {
+    1583: [("LBRS", "Lower Blackrock Spire"), ("UBRS", "Upper Blackrock Spire")],
+    2557: [("East", "Dire Maul (East)"), ("West", "Dire Maul (West)"), ("North", "Dire Maul (North)")],
 }
 # quest -> line on the step where the chain continues outside this guide (and follow-ups left as notes)
 CONTINUES = {

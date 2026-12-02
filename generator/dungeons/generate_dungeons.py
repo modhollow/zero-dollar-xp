@@ -751,9 +751,14 @@ def schedule(info):
 
     The first run comes as early as it can: before it, only what its quests need is done, plus anything the walk passes
     anyway (within EXTRA_YD). Chains that go through another dungeon are prepared before the LAST run this dungeon's own
-    chains force, so they share that run instead of adding one. Each open-world block is then shortened."""
+    chains force, so they share that run instead of adding one. Each open-world block is then shortened.
+
+    info["split"] (a dungeon whose runs become guides of their own, split_units): before a run, only the work for that
+    run's own quests; after a run that another follows, the hand-ins of what it finished, so that each run's guide
+    hands in its own quests."""
     did = info["id"]
     acts = info["acts"]
+    split = bool(info.get("split"))
     dd = D.DUNG.get(did) or {}
     def epos(l): return loc_pos(Loc("world", area=l[0], x=l[1], y=l[2]))
     ent = epos(dd["locs"][0]) if dd.get("locs") else None
@@ -802,14 +807,15 @@ def schedule(info):
             """Open-world work before a run: what the run's quests need, and every pickup and open-world objective of
             the dungeon's own quests that can be done by now (their hand-ins wait until after)."""
             memo = {}
+            qn = {acts[k].q for k in N}
             own = {a.key for a in remaining.values() if a.q in info["coreset"] and a.kind in ("accept", "obj") and worldish(a)
-                   and pure_world(a.key, memo)}
+                   and pure_world(a.key, memo) and (not split or a.q in qn)}
             return world_ancestors(N) | own | world_ancestors(own)
-        def block(allowed, end):
+        def block(allowed, end, extras=True, post=False):
             """Do the allowed open-world actions (None = all), nearest first, then shorten; then add whatever else the
-            walk passes within EXTRA_YD."""
+            walk passes within EXTRA_YD (extras)."""
             before, start = set(done), state["cur"]
-            seg = dict(kind="out", acts=[])
+            seg = dict(kind="out", acts=[], post=post)
             while True:
                 pool = [a for a in avail() if worldish(a) and (allowed is None or a.key in allowed)]
                 if not pool: break
@@ -822,7 +828,7 @@ def schedule(info):
                 take(pick, seg)
                 if act_pos(pick) is not None and not act_who(pick): state["cur"] = act_pos(pick)
             seq = optimize(seg["acts"], start, end, before) if seg["acts"] else []
-            if allowed is not None:
+            if allowed is not None and extras:
                 grew = True
                 while grew:
                     grew = False
@@ -856,6 +862,15 @@ def schedule(info):
                 for a in sorted(more, key=lambda a: ({"accept": 0, "obj": 1, "turnin": 2}[a.kind], a.q)): take(a, seg)
             if seg["acts"]: segs.append(seg)
             return bool(seg["acts"])
+        def after_run():
+            """(split) another run follows: hand in what this run finished (with what is left of it outside) and
+            whatever else is ready to hand in, nothing else on the way"""
+            if not split or not any(is_own(a) for a in remaining.values()): return
+            ran = {a.q for a in segs[-1]["acts"]}
+            close = {q for q in ran if ("turnin", q, "") in remaining and worldish(acts[("turnin", q, "")])}
+            post = {k for k, a in remaining.items() if worldish(a) and
+                    ((a.q in close and a.kind in ("obj", "turnin")) or (a.kind == "turnin" and a.deps <= done))}
+            if post: block(post, None, extras=False, post=True)
         guard = 0
         while remaining and guard < 300:
             guard += 1
@@ -866,7 +881,7 @@ def schedule(info):
             last_forced = state["runs"] >= info.get("forced_runs", 1) - 1
             if N and not (F and last_forced):
                 block(run_prep(N), ent)
-                if inside_segment("run", is_own): state["runs"] += 1; state["cur"] = ent or state["cur"]
+                if inside_segment("run", is_own): state["runs"] += 1; state["cur"] = ent or state["cur"]; after_run()
                 continue
             if F:
                 # the other dungeon whose part needs the least open-world work first
@@ -878,7 +893,7 @@ def schedule(info):
                 continue
             if N:
                 block(run_prep(N), ent)
-                if inside_segment("run", is_own): state["runs"] += 1; state["cur"] = ent or state["cur"]
+                if inside_segment("run", is_own): state["runs"] += 1; state["cur"] = ent or state["cur"]; after_run()
                 continue
             if not block(None, None): break
         return segs, list(remaining.values()), state["runs"], state["walk"]
@@ -897,22 +912,112 @@ def schedule(info):
     info["travel"] = info["walk"]
     return info
 
-def plan_dungeon(did):
+def plan_dungeon(did, split=False):
     """Build and order a guide; then test each optional lead-in against the route and leave out the ones that cost a trip."""
-    info = schedule(build(did))
+    def sched(drop_):
+        i_ = build(did, drop_)
+        i_["split"] = split
+        return schedule(i_)
+    info = sched({})
     drop = {}
     for _round in range(6):
         changed = False
         for c in sorted(info["crumbs"], key=lambda x: (D.XP.get(x, (0, 0))[1], x)):
             t_drop = dict(drop); t_drop[c] = ""
-            trial = schedule(build(did, t_drop))
+            trial = sched(t_drop)
             extra = info["walk"] - trial["walk"]
             if extra > EXTRA_YD and trial["runs"] <= info["runs"]:
                 drop[c] = "it adds about %s yards of travel for %s" % (fmt_xp(int(round(extra, -2))), ("%s XP" % fmt_xp(xp_of(c))) if xp_of(c) else "no XP on record")
-                info = schedule(build(did, drop)); changed = True
+                info = sched(drop); changed = True
                 break
         if not changed: break
     return info
+
+# =============================================================== one guide per run
+def obj_names(o):
+    """The names an objective goes by: its own, its NPCs or objects, and what drops its item."""
+    out = [o.get("name")]
+    for i_ in o.get("ids") or []:
+        rec = (D.O if o["kind"] == "object" else D.N).get(i_) or {}
+        out.append(clean(rec.get("1")))
+    out += [t_[2] for t_ in o.get("srcs") or []]
+    return out
+
+def wing_of(did, acts_):
+    """The wing (dq_config.WINGS) of one quest's lines in a run, by the NPCs, objects and items they name; None if none."""
+    w = CFG.WINGS.get(did, {})
+    names = [a.loc.name for a in acts_ if a.kind in ("accept", "turnin")] + \
+            [n_ for a in acts_ if a.kind == "obj" for o in a.part["objs"] for n_ in obj_names(o)]
+    return next((w[n_] for n_ in names if n_ and n_ in w), None)
+
+def split_units(info):
+    """The guides of one dungeon: one per run, and in a dungeon with wings (dq_config.WING_GUIDES) one per wing a run
+    visits. Each action goes with its run: the work before a run with that run, the hand-ins after it (and everything
+    after the last run) with that run. Within a run, a quest's lines go with its wing (no wing: the run's first wing);
+    work before the run with the first wing whose lines need it, work after it with the last wing it follows from. No
+    action goes in an earlier guide than one it needs, so the guides, played in order (#next), keep every dependency.
+    -> [dict(run, wing, segs)] in play order."""
+    did, segs, acts = info["id"], info["segs"], info["acts"]
+    wl = [t_ for t_, _n in CFG.WING_GUIDES.get(did, [])]
+    runs = [i for i, s in enumerate(segs) if s["kind"] == "run"]
+    if not runs: return [dict(run=0, wing=None, segs=segs)]
+    seg_run = {}
+    for i, s in enumerate(segs):
+        if s["kind"] == "run": seg_run[i] = runs.index(i)
+        elif s.get("post") or not any(r > i for r in runs): seg_run[i] = max([runs.index(r) for r in runs if r < i] or [0])
+        else: seg_run[i] = runs.index(min(r for r in runs if r > i))
+    qw, dflt = {}, {}
+    for i in runs:
+        k = runs.index(i)
+        byq = collections.OrderedDict()
+        for a in segs[i]["acts"]: byq.setdefault(a.q, []).append(a)
+        for q, lst in byq.items():
+            w_ = wing_of(did, lst) if wl else None
+            qw[(k, q)] = wl.index(w_) if w_ in wl else None
+        present = sorted(v for (k2, _q), v in qw.items() if k2 == k and v is not None)
+        dflt[k] = present[0] if present else 0
+        for q in byq:
+            if qw[(k, q)] is None: qw[(k, q)] = dflt[k]
+    in_run = {a.key: runs.index(i) for i in runs for a in segs[i]["acts"]}
+    rev = collections.defaultdict(set)
+    for k_, a in acts.items():
+        for d_ in a.deps: rev[d_].add(k_)
+    def reach(start, nxt, k):
+        """the wings of run k's actions reached from start (following nxt)"""
+        out, seen, stack = set(), {start}, [start]
+        while stack:
+            for y in nxt(stack.pop()):
+                if y in seen or y not in acts: continue
+                seen.add(y); stack.append(y)
+                if in_run.get(y) == k: out.add(qw[(k, acts[y].q)])
+        return out
+    U = {}
+    for i, s in enumerate(segs):
+        k = seg_run[i]
+        for a in s["acts"]:
+            if s["kind"] == "run" or (k, a.q) in qw: U[a.key] = (k, qw[(k, a.q)])
+            elif s.get("post") or i > runs[k]:
+                ws = reach(a.key, lambda x: acts[x].deps, k)
+                U[a.key] = (k, max(ws) if ws else dflt[k])
+            else:
+                ws = reach(a.key, lambda x: rev[x], k)
+                U[a.key] = (k, min(ws) if ws else dflt[k])
+    for s in segs:                                     # never before an action it needs (the segments are in play order)
+        for a in s["acts"]:
+            for d_ in a.deps:
+                if d_ in U and U[d_] > U[a.key]: U[a.key] = U[d_]
+    with_run = sorted({U[a.key] for i in runs for a in segs[i]["acts"]})
+    for k_, u in list(U.items()):                      # a guide needs a run: work left without one goes to the next
+        if u not in with_run:
+            U[k_] = next((v for v in with_run if v > u), with_run[-1])
+    units = []
+    for u in with_run:
+        pieces = []
+        for s in segs:
+            sel = [a for a in s["acts"] if U[a.key] == u]
+            if sel: pieces.append(dict(s, acts=sel))
+        units.append(dict(run=u[0], wing=wl[u[1]] if wl else None, segs=pieces))
+    return units
 
 # =============================================================== writing steps
 TALK = "|Tinterface/worldmap/chatbubble_64grey.blp:20|t"
@@ -932,13 +1037,17 @@ def npc_rule(loc):
     return V.rule(loc.id)
 
 class Writer:
-    def __init__(self, info):
+    def __init__(self, info, level0, display, wing=None, nlab=0):
+        """One guide: level0 its level step, display its dungeon or wing name, wing the WINGS tag of a wing's guide;
+        nlab the side-step labels the dungeon's earlier guides used (labels stay unique across a dungeon's guides)."""
         self.i, self.L, self.steps = info, [], 0
         self.zone = None
         self.hinted = False
         self.abbr = "dq%d" % info["id"]
-        self.level0 = info["level0"]
-        self.pending, self.pending_who, self.nlab = [], [], 0
+        self.level0 = level0
+        self.display = display
+        self.wing_tag = "|cRXP_WARN_[%s]|r " % wing if wing else ""
+        self.pending, self.pending_who, self.nlab = [], [], nlab
         self.verdict_steps = []           # (step number, NPC name, kind) for the notes file
         # quests started or finished at an NPC that needs a standing or a condition: their other steps say so
         self.gated_start, self.gated_end = {}, {}
@@ -1437,15 +1546,15 @@ class Writer:
         step to tick when the group is finished inside, which closes it. A race or class quest has its lines in a step
         of its own beside it, shown only to those characters. So a character sees at most three steps in a run: the
         run's step, the one for their race or class, and the tick. Side steps still open are closed before it."""
-        info, did, name = self.i, self.i["id"], self.i["name"]
-        n, runs = seg["n"], info["runs"]
+        info, did, name = self.i, self.i["id"], self.display
+        n = seg["n"]
         label = "%s_run%d" % (self.abbr, n)
         if self.pending: self.flush()
         gl = []
         for (a, x, y) in info["entrance"][:2]:
             m = D.AREA2MAP.get(a)
             if m: gl.append(".goto %d,%.1f,%.1f%s" % (m, x, y, "" if not gl else ",0"))
-        header = gl + [">>|cRXP_WARN_%s: %s|r" % ("Run %d of %d" % (n, runs) if runs > 1 else "The run", name)]
+        header = gl + [">>|cRXP_WARN_The run: %s|r" % name]
         byq = collections.OrderedDict()
         for a in seg["acts"]: byq.setdefault(a.q, []).append(a)
         # a lead-in handed in to the NPC that gives its follow-up in this run: hand-in first, with the follow-up's lines
@@ -1485,7 +1594,7 @@ class Writer:
             if len(k_) > 1: RUN_NOTES.append("%s run %d: one character sees %d race or class steps (%s)" % (name, n, len(k_), ", ".join(k_)))
         for i_, w_ in enumerate(whos or [run_who]):
             parts_, verdicts = groups.get(w_, ([], []))
-            seen_, body, at_ = set(), [], ""
+            seen_, body, at_ = set(), [], self.wing_tag       # (a wing's own guide: no line for its own wing)
             for wg_, lines in parts_:
                 if wg_ and wg_ != at_ and lines: body.append(">>" + wg_.strip()); at_ = wg_
                 for l_ in lines:
@@ -1496,16 +1605,16 @@ class Writer:
             for nm_, kind_ in verdicts: self.verdict_steps.append((self.steps + 1, nm_, kind_))
             self.step(["#completewith " + label] + (header if i_ == 0 or "" not in groups else []) + body, w_)
         self.step(["#label " + label,
-                   "+Tick this when you are finished inside %s%s; what is not done stays in your quest log" % (name, " (run %d)" % n if runs > 1 else "")], run_who)
+                   "+Tick this when you are finished inside %s; what is not done stays in your quest log" % name], run_who)
         self.zone, self.where_who, self.dirty = None, {}, False
         self.hinted = False
         self.after_run = True
 
-def standing_lines(info):
+def standing_lines(info, segs):
     """One overview line per standing the guide's quest givers and takers need (NPC verdicts, faction_rules.json):
     who needs it, which quests, how far short the leveling guides leave a character, and where sources disagree."""
     by = collections.OrderedDict()
-    for seg in info["segs"]:
+    for seg in segs:
         for a in seg["acts"]:
             if a.kind not in ("accept", "turnin"): continue
             r = npc_rule(a.loc)
@@ -1528,42 +1637,97 @@ def standing_lines(info):
 # reasons for leaving a quest out that the overview names (the rest are listed in DUNGEON-GUIDES.md)
 SHOWN_REJECTS = ("class quest", "needs a profession", "needs reputation", "Dungeon Set 2", "needs level 60")
 
-def write_guide(info):
+def plan_units(did):
+    """A dungeon's plan and its guides: one guide, or one per run (and per wing) where it has more (split_units)."""
+    info = plan_dungeon(did)
+    if len(split_units(info)) > 1:
+        info = plan_dungeon(did, True)
+    info["units"] = split_units(info)
+    name, band = info["name"], info["band"]
+    prev, prev_sort, n = None, None, 0
+    for u in info["units"]:
+        seen_ = set(a.q for s_ in u["segs"] for a in s_["acts"])
+        u["quests"] = [q for q in info["quests"] if q in seen_]
+        everyone = [q for q in u["quests"] if not W.tag(q)]
+        reqs = [D.Q[q].get("4") or 1 for q in everyone]
+        lv = min(band[0], max(reqs)) if reqs else (prev if prev is not None else band[0])
+        u["level0"] = lv if prev is None else max(lv, prev)
+        # its place in the menu: the level at which every quest it picks up can be taken (within the dungeon's band)
+        acc = [D.Q[a.q].get("4") or 1 for s_ in u["segs"] for a in s_["acts"] if a.kind == "accept" and not W.tag(a.q)]
+        srt = max([u["level0"]] + [min(band[1], x) for x in acc])
+        u["sort"] = srt if prev_sort is None else max(srt, prev_sort)
+        prev, prev_sort = u["level0"], u["sort"]
+        u["display"] = dict(CFG.WING_GUIDES.get(did, [])).get(u["wing"], name)
+        for s_ in u["segs"]:
+            if s_["kind"] == "run": n += 1; s_["n"] = n                # run labels unique across the dungeon's guides
+    info["level0"] = info["units"][0]["level0"]
+    return info
+
+def entrance_needed(u):
+    """A guide that picks a quest up, does its work in the run and hands it in at the same spot, with no step in
+    between that goes elsewhere (a later run's guide starts like that): it needs a step to the entrance, or nothing
+    but side steps would stand between the pickup and the hand-in."""
+    segs_ = u["segs"]
+    ri = next((i for i, s in enumerate(segs_) if s["kind"] == "run"), None)
+    if ri is None: return False
+    before = [a for s in segs_[:ri] for a in s["acts"]]
+    after = [a for s in segs_[ri + 1:] for a in s["acts"]]
+    ran = {a.q for a in segs_[ri]["acts"] if a.kind == "obj"}
+    for i, a in enumerate(before):
+        if a.kind != "accept" or a.loc.cls != "world" or a.q not in ran or act_who(a): continue
+        t = next((b for b in after if b.kind == "turnin" and b.q == a.q and b.loc.cls == "world"), None)
+        pa, pt = act_pos(a), act_pos(t) if t else None
+        if pa is None or pt is None or dist(pa, pt) > 100.0: continue
+        between = before[i + 1:] + after[:after.index(t)]
+        if not any(act_pos(b) is not None and not act_who(b) and dist(act_pos(b), pa) > 100.0 for b in between): return True
+    return False
+
+def write_unit(info, ui, nlab):
+    """One guide of a dungeon (info["units"][ui]): overview, level step, its open-world work, its run, its hand-ins."""
     did, name, band = info["id"], info["name"], info["band"]
-    quests, core = info["quests"], info["core"]
+    units = info["units"]
+    u = units[ui]
+    first, last = ui == 0, ui == len(units) - 1
+    quests = u["quests"]
+    core = [q for q in info["core"] if q in quests]
     limited = [q for q in quests if W.tag(q)]                   # race- or class-limited: steps shown only to them
     everyone = [q for q in quests if not W.tag(q)]
     reqs = [D.Q[q].get("4") or 1 for q in everyone] or [band[0]]
-    level0 = min(band[0], max(reqs)) if reqs else band[0]
-    info["level0"] = level0
-    w = Writer(info)
+    level0 = u["level0"]
+    w = Writer(info, level0, u["display"], u["wing"], nlab)
     sub = "13-29" if band[0] < 28 else ("30-49" if band[0] < 48 else "50-60")
     # '#forever': LoadGuide (GuideLoader.lua:661-681) enables an embedded guide only when its header holds
     # '#' .. addon.game, which is "FOREVER" on the Forever client (RXPGuides.lua:204-207). Without it no guide loads.
-    head = ["#forever", "#name %d-%d %s" % (band[0], band[1], name), "#group " + GROUP, "#subgroup Dungeons %s" % sub, ""]
+    # '#zdxdungeon': the dungeon and its band, read by the zone guide generator (its dungeon parts); the addon keeps it
+    # as an unused field of the guide. '#next': the dungeon's next guide, opened when this one is finished.
+    head = ["#forever", "#name " + u["title"], "#group " + GROUP, "#subgroup Dungeons %s" % sub,
+            "#zdxdungeon %d-%d %s" % (band[0], band[1], name)] + (["#next " + units[ui + 1]["title"]] if not last else []) + [""]
     fol = info.get("follow", {})
     known = [xp_of(q) for q in everyone if xp_of(q)]
     unknown = len(everyone) - len(known)
     core_e = [q for q in core if q in everyone and q not in fol]
     pre = [q for q in everyone if q not in info["coreset"] and q not in info["crumbs"]]
     fol_e = [q for q in everyone if q in fol]
+    crumbs = [q for q in quests if q in info["crumbs"]]
+    disp = u["display"]
     # ---- overview (needs one tick, so it is read once)
     def pl(n, one, many): return "%d %s" % (n, one if n == 1 else many)
-    if not quests:
+    if not info["quests"]:
         lines = [">>|cRXP_WARN_%s (dungeon level %d-%d): the database has no quest here that an Alliance character of any class can do.|r" % (name, band[0], band[1])]
     else:
         if not everyone:
             lines = [">>|cRXP_WARN_%s quests (Alliance). Dungeon level %d-%d.|r No quest here that every Alliance character can take; "
-                     "the quests below are for some races or classes only." % (name, band[0], band[1])]
-        else: lines = [">>|cRXP_WARN_%s quests (Alliance). Dungeon level %d-%d.|r %s%s%s%s. %s%s" % (
-            name, band[0], band[1], pl(len(core_e), "quest for the dungeon", "quests for the dungeon"),
+                     "the quests below are for some races or classes only." % (disp, band[0], band[1])]
+        else: lines = [">>|cRXP_WARN_%s quests (Alliance). Dungeon level %d-%d.|r %s%s%s%s. %s" % (
+            disp, band[0], band[1], pl(len(core_e), "quest for the dungeon", "quests for the dungeon"),
             ", " + pl(len(pre), "quest that has to be done first", "quests that have to be done first") if pre else "",
             ", " + pl(len(fol_e), "follow-up after the dungeon", "follow-ups after the dungeon") if fol_e else "",
-            ", " + pl(len(info["crumbs"]), "optional lead-in", "optional lead-ins") if info["crumbs"] else "",
-            "Known quest XP: %s%s." % (fmt_xp(sum(known)), " (%s no XP on record)" % pl(unknown, "quest has", "quests have") if unknown else "") if known else "No XP on record for these quests.",
-            " Needs %d runs to finish everything." % info["runs"] if info["runs"] > 1 else "")]
-    if quests: lines.append(">>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it")
-    if quests and did in CFG.ENTRANCE_NOTE: lines.append(">>|cRXP_WARN_Entrance:|r %s" % lua_safe(CFG.ENTRANCE_NOTE[did]))
+            ", " + pl(len(crumbs), "optional lead-in", "optional lead-ins") if crumbs else "",
+            "Known quest XP: %s%s." % (fmt_xp(sum(known)), " (%s no XP on record)" % pl(unknown, "quest has", "quests have") if unknown else "") if known else "No XP on record for these quests.")]
+    if not first:
+        lines.append(">>|cRXP_WARN_Do %s first:|r this guide goes on from where it ends." % units[ui - 1]["title"])
+    if info["quests"]: lines.append(">>|cRXP_WARN_Nothing in this guide skips itself.|r A step ends when you do it or tick it")
+    if info["quests"] and did in CFG.ENTRANCE_NOTE: lines.append(">>|cRXP_WARN_Entrance:|r %s" % lua_safe(CFG.ENTRANCE_NOTE[did]))
     if limited:
         # class and race quests: their steps carry the addon's filter and show only to that character
         by = collections.OrderedDict()
@@ -1575,21 +1739,23 @@ def write_guide(info):
         for o in info["bring"].get(q, []):
             bring.append("%s{icon:%d}[|cRXP_LOOT_%s|r] (%s)" % ("%dx " % o["count"] if o.get("count") else "", o["ids"][0], lua_safe(o["name"]), qname(q)))
     if bring: lines.append(">>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r " + "; ".join(bring[:10]))
-    if info["blocked"]:
-        lines.append(">>|cRXP_WARN_Cannot be done from this guide:|r " + "; ".join("%s (%s)" % (qname(q), lua_safe(why)) for q, why in info["blocked"][:6]) +
-                     (" and %d more" % (len(info["blocked"]) - 6) if len(info["blocked"]) > 6 else ""))
-    inq = set(quests)
-    cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith(SHOWN_REJECTS) or q in CFG.DROP or q in CFG.MOVED.get(did, {}))]
-    if cls:
-        lines.append(">>|cRXP_WARN_Not in this guide:|r " + "; ".join("%s (%s)" % (qname(q), r.replace("class quest (", "").rstrip(")") if r.startswith("class quest") else r) for q, r in cls[:8]) +
-                     (" and %d more" % (len(cls) - 8) if len(cls) > 8 else ""))
-    if info["skipped"]:
-        lines.append(">>|cRXP_WARN_Left out as out of the way:|r " + "; ".join("%s%s" % (qname(q), xp_note(q)) for q, _ in info["skipped"][:6]))
-    lines += standing_lines(info)
-    lines.append("+Tick this to start" if quests else "+Tick this to close the guide")
+    if first:
+        # what the dungeon's guides leave out: in its first guide
+        if info["blocked"]:
+            lines.append(">>|cRXP_WARN_Cannot be done from this guide:|r " + "; ".join("%s (%s)" % (qname(q), lua_safe(why)) for q, why in info["blocked"][:6]) +
+                         (" and %d more" % (len(info["blocked"]) - 6) if len(info["blocked"]) > 6 else ""))
+        inq = set(info["quests"])
+        cls = [(q, r) for q, r in info["rejected"] if q not in inq and (r.startswith(SHOWN_REJECTS) or q in CFG.DROP or q in CFG.MOVED.get(did, {}))]
+        if cls:
+            lines.append(">>|cRXP_WARN_Not in this guide:|r " + "; ".join("%s (%s)" % (qname(q), r.replace("class quest (", "").rstrip(")") if r.startswith("class quest") else r) for q, r in cls[:8]) +
+                         (" and %d more" % (len(cls) - 8) if len(cls) > 8 else ""))
+        if info["skipped"]:
+            lines.append(">>|cRXP_WARN_Left out as out of the way:|r " + "; ".join("%s%s" % (qname(q), xp_note(q)) for q, _ in info["skipped"][:6]))
+    lines += standing_lines(info, u["segs"])
+    lines.append("+Tick this to start" if info["quests"] else "+Tick this to close the guide")
     w.step(lines)
-    if not quests:
-        return head, w, level0
+    if not info["quests"]:
+        return head, w
     mx = max(reqs)
     if mx <= band[0]:
         txt = "the lowest level at which every quest here can be taken%s" % ("" if level0 >= band[0] else " (the dungeon itself is meant for %d and up)" % band[0])
@@ -1601,20 +1767,28 @@ def write_guide(info):
             low, ", ".join(qname(q) for q in high[:3]) + (" and %d more" % (len(high) - 3) if len(high) > 3 else ""),
             "s" if len(high) == 1 else "", "s" if len(high) == 1 else "", "its" if len(high) == 1 else "their")
     w.step([".xp %d >>Reach level %d: %s" % (level0, level0, txt)])
-    seen_run = False
-    for seg in info["segs"]:
+    seen_run = not first
+    go_in = len(units) > 1 and bool(info["entrance"]) and D.AREA2MAP.get(info["entrance"][0][0]) and entrance_needed(u)
+    for seg in u["segs"]:
         if seg["kind"] == "out": w.out_segment(seg, seen_run)
         elif seg["kind"] == "foreign": w.foreign_segment(seg)
-        else: w.run_segment(seg); seen_run = True
-    if info["stuck"]:
+        else:
+            if go_in:
+                # the run's own arrow is on a side step: a plain step to the entrance (it closes on arrival)
+                a_, x_, y_ = info["entrance"][0]
+                w.step([".goto %d,%.1f,%.1f,20 >>Go to the entrance of %s" % (D.AREA2MAP[a_], x_, y_, disp)])
+            w.run_segment(seg); seen_run = True
+    if last and info["stuck"]:
         qs = sorted({a.q for a in info["stuck"]})
         w.step([">>|cRXP_WARN_The guide could not place these (data missing):|r " + "; ".join(qname(q) for q in qs[:8]), "+Tick this to finish"])
     if w.pending:
         # side steps still open: the guide's last step cannot close them (the guide is never past its last step),
         # so one step before it does
         w.flush()
-    w.step([">>|cRXP_WARN_%s is finished.|r Anything you skipped is still in your quest log" % name, "+Tick this to close the guide"])
-    return head, w, level0
+    if last: w.step([">>|cRXP_WARN_%s is finished.|r Anything you skipped is still in your quest log" % disp, "+Tick this to close the guide"])
+    else: w.step([">>|cRXP_WARN_%s is finished.|r Anything you skipped is still in your quest log. Next: %s" % (disp, units[ui + 1]["title"]),
+                  "+Tick this to close the guide"])
+    return head, w
 
 def write_report(guides, build_id):
     R = []
@@ -1622,10 +1796,11 @@ def write_report(guides, build_id):
     R.append("Built from the QuestieDB data for WoW Forever (source checkout at the commit named in the repository README).")
     R.append("The file is `CustomDungeonGuides.lua`, group **%s** in the guide menu. Build `%s`.\n" % (GROUP, build_id))
     R.append("## How a guide runs\n")
+    R.append("Each guide is one run through its dungeon: a dungeon that takes more runs has a guide per run, and Blackrock Spire and Dire Maul have a guide per wing a run goes through. The menu lists them in play order, numbered (lowest level first within each of the three level groups); a dungeon's next guide opens when its guide is finished, and says which guide to do first.\n")
     R.append("1. An overview step (tick it once), then a level step: the lowest level at which every quest in the guide can be taken.")
     R.append("2. Open-world steps: every pickup, and every quest that has to be done first, in travel order. A quest that needs a higher level than the guide's level step has its own level line in its pickup step.")
     R.append("3. The run: one step with every pickup, objective and hand-in inside, one line each (each ticks itself; the objective lines show the game's own objective text), and a step to tick when you are finished inside, which closes it. A race or class quest of the run has a step of its own beside it, shown only to those characters. Side steps still open are closed by a step of their own before the run, and no more than two are open at once, so no more than three steps are on screen at any point. No step shows the quest text: the quest log has it.")
-    R.append("4. Hand-ins and whatever they unlock. If the dungeon's own chains need another run, the guide goes round again (Run 2 of 3, and so on).\n")
+    R.append("4. Hand-ins of what the run finished, and whatever they unlock. If the dungeon's own chains need another run, the next guide prepares and makes it.\n")
     R.append("Nothing skips itself. The addon's own skip conditions (`.isOnQuest`, `.isQuestComplete`, negative quest ids, level skips) are not used anywhere, so a step ends only when you do it or tick it. A hand-in you could not finish waits for you; tick it to move on, and the quest stays in your log.\n")
     R.append("## Install\n")
     R.append("The file goes in `World of Warcraft\\_forever_\\Interface\\AddOns\\RXPGuides\\`, and each of the four `.toc` files there (`RXPGuides.toc`, `RXPGuides_Vanilla.toc`, `RXPGuides_TBC.toc`, `RXPGuides_Mists.toc`) needs this as its last line:\n")
@@ -1648,23 +1823,28 @@ def write_report(guides, build_id):
     R.append("From the NPC verdicts in `confirm_data/` (`npc_confirmed.json`, `faction_rules.json`). Every talk step at such an NPC prints the requirement. Out in the world it is a side step that closes when you do the next step, so it cannot hold the guide; inside a dungeon it already was one. Steps of the same quests at other NPCs say whose quest it is.\n")
     R.append("| Guide | Step | NPC | Needs |")
     R.append("|---|---|---|---|")
-    for i, h, w in guides:
+    for i, u, h, w in guides:
         for n, nm, kind in w.verdict_steps:
             r = V.rule(next((a.loc.id for s_ in i["segs"] for a in s_["acts"] if a.loc.kind == "npc" and a.loc.name == nm), None))
-            R.append("| %d-%d %s | %d | %s | %s |" % (i["band"][0], i["band"][1], i["name"], n, nm, (r or {}).get("short", kind)))
+            R.append("| %s | %d | %s | %s |" % (u["title"], n, nm, (r or {}).get("short", kind)))
     R.append("")
     R.append("## The guides\n")
-    R.append("| Guide | Dungeon quests | Done first | Lead-ins | Runs | Steps | Known quest XP | Quests with no XP on record |")
-    R.append("|---|---|---|---|---|---|---|---|")
-    for i, h, w in guides:
-        known = [xp_of(q) for q in i["quests"] if xp_of(q)]
-        pre = [q for q in i["quests"] if q not in i["coreset"] and q not in i["crumbs"]]
-        R.append("| %d-%d %s | %d | %d | %d | %d | %d | %s | %d |" % (i["band"][0], i["band"][1], i["name"], len(i["core"]), len(pre), len(i["crumbs"]), i["runs"], w.steps,
-                 fmt_xp(sum(known)), len(i["quests"]) - len(known)))
-    tq = sum(len(i["quests"]) for i, h, w in guides)
-    R.append("\nTotal: %d guides, %d quest entries (a quest shared by two dungeons counts in both), %d steps.\n" % (len(guides), tq, sum(w.steps for i, h, w in guides)))
-    R.append("## What each guide cannot do\n")
-    for i, h, w in guides:
+    R.append("| Guide | Dungeon | Level | Dungeon quests | Done first | Lead-ins | Steps | Known quest XP | Quests with no XP on record |")
+    R.append("|---|---|---|---|---|---|---|---|---|")
+    for i, u, h, w in guides:
+        qs = u["quests"]
+        known = [xp_of(q) for q in qs if xp_of(q)]
+        pre = [q for q in qs if q not in i["coreset"] and q not in i["crumbs"]]
+        R.append("| %s | %d-%d %s | %d | %d | %d | %d | %d | %s | %d |" % (u["title"], i["band"][0], i["band"][1], i["name"], u["level0"],
+                 len([q for q in i["core"] if q in qs]), len(pre), len([q for q in qs if q in i["crumbs"]]), w.steps, fmt_xp(sum(known)), len(qs) - len(known)))
+    plans = []
+    for i, u, h, w in guides:
+        if i not in plans: plans.append(i)
+    tq = sum(len(i["quests"]) for i in plans)
+    R.append("\nTotal: %d guides for %d dungeons, %d quest entries (a quest shared by two dungeons counts in both), %d steps.\n" % (
+        len(guides), len(plans), tq, sum(w.steps for i, u, h, w in guides)))
+    R.append("## What each dungeon's guides cannot do\n")
+    for i in plans:
         out = []
         if not i["quests"]: out.append("- No quest in the database that an Alliance character of any class can do here.")
         foreign = sorted({dname(s_["dungeon"]) for s_ in i["segs"] if s_["kind"] == "foreign"})
@@ -1691,7 +1871,7 @@ def write_report(guides, build_id):
             "%s for %s%s" % (clean((D.I.get(it) or {}).get("1")), " and ".join(sorted({qname(q) for q in qs})),
                              " (two quests of this name)" if len({qname(q) for q in qs}) == 1 else "") for it, qs in sorted(sh.items())) + ".")
         if i["stuck"]: out.append("- Could not be placed at all: " + "; ".join(sorted({qname(a.q) for a in i["stuck"]})) + ".")
-        R.append("### %d-%d %s\n" % (i["band"][0], i["band"][1], i["name"]))
+        R.append("### %d-%d %s (%s)\n" % (i["band"][0], i["band"][1], i["name"], ", ".join(u["title"] for u in i["units"])))
         R += out or ["- Nothing noted."]
         R.append("")
     with open(os.path.join(OUT, "DUNGEON-GUIDES.md"), "w", encoding="utf-8", newline="\n") as f:
@@ -1699,19 +1879,37 @@ def write_report(guides, build_id):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    guides, report = [], []
-    for did in DUNGEONS:
-        info = plan_dungeon(did)
-        head, w, level0 = write_guide(info)
-        guides.append((info, head, w))
+    plans = [plan_units(did) for did in DUNGEONS]
+    # the menu's order: within each level group (subgroup), by the level at which a guide's quests can all be taken,
+    # then the dungeon table's order; a dungeon's guides keep their own order
+    def group_of(info): return 0 if info["band"][0] < 28 else (1 if info["band"][0] < 48 else 2)
+    entries = sorted((group_of(info), u["sort"], di, ui) for di, info in enumerate(plans) for ui, u in enumerate(info["units"]))
+    for n, (_g, _l, di, ui) in enumerate(entries, 1):
+        u = plans[di]["units"][ui]
+        u["number"], u["title"] = n, "%02d. %s" % (n, u["display"])
+    guides = []
+    for info in plans:
+        nlab = 0
+        for ui, u in enumerate(info["units"]):
+            head, w = write_unit(info, ui, nlab)
+            nlab = w.nlab
+            guides.append((info, u, head, w))
+    guides.sort(key=lambda g_: g_[1]["number"])
     body = []
-    for info, head, w in guides:
+    for info, u, head, w in guides:
         body.append("RXPGuides.RegisterGuide(WithIcons([[\n" + "\n".join(head + w.L) + "\n]]))\n")
     text = "\n".join(body)
     build_id = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
     header = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dungeon_header.lua"), encoding="utf-8").read()
-    names = "{" + ", ".join('["%s"] = "%d-%d %s"' % (i["name"], i["band"][0], i["band"][1], i["name"]) for i, h, w in guides) + "}"
-    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP).replace("@NAMES@", names)
+    # a saved guide name (an older build's "52-60 Blackrock Depths", or this form without its number) -> the guide it
+    # lands on: the dungeon's first guide, or the first guide of that wing
+    names = collections.OrderedDict()
+    for info in plans: names.setdefault(info["name"], info["units"][0]["title"])
+    for info in plans:
+        for u in info["units"]: names.setdefault(u["display"], u["title"])
+    names = "{" + ", ".join('["%s"] = "%s"' % kv for kv in names.items()) + "}"
+    every = "{" + ", ".join('["%s"] = true' % u["title"] for i, u, h, w in guides) + "}"
+    header = header.replace("@BUILD@", build_id).replace("@GROUP@", GROUP).replace("@NAMES@", names).replace("@ALL@", every)
     # what the game checks before it offers each quest, for AdaptiveQuests.lua (the zone guides write the same table,
     # with the zone generator's plan_pre.py; without that file the dungeon file is written without the table)
     pre_lua = ""
@@ -1723,20 +1921,23 @@ def main():
         pre_lua += "\n"
     with open(os.path.join(OUT, "CustomDungeonGuides.lua"), "w", encoding="utf-8", newline="\n") as f:
         f.write(header + "\n" + pre_lua + text)
+    steps_of = {u["title"]: w.steps for i, u, h, w in guides}
     json.dump([dict(id=i["id"], name=i["name"], band=i["band"], level0=i["level0"], core=i["core"], quests=i["quests"],
-                    crumbs={str(k): v for k, v in i["crumbs"].items()}, runs=i["runs"], steps=w.steps,
+                    crumbs={str(k): v for k, v in i["crumbs"].items()}, runs=i["runs"], steps=sum(steps_of[u["title"]] for u in i["units"]),
                     blocked=i["blocked"], rejected=i["rejected"], skipped=i["skipped"],
                     stuck=sorted({a.q for a in i["stuck"]}),
+                    guides=[dict(title=u["title"], run=u["run"] + 1, wing=u["wing"], level0=u["level0"], sort=u["sort"],
+                                 steps=steps_of[u["title"]], quests=u["quests"]) for u in i["units"]],
                     segs=[dict(kind=s["kind"], dungeon=s.get("dungeon"), acts=[(a.kind, a.q, a.loc.cls, a.loc.note) for a in s["acts"]]) for s in i["segs"]],
                     xp={str(q): xp_of(q) for q in i["quests"]}, names={str(q): qname(q) for q in i["quests"]})
-               for i, h, w in guides], open(os.path.join(OUT, "dungeon_plan.json"), "w", encoding="utf-8", newline="\n"), indent=1)
+               for i in plans], open(os.path.join(OUT, "dungeon_plan.json"), "w", encoding="utf-8", newline="\n"), indent=1)
     write_report(guides, build_id)
-    tot_q = sum(len(i["quests"]) for i, h, w in guides); tot_s = sum(w.steps for i, h, w in guides)
-    print("guides %d, quests %d, steps %d, build %s" % (len(guides), tot_q, tot_s, build_id))
-    for i, h, w in guides:
-        print("  %-28s core %2d  first %2d  lead-ins %d  runs %d  steps %3d  blocked %d  stuck %d" % (
-            i["name"], len(i["core"]), len([q for q in i["quests"] if q not in i["coreset"] and q not in i["crumbs"]]),
-            len(i["crumbs"]), i["runs"], w.steps, len(i["blocked"]), len(i["stuck"])))
+    tot_q = sum(len(i["quests"]) for i in plans); tot_s = sum(w.steps for i, u, h, w in guides)
+    print("guides %d (%d dungeons), quests %d, steps %d, build %s" % (len(guides), len(plans), tot_q, tot_s, build_id))
+    for i, u, h, w in guides:
+        print("  %-32s level %2d (sort %2d)  %-26s core %2d  quests %2d  steps %3d  blocked %d  stuck %d" % (
+            u["title"], u["level0"], u["sort"], i["name"], len([q for q in i["core"] if q in u["quests"]]), len(u["quests"]), w.steps,
+            len(i["blocked"]), len(i["stuck"])))
     for n_ in RUN_NOTES: print("  note: " + n_)
 
 if __name__ == "__main__":
