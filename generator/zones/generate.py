@@ -7066,10 +7066,12 @@ if __name__ == "__main__":
         dfile = open(src_, encoding="utf-8").read().replace("\r\n", "\n")
         db_ = open(f"{RXP_DIR}/DB/forever/db.lua", encoding="utf-8").read()
         tags = set(re.findall(r'\["([A-Z]+)"\]\s*=\s*\d+', db_.split("local dungeonList", 1)[1].split("}", 1)[0])) if "local dungeonList" in db_ else set()
+        # dungeon -> (band, its guides' texts in play order): a dungeon whose runs are guides of their own names itself
+        # and its band in '#zdxdungeon' (an older file: in '#name')
         dg = {}
         for m_ in re.finditer(r"RXPGuides\.RegisterGuide\(WithIcons\(\[\[\n(.*?)\]\]\)\)", dfile, re.S):
-            nm_ = re.search(r"^#name (\d+)-(\d+) (.+)$", m_.group(1), re.M)
-            if nm_: dg[nm_.group(3).strip()] = (int(nm_.group(1)), int(nm_.group(2)), m_.group(1))
+            nm_ = re.search(r"^#zdxdungeon (\d+)-(\d+) (.+)$", m_.group(1), re.M) or re.search(r"^#name (\d+)-(\d+) (.+)$", m_.group(1), re.M)
+            if nm_: dg.setdefault(nm_.group(3).strip(), (int(nm_.group(1)), int(nm_.group(2)), []))[2].append(m_.group(1))
         def quest_of(line):
             m_ = re.match(r"\s*\.(?:accept|turnin|complete) -?(\d+)", line) or re.match(r"\s*\.collect \d+,\d+,(\d+)", line)
             return int(m_.group(1)) if m_ else None
@@ -7300,8 +7302,16 @@ if __name__ == "__main__":
             if c["dungeon"] not in dg or c["tag"] not in tags:
                 say(f"(dungeon part {c['dungeon']}: " + ("no such dungeon guide" if c["dungeon"] not in dg else f"the addon knows no dungeon {c['tag']}") + "; left out)")
                 continue
-            lo_, hi_, body = dg[c["dungeon"]]
-            blocks = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
+            lo_, hi_, bodies = dg[c["dungeon"]]
+            # one part from all of the dungeon's guides: the first guide's opening and level steps, then every guide's own
+            # steps; the opening and level steps of the later guides and the closing step of all but the last are left out
+            blocks, opening_ = [], []
+            for gi_, body in enumerate(bodies):
+                bl_ = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
+                opening_.append(bl_[0])
+                if gi_ > 0: bl_ = [b_ for b_ in bl_[1:] if not re.match(r"step\n\s*\.xp \d+ >>Reach level ", b_)]
+                if gi_ < len(bodies) - 1: bl_ = bl_[:-1]
+                blocks += bl_
             every_ = [l_ for b_ in blocks[1:] if b_.split("\n")[0].strip() == "step" for l_ in b_.split("\n") if re.match(r"\s*\.turnin ", l_)]
             noxp_ = sum(1 for l_ in every_ if not re.search(r"\(\+[\d,]+ XP\b", l_))     # "(+285 XP)" or "(+285 XP; <who>)"
             if not every_ or noxp_ * 2 > len(every_):
@@ -7474,15 +7484,19 @@ if __name__ == "__main__":
                       f"{'' if pays_ else ': worth it if you have a group anyway'}). The times are assumed, not measured: "
                       f"{run_:.0f} min inside, {GROUP_MIN:.0f} min to form a group for each run, about {float(c.get('world_min', 0)):.0f} min "
                       f"of walking to the quest givers")
-            keep_ = [l_ for l_ in blocks[0].split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]
+            keep_ = []
+            for o_ in opening_:
+                for l_ in [l_ for l_ in o_.split("\n")[1:] if l_.startswith("    >>") and "skips itself" not in l_][1:]:
+                    if l_ not in keep_ and " first:|r this guide goes on from where it ends." not in l_: keep_.append(l_)
             intro = ["step",                         # '.dungeon TAG' with a text: the addon keeps it as the step's first line
                      f"    .dungeon {tag} >>|cRXP_WARN_With a group: {c['dungeon']} (dungeon level {lo_}-{hi_}), an optional part of the chain.|r These steps show "
                      f"because {c['dungeon']} is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave "
                      f"them out. Alone, skip it.",
                      f"    >>{len(turned)} quests: {worth_}.",
                      f"    >>Quests that a zone guide does, and quests that need those, are left out here "
-                     f"({c['dungeon'] if c['dungeon'].startswith('The ') else 'the ' + c['dungeon']} guide in group "
-                     f"{DUNGEON_GROUP} has them all); a step whose quests an earlier part also has closes by itself once they are handed in."] + \
+                     f"({c['dungeon'] if c['dungeon'].startswith('The ') else 'the ' + c['dungeon']} "
+                     f"{'guides' if len(bodies) > 1 else 'guide'} in group {DUNGEON_GROUP} {'have' if len(bodies) > 1 else 'has'} them all); "
+                     f"a step whose quests an earlier part also has closes by itself once they are handed in."] + \
                     keep_ + ["    +Tick this to start"]
             part = "\n".join(intro) + "\n" + text_
             out[i_] = t_[:at] + "\n" + part + t_[at:]
