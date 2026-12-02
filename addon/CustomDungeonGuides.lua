@@ -10,7 +10,7 @@
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "7166e9761df3"
+    local BUILD = "ae5805f862f1"
     local GROUP = "Zero Dollar XP Dungeon Quests (A)"
     -- dungeon or wing name -> the full name of its first guide (the number or an older build's level band is part of
     -- it): a saved guide whose name changed lands on that guide
@@ -1667,6 +1667,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 30-49
 #zdxdungeon 29-38 Gnomeregan
+#zdxrun 1
 #next 10. Gnomeregan
 
 step
@@ -1820,6 +1821,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 30-49
 #zdxdungeon 29-38 Gnomeregan
+#zdxrun 2
 
 step
     >>|cRXP_WARN_Gnomeregan quests (Alliance). Dungeon level 29-38.|r 1 quest for the dungeon, 1 follow-up after the dungeon. Known quest XP: 5,200.
@@ -4452,6 +4454,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 52-60 Blackrock Depths
+#zdxrun 1
 #next 23. Blackrock Depths
 
 step
@@ -4854,6 +4857,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 52-60 Blackrock Depths
+#zdxrun 2
 
 step
     >>|cRXP_WARN_Blackrock Depths quests (Alliance). Dungeon level 52-60.|r 6 quests for the dungeon. Known quest XP: 43,300.
@@ -5156,6 +5160,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 58-60 Scholomance
+#zdxrun 1
 #next 36. Scholomance
 
 step
@@ -5349,6 +5354,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 58-60 Stratholme
+#zdxrun 1
 #next 27. Stratholme
 
 step
@@ -5556,6 +5562,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 58-60 Stratholme
+#zdxrun 2
 #next 37. Stratholme
 
 step
@@ -5664,6 +5671,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 56-60 Dire Maul
+#zdxrun 1
 #next 30. Dire Maul (West)
 
 step
@@ -5821,6 +5829,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 56-60 Dire Maul
+#zdxrun 1
 #next 35. Dire Maul (North)
 
 step
@@ -5858,6 +5867,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 55-60 Blackrock Spire
+#zdxrun 1
 #next 32. Upper Blackrock Spire
 
 step
@@ -6017,6 +6027,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 55-60 Blackrock Spire
+#zdxrun 1
 #next 33. Lower Blackrock Spire
 
 step
@@ -6183,6 +6194,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 55-60 Blackrock Spire
+#zdxrun 2
 #next 34. Upper Blackrock Spire
 
 step
@@ -6380,6 +6392,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 55-60 Blackrock Spire
+#zdxrun 2
 
 step
     >>|cRXP_WARN_Upper Blackrock Spire quests (Alliance). Dungeon level 55-60.|r 3 quests for the dungeon, 13 quests that have to be done first. Known quest XP: 87,630.
@@ -6543,6 +6556,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 56-60 Dire Maul
+#zdxrun 1
 
 step
     >>|cRXP_WARN_Dire Maul (North) quests (Alliance). Dungeon level 56-60.|r 3 quests for the dungeon. Known quest XP: 21,500.
@@ -6591,6 +6605,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 58-60 Scholomance
+#zdxrun 2
 
 step
     >>|cRXP_WARN_Scholomance quests (Alliance). Dungeon level 58-60.|r 3 quests for the dungeon, 12 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 100,400.
@@ -6788,6 +6803,7 @@ RXPGuides.RegisterGuide(WithIcons([[
 #group Zero Dollar XP Dungeon Quests (A)
 #subgroup Dungeons 50-60
 #zdxdungeon 58-60 Stratholme
+#zdxrun 3
 
 step
     >>|cRXP_WARN_Stratholme quests (Alliance). Dungeon level 58-60.|r 3 quests for the dungeon, 5 quests that have to be done first, 1 follow-up after the dungeon. Known quest XP: 62,850.

@@ -1,13 +1,13 @@
 -- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: Eastern Kingdoms and Kalimdor.
 -- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
--- Built from generator 16a1d15a11bb and data 271bf7752635 (see report.json).
+-- Built from generator a121ca5b94f7 and data b03681cbcdf0 (see report.json).
 
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "33e6cd945bfb"
+    local BUILD = "a8bf79b77312"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
     local NAMES = {["1-11 Dun Morogh (mobs 1-11)"] = true, ["1-10 Elwynn Forest (mobs 1-11)"] = true, ["1-12 Teldrassil (mobs 1-12)"] = true, ["1-14 Zephras Isle (mobs 1-11)"] = true, ["11-16 Darkshore (mobs 9-20)"] = true, ["16-17 The Barrens (mobs 12-19)"] = true, ["17-18 Loch Modan (mobs 12-20)"] = true, ["19-20 Ashenvale (part 1 of 2, mobs 18-24)"] = true, ["21 Stonetalon Mountains (mobs 18-24)"] = true, ["22-23 Redridge Mountains (mobs 16-26)"] = true, ["24-26 Wetlands (mobs 20-30)"] = true, ["26-28 Duskwood (mobs 20-31)"] = true, ["29-30 Ashenvale (part 2 of 2, mobs 25-32)"] = true, ["31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38)"] = true, ["32 Thousand Needles (mobs 30-35)"] = true, ["33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38)"] = true, ["35 Swamp of Sorrows (mobs 35-37)"] = true, ["35 Badlands (part 1 of 2, mobs 35-42)"] = true, ["36 Desolace (mobs 30-39)"] = true, ["37 Dustwallow Marsh (mobs 36-40)"] = true, ["37 Arathi Highlands (mobs 30-40)"] = true, ["40 Badlands (part 2 of 2, mobs 41-43)"] = true, ["41-43 Riverglades (mobs 36-45)"] = true, ["45 Stranglethorn Vale (part 2 of 2, mobs 39-48)"] = true, ["45 Shen'dralas (mobs 41-43)"] = true, ["46 Feralas (mobs 41-49)"] = true, ["47 Tanaris (mobs 40-50)"] = true, ["47 The Hinterlands (mobs 40-48)"] = true, ["48 Searing Gorge (mobs 42-49)"] = true, ["49 Blasted Lands (mobs 45-52)"] = true, ["51 Felwood (mobs 47-56)"] = true, ["51 Azshara (mobs 45-54)"] = true, ["52 Un'Goro Crater (mobs 48-56)"] = true, ["54 Burning Steppes (mobs 50-57)"] = true, ["55-56 Western and Eastern Plaguelands (mobs 50-60)"] = true, ["56 Winterspring (mobs 53-59)"] = true, ["57-58 Mount Hyjal (mobs 55-60)"] = true, ["59 Silithus (mobs 54-61)"] = true, ["12-16 Westfall (mobs 9-20)"] = true}
     -- zone -> its guides in this file, {planned level, name}, part 1 first
@@ -35315,9 +35315,17 @@ step
     .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; Seal of Ascension, Seal of Ascension need a higher level and say so on their step
 step
     #dungeon LBRS
+    .goto 1447,79.3,73.7
+    >>|cRXP_WARN_Travel to Azshara|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    .accept 6804 >>Accept Poisoned Water
+    .accept 6805 >>Accept Stormers and Rumblers
+    .target Duke Hydraxis
+step
+    #dungeon LBRS
     .isQuestAvailable 4182
     .goto 1428,85.8,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
     .accept 4182 >>Accept Dragonkin Menace
     .target Helendis Riverhorn
@@ -35361,6 +35369,72 @@ step
     .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
     .accept 4183 >>Accept The True Masters
     .target Helendis Riverhorn
+step
+    #dungeon LBRS
+    .goto 1428,84.8,69.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4764 >>Accept Doomrigger's Clasp
+    .target Mayara Brightwing
+step
+    #dungeon LBRS
+    .goto 1423,54.0,68.7
+    .goto 1423,44.2,41.7,0
+    .goto 1423,62.7,27.2,0
+    .goto 1423,44.4,39.1,0
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
+    .complete 6804,1
+    .mob Discordant Surge
+    .mob Blighted Horror
+    .mob Plague Monstrosity
+step
+    #dungeon LBRS
+    .goto 1451,20.1,27.3
+    .goto 1451,21.9,12.4,0
+    .goto 1451,20.1,20.7,0
+    .goto 1451,26.1,12.8,0
+    .goto 1451,29.7,19.3,0
+    >>|cRXP_WARN_Travel to Silithus (Kalimdor)|r
+    .complete 6805,1
+    .complete 6805,2
+    .mob Dust Stormer
+    .mob Desert Rumbler
+step
+    #dungeon LBRS
+    .goto 1447,79.3,73.7
+    >>|cRXP_WARN_Travel to Azshara|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    .turnin 6805 >>Turn in Stormers and Rumblers (+6,000 XP)
+    .turnin 6804 >>Turn in Poisoned Water (+4,350 XP)
+    .xp 56 >>|cRXP_WARN_Needs level 56:|r Eye of the Emberseer cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 6821 >>Accept Eye of the Emberseer
+    .target Duke Hydraxis
+step
+    #dungeon LBRS
+    .isQuestTurnedIn 4809
+    .goto 1452,61.6,38.6
+    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Felnok Steelspring|r
+    .accept 4810 >>Accept Return to Tinkee
+    .target Felnok Steelspring
+step
+    #dungeon LBRS
+    .questcount 1,4810
+    .goto 1428,65.2,24.0
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    .turnin 4810 >>Turn in Return to Tinkee (+2,700 XP)
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Freezing cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4734 >>Accept Egg Freezing
+    .target Tinkee Steamboil
+step
+    #dungeon LBRS
+    .goto 1415,49.1,64.1
+    >>|cRXP_WARN_Travel to Blackrock Mountain|r
+    >>Get {icon:18987}[|cRXP_LOOT_Blackhand's Command|r] from |cRXP_ENEMY_Scarshield Quartermaster|r, then use it to start the quest
+    .collect 18987,1,7761
+    .accept 7761 >>Accept Blackhand's Command
+    .use 18987
 step
     #dungeon LBRS
     #completewith dq1583_s1_lbrs
@@ -35421,12 +35495,39 @@ step
     +Tick this when you are finished inside Lower Blackrock Spire; what is not done stays in your quest log
 step
     #dungeon LBRS
+    #completewith dq1583_run2_lbrs
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_The run: Upper Blackrock Spire|r
+    .xp 57 >>|cRXP_WARN_The Matron Protectorate:|r needs level 57
+    .accept 5160 >>Accept The Matron Protectorate (|cRXP_FRIENDLY_Awbee|r)
+    .target Awbee
+    .complete 4734,1
+    .complete 4764,1
+    .complete 6821,1
+    .mob Pyroguard Emberseer
+    .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP; click |cRXP_PICK_Drakkisath's Brand|r)
+step
+    #dungeon LBRS
+    #label dq1583_run2_lbrs
+    +Tick this when you are finished inside Upper Blackrock Spire; what is not done stays in your quest log
+step
+    #dungeon LBRS
     .goto 1428,65.9,21.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kibler|r
     >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4729 >>Turn in Kibler's Exotic Pets (+6,400 XP)
     .turnin 4862 >>Turn in En-Ay-Es-Tee-Why (+6,400 XP)
     .target Kibler
+step
+    #dungeon LBRS
+    .isOnQuest 4734
+    .goto 1428,65.2,24.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Egg Freezing is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
+    .target Tinkee Steamboil
 step
     #dungeon LBRS
     #completewith dq1583_s2_lbrs
@@ -35459,125 +35560,22 @@ step
     .target Magistrate Solomon
 step
     #dungeon LBRS
-    .goto 1447,79.3,73.7
-    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
-    .accept 6804 >>Accept Poisoned Water
-    .accept 6805 >>Accept Stormers and Rumblers
-    .target Duke Hydraxis
+    .isQuestAvailable 4184
+    .goto 1433,24.9,44.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
+    .accept 4184 >>Accept The True Masters
+    .target Magistrate Solomon
 step
     #dungeon LBRS
     .goto 1452,61.0,38.8
-    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Malyfous Darkhammer|r
     >>|cRXP_WARN_Only if you picked up Pip Quickwit, At Your Service! inside Blackrock Spire; otherwise tick this.|r
     .turnin 5047 >>Turn in Pip Quickwit, At Your Service! (+6,600 XP)
     .target Malyfous Darkhammer
 step
     #dungeon LBRS
-    .isQuestTurnedIn 4809
-    .goto 1452,61.6,38.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Felnok Steelspring|r
-    .accept 4810 >>Accept Return to Tinkee
-    .target Felnok Steelspring
-step
-    #dungeon LBRS
-    .goto 1428,84.7,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
-    .turnin 5089 >>Turn in General Drakkisath's Command (+6,600 XP)
-    .turnin 5002 >>Turn in Message to Maxwell (+6,400 XP)
-    .target Marshal Maxwell
-step
-    #dungeon LBRS
-    .goto 1428,84.8,69.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4764 >>Accept Doomrigger's Clasp
-    .target Mayara Brightwing
-step
-    #dungeon LBRS
-    .goto 1423,54.0,68.7
-    .goto 1423,44.2,41.7,0
-    .goto 1423,62.7,27.2,0
-    .goto 1423,44.4,39.1,0
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    .complete 6804,1
-    .mob Discordant Surge
-    .mob Blighted Horror
-    .mob Plague Monstrosity
-step
-    #dungeon LBRS
-    .goto 1451,20.1,27.3
-    .goto 1451,21.9,12.4,0
-    .goto 1451,20.1,20.7,0
-    .goto 1451,26.1,12.8,0
-    .goto 1451,29.7,19.3,0
-    >>|cRXP_WARN_Travel to Silithus (Kalimdor)|r
-    .complete 6805,1
-    .complete 6805,2
-    .mob Dust Stormer
-    .mob Desert Rumbler
-step
-    #dungeon LBRS
-    .goto 1447,79.3,73.7
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
-    .turnin 6805 >>Turn in Stormers and Rumblers (+6,000 XP)
-    .turnin 6804 >>Turn in Poisoned Water (+4,350 XP)
-    .xp 56 >>|cRXP_WARN_Needs level 56:|r Eye of the Emberseer cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 6821 >>Accept Eye of the Emberseer
-    .target Duke Hydraxis
-step
-    #dungeon LBRS
-    .questcount 1,4810
-    .goto 1428,65.2,24.0
-    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
-    .turnin 4810 >>Turn in Return to Tinkee (+2,700 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Freezing cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4734 >>Accept Egg Freezing
-    .target Tinkee Steamboil
-step
-    #dungeon LBRS
-    .goto 1415,49.1,64.1
-    >>|cRXP_WARN_Travel to Blackrock Mountain|r
-    >>Get {icon:18987}[|cRXP_LOOT_Blackhand's Command|r] from |cRXP_ENEMY_Scarshield Quartermaster|r, then use it to start the quest
-    .collect 18987,1,7761
-    .accept 7761 >>Accept Blackhand's Command
-    .use 18987
-step
-    #dungeon LBRS
-    #completewith dq1583_run2_lbrs
-    .goto 1427,34.8,85.3
-    .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_The run: Upper Blackrock Spire|r
-    .xp 57 >>|cRXP_WARN_The Matron Protectorate:|r needs level 57
-    .accept 5160 >>Accept The Matron Protectorate (|cRXP_FRIENDLY_Awbee|r)
-    .target Awbee
-    .complete 4734,1
-    .complete 4764,1
-    .complete 6821,1
-    .mob Pyroguard Emberseer
-    .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP; click |cRXP_PICK_Drakkisath's Brand|r)
-step
-    #dungeon LBRS
-    #label dq1583_run2_lbrs
-    +Tick this when you are finished inside Upper Blackrock Spire; what is not done stays in your quest log
-step
-    #dungeon LBRS
-    .isOnQuest 4734
-    .goto 1428,65.2,24.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    >>|cRXP_WARN_Only if Egg Freezing is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
-    .target Tinkee Steamboil
-step
-    #dungeon LBRS
     .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
     >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
     >>|cRXP_WARN_Only if The Matron Protectorate is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
@@ -35660,8 +35658,16 @@ step
     .complete 3528,1
 step
     #dungeon LBRS
-    .goto 1428,84.8,69.1
+    .goto 1428,84.7,69.0
     >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
+    .turnin 5089 >>Turn in General Drakkisath's Command (+6,600 XP)
+    .turnin 5002 >>Turn in Message to Maxwell (+6,400 XP)
+    .target Marshal Maxwell
+step
+    #dungeon LBRS
+    .goto 1428,84.8,69.1
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
     >>|cRXP_WARN_Only if Doomrigger's Clasp is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4764 >>Turn in Doomrigger's Clasp (+1,650 XP)
@@ -35682,8 +35688,29 @@ step
     .target Marshal Maxwell
 step
     #dungeon LBRS
-    .goto 1453,76.9,47.8
+    .isQuestAvailable 4184,4185
+    .goto 1453,80.2,38.4
     >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
+    .turnin 4184 >>Turn in The True Masters (+4,100 XP)
+    .accept 4185 >>Accept The True Masters
+    .target Highlord Bolvar Fordragon
+step
+    #dungeon LBRS
+    .isQuestAvailable 4185
+    .goto 1453,80.1,38.2
+    .complete 4185,1
+step
+    #dungeon LBRS
+    .isQuestAvailable 4185,4186
+    .goto 1453,80.2,38.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
+    .turnin 4185 >>Turn in The True Masters (+540 XP)
+    .accept 4186 >>Accept The True Masters
+    .target Highlord Bolvar Fordragon
+step
+    #dungeon LBRS
+    .goto 1453,76.9,47.8
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Count Remington Ridgewell|r
     >>|cRXP_WARN_Only if Delivery to Ridgewell is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4765 >>Turn in Delivery to Ridgewell (+6,600 XP)
@@ -35750,96 +35777,9 @@ step
     .target Prospector Ironboot
 step
     #dungeon LBRS
-    #completewith dq1583_run3_lbrs
-    .goto 1427,34.8,85.3
-    .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_The run: Lower Blackrock Spire|r
-    .complete 4788,1
-    .complete 4788,2
-    .complete 5081,1
-    .complete 5081,2
-    .complete 5081,3
-    .mob War Master Voone
-    .mob Highlord Omokk
-    .mob Overlord Wyrmthalak
-    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
-    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
-    .target Scarshield Infiltrator
-step
-    #dungeon LBRS
-    #label dq1583_run3_lbrs
-    +Tick this when you are finished inside Lower Blackrock Spire; what is not done stays in your quest log
-step
-    #dungeon LBRS
-    .isQuestAvailable 4184
-    .goto 1433,24.9,44.5
-    >>|cRXP_WARN_Travel to Redridge Mountains (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
-    .accept 4184 >>Accept The True Masters
-    .target Magistrate Solomon
-step
-    #dungeon LBRS
-    .goto 1428,84.7,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
-    .target Marshal Maxwell
-step
-    #dungeon LBRS
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Catalogue of the Wayward cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5164 >>Accept Catalogue of the Wayward
-    .target Jeziba
-step
-    #dungeon LBRS
-    .goto 1422,39.4,66.6
-    >>Click |cRXP_PICK_Catalogue of the Wayward|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Only if Catalogue of the Wayward is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
-step
-    #dungeon LBRS
-    .goto 1446,66.9,24.0
-    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .turnin 4788 >>Turn in The Final Tablets (+7,750 XP)
-    .target Prospector Ironboot
-step
-    #dungeon LBRS
-    .isQuestAvailable 4184,4185
-    .goto 1453,80.2,38.4
-    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
-    .turnin 4184 >>Turn in The True Masters (+4,100 XP)
-    .accept 4185 >>Accept The True Masters
-    .target Highlord Bolvar Fordragon
-step
-    #dungeon LBRS
-    .isQuestAvailable 4185
-    .goto 1453,80.1,38.2
-    .complete 4185,1
-step
-    #dungeon LBRS
-    .isQuestAvailable 4185,4186
-    .goto 1453,80.2,38.4
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
-    .turnin 4185 >>Turn in The True Masters (+540 XP)
-    .accept 4186 >>Accept The True Masters
-    .target Highlord Bolvar Fordragon
-step
-    #dungeon LBRS
     .isQuestAvailable 4186,4223
     .goto 1433,24.9,44.5
-    >>|cRXP_WARN_Travel to Redridge Mountains|r
+    >>|cRXP_WARN_Travel to Redridge Mountains (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
     .turnin 4186 >>Turn in The True Masters (+5,450 XP)
     .accept 4223 >>Accept The True Masters
@@ -35958,6 +35898,27 @@ step
     .target Haleh
 step
     #dungeon LBRS
+    #completewith dq1583_run3_lbrs
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_The run: Lower Blackrock Spire|r
+    .complete 4788,1
+    .complete 4788,2
+    .complete 5081,1
+    .complete 5081,2
+    .complete 5081,3
+    .mob War Master Voone
+    .mob Highlord Omokk
+    .mob Overlord Wyrmthalak
+    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
+    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
+    .target Scarshield Infiltrator
+step
+    #dungeon LBRS
+    #label dq1583_run3_lbrs
+    +Tick this when you are finished inside Lower Blackrock Spire; what is not done stays in your quest log
+step
+    #dungeon LBRS
     #completewith dq1583_run4_lbrs
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
@@ -35989,8 +35950,43 @@ step
     .target Marshal Maxwell
 step
     #dungeon LBRS
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
+    .target Marshal Maxwell
+step
+    #dungeon LBRS
+    .goto 1422,39.4,66.8
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Catalogue of the Wayward cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 5164 >>Accept Catalogue of the Wayward
+    .target Jeziba
+step
+    #dungeon LBRS
+    .goto 1422,39.4,66.6
+    >>Click |cRXP_PICK_Catalogue of the Wayward|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Catalogue of the Wayward is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
+step
+    #dungeon LBRS
+    .goto 1446,66.9,24.0
+    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .turnin 4788 >>Turn in The Final Tablets (+7,750 XP)
+    .target Prospector Ironboot
+step
+    #dungeon LBRS
     .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
+    >>|cRXP_WARN_Travel to Winterspring|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
     .turnin 6502 >>Turn in Drakefire Amulet (+8,300 XP)
@@ -37946,33 +37942,6 @@ step
     +Tick this when you are finished inside Dire Maul (East); what is not done stays in your quest log
 step
     #dungeon DME
-    .goto 1444,31.6,43.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scholar Runethorn|r
-    .turnin 7482 >>Turn in Elven Legends (+8,300 XP)
-    .target Scholar Runethorn
-step
-    #dungeon DME
-    .goto 1444,30.4,46.2
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Latronicus Moonspear|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 7488 >>Turn in Lethtendris's Web (+7,550 XP)
-    .target Latronicus Moonspear
-step
-    #dungeon DME
-    .goto 1450,51.7,45.1
-    >>|cRXP_WARN_Travel to Moonglade|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Rabine Saturna|r
-    .turnin 5526 >>Turn in Shards of the Felvine (+8,300 XP)
-    .target Rabine Saturna
-step
-    #dungeon DME
-    .goto 1444,76.9,37.4
-    >>|cRXP_WARN_Travel to Feralas|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Azj'Tordin|r
-    .turnin 7441 >>Turn in Pusillin and the Elder Azj'Tordin (+7,750 XP)
-    .target Azj'Tordin
-step
-    #dungeon DME
     #completewith dq2557_run2_dme
     .goto 1444,59.2,45.1
     >>|cRXP_WARN_The run: Dire Maul (West)|r
@@ -38018,6 +37987,32 @@ step
     #dungeon DME
     #label dq2557_run3_dme
     +Tick this when you are finished inside Dire Maul (North); what is not done stays in your quest log
+step
+    #dungeon DME
+    .goto 1444,30.4,46.2
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Latronicus Moonspear|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 7488 >>Turn in Lethtendris's Web (+7,550 XP)
+    .target Latronicus Moonspear
+step
+    #dungeon DME
+    .goto 1444,31.6,43.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scholar Runethorn|r
+    .turnin 7482 >>Turn in Elven Legends (+8,300 XP)
+    .target Scholar Runethorn
+step
+    #dungeon DME
+    .goto 1444,76.9,37.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Azj'Tordin|r
+    .turnin 7441 >>Turn in Pusillin and the Elder Azj'Tordin (+7,750 XP)
+    .target Azj'Tordin
+step
+    #dungeon DME
+    .goto 1450,51.7,45.1
+    >>|cRXP_WARN_Travel to Moonglade|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Rabine Saturna|r
+    .turnin 5526 >>Turn in Shards of the Felvine (+8,300 XP)
+    .target Rabine Saturna
 step
     #dungeon DME
     >>|cRXP_WARN_Dire Maul (North) is finished.|r Anything you skipped is still in your quest log
