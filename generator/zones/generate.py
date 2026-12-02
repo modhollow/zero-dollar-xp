@@ -3865,7 +3865,7 @@ def few_boxes(text, k):
                 nb += 1
                 lab_ = f"czgsb{k}y{nb}"
                 for s2 in since:
-                    if steps[s2]["cw"] != "next" and (close(s2) or -1) >= n:
+                    if steps[s2]["cw"] != "next" and (close(s2) or -1) >= s:     # (also one closing further inside the run)
                         steps[s2]["body"] = [f"    #completewith {lab_}" if l.startswith("    #completewith ") else l for l in steps[s2]["body"]]
                         steps[s2]["cw"] = lab_
                 out_steps.append(dict(line="step", body=[f"    #label {lab_}", "    #czgnote bridge",
