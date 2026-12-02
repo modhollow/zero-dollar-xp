@@ -7,7 +7,8 @@ usage: verify_dungeons.py <CustomDungeonGuides.lua> <data_dir> <questiedb_checko
    finish by itself. The whole file is also compiled (not run) as Lua 5.1 when a Lua library is available.
 2. Strict replay: a character who does exactly what each step lists, in order. Every pickup must be offered at
    that moment (prerequisites handed in, parent held, no exclusive twin taken, not a lead-in after its target),
-   every objective and hand-in must be for a quest in the log, every pickup must be handed in by the end.
+   every objective and hand-in must be for a quest in the log, every pickup must be handed in by the end. Guides
+   linked by '#next' (a dungeon's runs) are replayed as one, in that order, with the quest log carried along.
 3. Database re-check: every pickup stands at one of the quest's starters, every hand-in at one of its finishers,
    pins are real spawn points, every quest is one an Alliance character of any class can take.
    Steps may carry the addon's race/class filter ("step << Paladin"): the replay runs once for every
@@ -71,6 +72,7 @@ except ImportError:
 guides = re.findall(r"RXPGuides\.RegisterGuide\(WithIcons\(\[\[\n(.*?)\n\]\]\)\)", src, re.S)
 if src.count("RXPGuides.RegisterGuide(") != len(guides): errors.append("guide blocks: %d registered, %d read" % (src.count("RXPGuides.RegisterGuide("), len(guides)))
 names = set()
+G = []                    # every guide, parsed: the strict replay follows '#next' chains across them
 for text in guides:
     if "--" in text: errors.append("a guide contains '--' (the addon would cut the line there)")
     if "]]" in text or "[[" in text: errors.append("a guide contains a long bracket")
@@ -118,6 +120,8 @@ for text in guides:
                     elif int(args[0]) not in MAPS: err(g, n, "unknown map in .goto: " + args[0])
                     elif not (0 <= float(args[1]) <= 100 and 0 <= float(args[2]) <= 100): err(g, n, "coordinates out of range: " + l)
                     els.append(("goto", int(args[0]), float(args[1]), float(args[2]), len(args)))
+                    # a radius and no 'optional' argument: a place to reach, the step closes on arrival (functions.lua goto)
+                    if len(args) == 4 and float(args[3]) > 0: completable += 1
                 elif cmd in ("accept", "turnin"):
                     if not (len(args) == 1 and num(0) and text_): err(g, n, "bad ." + cmd + ": " + l)
                     else: els.append((cmd, int(args[0]))); completable += 1
@@ -165,17 +169,38 @@ for text in guides:
             for ch in CHARS:
                 if applies(whos[n - 1], ch) and not applies(whos[labels[lab] - 1], ch):
                     err(g, n, "#completewith %s: its label step is hidden from %s %s" % (lab, RACE_NAMES[ch[0]], CLASS_NAMES[ch[1]])); break
+    G.append(dict(g=g, head=head, steps=steps, whos=whos, parsed=parsed))
 
-    # ------------------------------------------------------------ strict replay, once per race x class
-    seen_err = set(errors)
-    def err(g, n, msg, _e=errors):
-        m_ = "%s step %s: %s" % (g, n, msg)
-        if m_ not in seen_err: seen_err.add(m_); _e.append(m_)
-    placed = set()
-    for ci, ch in enumerate(CHARS):
-      first = ci == 0
-      log, done, worked, accepted_at = set(), set(), collections.defaultdict(int), {}
-      gate = {}
+# ---------------------------------------------------------------- strict replay, once per race x class
+# A dungeon whose runs are guides of their own links them with '#next': the replay follows each chain from its first
+# guide, carrying the quest log along, as a player does who plays them in order.
+seen_err = set(errors)
+def err(g, n, msg, _e=errors):
+    m_ = "%s step %s: %s" % (g, n, msg)
+    if m_ not in seen_err: seen_err.add(m_); _e.append(m_)
+by_name = {R_["g"]: R_ for R_ in G}
+nxt = {R_["g"]: (R_["head"].get("next") or "").strip() or None for R_ in G}
+for g_, t_ in nxt.items():
+    if t_ and t_ not in by_name: err(g_, "header", "#next names no guide of this file: " + t_)
+targets = {t_ for t_ in nxt.values() if t_}
+chains, reached = [], set()
+for R_ in G:
+    if R_["g"] in targets: continue
+    chain, t_ = [], R_["g"]
+    while t_ and t_ in by_name and t_ not in chain: chain.append(t_); t_ = nxt[t_]
+    if t_ in chain: err(t_, "header", "#next loops back to a guide already in its chain")
+    chains.append(chain); reached |= set(chain)
+for R_ in G:
+    if R_["g"] not in reached: err(R_["g"], "header", "not reached from the first guide of any '#next' chain")
+counts["chains"] = len(chains)
+placed = set()
+for chain in chains:
+  for ci, ch in enumerate(CHARS):
+    first = ci == 0
+    log, done, worked = set(), set(), collections.defaultdict(int)
+    for g in chain:
+      parsed, whos = by_name[g]["parsed"], by_name[g]["whos"]
+      gate, accepted_at = {}, {}
       for n, (els, tags) in enumerate(parsed, 1):
         if not applies(whos[n - 1], ch): continue
         xp_here = [e[1] for e in els if e[0] == "xp"]
@@ -215,8 +240,8 @@ for text in guides:
                 if nobj and not worked[q]:
                     err(g, n, "%s handed in with no objective step before it" % clean(D.Q[q].get("1")))
                 log.discard(q); done.add(q)
-        if n in placed: continue
-        placed.add(n)
+        if (g, n) in placed: continue
+        placed.add((g, n))
         # database re-check of this step's place
         gotos = [e for e in els if e[0] == "goto"]
         tgt = [e[1] for e in els if e[0] == "target"]
@@ -241,14 +266,18 @@ for text in guides:
             if not hit: err(g, n, "%s of %s is not at one of the quest's %s" % (e[0], clean(qq.get("1")), "starters" if e[0] == "accept" else "finishers"))
             if tgt and ids_n and not any(clean((D.N.get(nid) or {}).get("1")) == tgt[0] for nid in ids_n) and not ids_o:
                 err(g, n, "target %s is not a %s of %s" % (tgt[0], "starter" if e[0] == "accept" else "finisher", clean(qq.get("1"))))
-      for q in sorted(log): err(g, "end", "picked up but never handed in: %s (%d)" % (clean(D.Q[q].get("1")), q))
-      counts["quests"] += len(done) if first else 0
       # level gates: a quest above the guide's own level step must carry its own level line
       lv = [e[1] for els, tags in parsed[:3] for e in els if e[0] == "xp"]
       base = lv[0] if lv else 0
       for q, (req, xp_here) in gate.items():
         if req > base and req not in xp_here: err(g, accepted_at[q], "%s needs level %d but the step has no level line (guide level %d)" % (clean(D.Q[q].get("1")), req, base))
         counts["level_checks"] += first
+    for q in sorted(log): err(chain[-1], "end", "picked up but never handed in: %s (%d)" % (clean(D.Q[q].get("1")), q))
+    counts["quests"] += len(done) if first else 0
+def err(g, n, msg): errors.append("%s step %s: %s" % (g, n, msg))
+
+for R_ in G:
+    g, steps, whos, parsed = R_["g"], R_["steps"], R_["whos"], R_["parsed"]
     # NPC verdicts: a talk step at an NPC that needs a standing or a condition, or has no verdict, must print the
     # requirement and must not be able to hold the guide (a side step)
     for n, (els, tags) in enumerate(parsed, 1):
@@ -309,10 +338,9 @@ for text in guides:
             if m_ and last_zone == m_.group(1): err(g, n, "\"Travel to %s\" while everyone who saw the previous step is already there" % last_zone)
         if gt:
             last_zone, filtered_since = MAP2ZONE.get(gt[0][1], last_zone), False
-    def err(g, n, msg): errors.append("%s step %s: %s" % (g, n, msg))
 
-print("checked: %d guides, %d steps, %d commands, %d pickups, %d hand-ins, %d objective lines, %d place checks, %d level checks, %d quests handed in" % (
-    counts["guides"], counts["steps"], counts["commands"], counts["pickups"], counts["handins"], counts["objective_lines"], counts["place_checks"], counts["level_checks"], counts["quests"]))
+print("checked: %d guides (%d #next chains), %d steps, %d commands, %d pickups, %d hand-ins, %d objective lines, %d place checks, %d level checks, %d quests handed in" % (
+    counts["guides"], counts["chains"], counts["steps"], counts["commands"], counts["pickups"], counts["handins"], counts["objective_lines"], counts["place_checks"], counts["level_checks"], counts["quests"]))
 print("NPC verdict checks (talk steps at NPCs that need a standing or a condition, or have no verdict): %d" % counts["verdict_checks"])
 print("Lua compiled: %s" % ("yes" if counts["lua_compiled"] else "no"))
 for w_ in warns: print("WARN", w_)
