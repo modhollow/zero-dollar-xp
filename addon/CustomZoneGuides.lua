@@ -1,13 +1,13 @@
 -- Zero Dollar XP zone guides for RXPGuides (Alliance), WoW Forever: Eastern Kingdoms and Kalimdor.
 -- Free and open source (GPLv3). Quest data from QuestieDB (GPLv3); made for the RXPGuides addon by RestedXP.
 -- Independent project, not made or endorsed by RestedXP or the Questie team.
--- Built from generator d1841d15cc29 and data 7038050ec175 (see report.json).
+-- Built from generator 16a1d15a11bb and data 271bf7752635 (see report.json).
 
 -- When this file's guides change, progress saved for the old version points at the wrong steps
 -- (the addon stores a step number). Forget it once, before the addon reads it.
 do
     local _, addon = ...
-    local BUILD = "04b3d7ff1426"
+    local BUILD = "33e6cd945bfb"
     local GROUP = "Zero Dollar XP Zone Guides (A)"
     local NAMES = {["1-11 Dun Morogh (mobs 1-11)"] = true, ["1-10 Elwynn Forest (mobs 1-11)"] = true, ["1-12 Teldrassil (mobs 1-12)"] = true, ["1-14 Zephras Isle (mobs 1-11)"] = true, ["11-16 Darkshore (mobs 9-20)"] = true, ["16-17 The Barrens (mobs 12-19)"] = true, ["17-18 Loch Modan (mobs 12-20)"] = true, ["19-20 Ashenvale (part 1 of 2, mobs 18-24)"] = true, ["21 Stonetalon Mountains (mobs 18-24)"] = true, ["22-23 Redridge Mountains (mobs 16-26)"] = true, ["24-26 Wetlands (mobs 20-30)"] = true, ["26-28 Duskwood (mobs 20-31)"] = true, ["29-30 Ashenvale (part 2 of 2, mobs 25-32)"] = true, ["31-32 Hillsbrad Foothills and Alterac Mountains (mobs 28-38)"] = true, ["32 Thousand Needles (mobs 30-35)"] = true, ["33-35 Stranglethorn Vale (part 1 of 2, mobs 30-38)"] = true, ["35 Swamp of Sorrows (mobs 35-37)"] = true, ["35 Badlands (part 1 of 2, mobs 35-42)"] = true, ["36 Desolace (mobs 30-39)"] = true, ["37 Dustwallow Marsh (mobs 36-40)"] = true, ["37 Arathi Highlands (mobs 30-40)"] = true, ["40 Badlands (part 2 of 2, mobs 41-43)"] = true, ["41-43 Riverglades (mobs 36-45)"] = true, ["45 Stranglethorn Vale (part 2 of 2, mobs 39-48)"] = true, ["45 Shen'dralas (mobs 41-43)"] = true, ["46 Feralas (mobs 41-49)"] = true, ["47 Tanaris (mobs 40-50)"] = true, ["47 The Hinterlands (mobs 40-48)"] = true, ["48 Searing Gorge (mobs 42-49)"] = true, ["49 Blasted Lands (mobs 45-52)"] = true, ["51 Felwood (mobs 47-56)"] = true, ["51 Azshara (mobs 45-54)"] = true, ["52 Un'Goro Crater (mobs 48-56)"] = true, ["54 Burning Steppes (mobs 50-57)"] = true, ["55-56 Western and Eastern Plaguelands (mobs 50-60)"] = true, ["56 Winterspring (mobs 53-59)"] = true, ["57-58 Mount Hyjal (mobs 55-60)"] = true, ["59 Silithus (mobs 54-61)"] = true, ["12-16 Westfall (mobs 9-20)"] = true}
     -- zone -> its guides in this file, {planned level, name}, part 1 first
@@ -17036,9 +17036,9 @@ step
 step
     .dungeon GNOMER >>|cRXP_WARN_With a group: Gnomeregan (dungeon level 29-38), an optional part of the chain.|r These steps show because Gnomeregan is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>15 quests: about 32,680 quest XP at level 29 and about 18,000 XP from kills inside, in about 3.4 hours with a group (less XP an hour than grinding at that level: worth it if you have a group anyway). The times are assumed, not measured: 120 min inside, 15 min to form a group for each run, about 54 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Gnomeregan guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
-    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r] (Gnome Improvement); 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r] (Gnome Improvement)
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Gnomeregan guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
     >>|cRXP_WARN_Left out as out of the way:|r Klockmort's Essentials (+245 XP); Castpipe's Task (+230 XP)
+    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r] (Gnome Improvement); 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r] (Gnome Improvement)
     +Tick this to start
 step
     #dungeon GNOMER
@@ -17107,7 +17107,7 @@ step
     #dungeon GNOMER
     #completewith dq721_run1_gnomer
     .goto 1426,24.3,39.8
-    >>|cRXP_WARN_Run 1 of 2: Gnomeregan|r
+    >>|cRXP_WARN_The run: Gnomeregan|r
     .accept 2904 >>Accept A Fine Mess (|cRXP_FRIENDLY_Kernobee|r)
     .target Kernobee
     .complete 2904,1
@@ -17139,29 +17139,37 @@ step
 step
     #dungeon GNOMER
     #label dq721_run1_gnomer
-    +Tick this when you are finished inside Gnomeregan (run 1); what is not done stays in your quest log
+    +Tick this when you are finished inside Gnomeregan; what is not done stays in your quest log
+step
+    #dungeon GNOMER
+    .goto 1426,24.3,39.8,20 >>Go to the entrance of Gnomeregan
 step
     #dungeon GNOMER
     .goto 1426,45.9,49.4
-    >>|cRXP_WARN_Travel to Dun Morogh|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ozzie Togglevolt|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 2926 >>Turn in Gnogaine (+2,200 XP)
+    .target Ozzie Togglevolt
+step
+    #dungeon GNOMER
+    .goto 1426,45.9,49.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ozzie Togglevolt|r
     .accept 2962 >>Accept The Only Cure is More Green Glow
     .target Ozzie Togglevolt
 step
     #dungeon GNOMER
-    .goto 1455,69.5,50.3
+    .goto 1455,36.4,3.6
     >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkmaster Overspark|r
-    .turnin 2922 >>Turn in Save Techbot's Brain! (+2,650 XP)
-    .target Tinkmaster Overspark
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Talvash del Kissel|r
+    >>|cRXP_WARN_Only if you picked up Return of the Ring inside Gnomeregan; otherwise tick this.|r
+    .turnin 2947 >>Turn in Return of the Ring (+2,700 XP)
+    .target Talvash del Kissel
 step
     #dungeon GNOMER
-    .goto 1455,68.8,49.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Tinker Mekkatorque|r
-    .turnin 2929 >>Turn in The Grand Betrayal (+2,750 XP)
-    .target High Tinker Mekkatorque
+    .goto 1455,67.9,46.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Klockmort Spannerspan|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 2924 >>Turn in Essential Artificials (+3,050 XP)
+    .target Klockmort Spannerspan
 step
     #dungeon GNOMER
     .goto 1455,69.8,48.1
@@ -17170,43 +17178,24 @@ step
     .target Master Mechanic Castpipe
 step
     #dungeon GNOMER
-    .goto 1455,67.9,46.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Klockmort Spannerspan|r
-    .turnin 2924 >>Turn in Essential Artificials (+3,050 XP)
-    .target Klockmort Spannerspan
+    .goto 1455,68.8,49.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_High Tinker Mekkatorque|r
+    .turnin 2929 >>Turn in The Grand Betrayal (+2,750 XP)
+    .target High Tinker Mekkatorque
 step
     #dungeon GNOMER
-    .goto 1455,36.4,3.6
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Talvash del Kissel|r
-    >>|cRXP_WARN_Only if you picked up Return of the Ring inside Gnomeregan; otherwise tick this.|r
-    .turnin 2947 >>Turn in Return of the Ring (+2,700 XP)
-    >>|cRXP_WARN_Have in your bags for Gnome Improvement:|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r], 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r]
-    .accept 2948 >>Accept Gnome Improvement
-    .complete 2948,1
-    .complete 2948,2
-    .turnin 2948 >>Turn in Gnome Improvement (+2,750 XP)
-    .target Talvash del Kissel
+    .goto 1455,69.5,50.3
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkmaster Overspark|r
+    .turnin 2922 >>Turn in Save Techbot's Brain! (+2,650 XP)
+    .target Tinkmaster Overspark
 step
     #dungeon GNOMER
-    #completewith dq721_run2_gnomer
-    .goto 1426,24.3,39.8
-    >>|cRXP_WARN_Run 2 of 2: Gnomeregan|r
-    .complete 2962,1
-    .mob Corrosive Lurker
-    .mob Irradiated Horror
-    .mob Irradiated Slime
-step
-    #dungeon GNOMER
-    #label dq721_run2_gnomer
-    +Tick this when you are finished inside Gnomeregan (run 2); what is not done stays in your quest log
-step
-    #dungeon GNOMER
-    .goto 1426,45.9,49.4
-    >>|cRXP_WARN_Travel to Dun Morogh|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ozzie Togglevolt|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    .turnin 2962 >>Turn in The Only Cure is More Green Glow (+2,450 XP)
-    .target Ozzie Togglevolt
+    .goto 1434,27.6,77.5
+    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scooty|r
+    >>|cRXP_WARN_Only if you picked up A Fine Mess inside Gnomeregan; otherwise tick this.|r
+    .turnin 2904 >>Turn in A Fine Mess (+2,450 XP)
+    .target Scooty
 step
     #dungeon GNOMER
     .goto 1453,62.6,34.1
@@ -17216,12 +17205,37 @@ step
     .target Shoni the Shilent
 step
     #dungeon GNOMER
-    .goto 1434,27.6,77.5
-    >>|cRXP_WARN_Travel to Stranglethorn Vale|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scooty|r
-    >>|cRXP_WARN_Only if you picked up A Fine Mess inside Gnomeregan; otherwise tick this.|r
-    .turnin 2904 >>Turn in A Fine Mess (+2,450 XP)
-    .target Scooty
+    #completewith dq721_run2_gnomer
+    .goto 1426,24.3,39.8
+    >>|cRXP_WARN_Travel to Dun Morogh|r
+    >>|cRXP_WARN_The run: Gnomeregan|r
+    .complete 2962,1
+    .mob Corrosive Lurker
+    .mob Irradiated Horror
+    .mob Irradiated Slime
+step
+    #dungeon GNOMER
+    #label dq721_run2_gnomer
+    +Tick this when you are finished inside Gnomeregan; what is not done stays in your quest log
+step
+    #dungeon GNOMER
+    .goto 1426,45.9,49.4
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ozzie Togglevolt|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 2962 >>Turn in The Only Cure is More Green Glow (+2,450 XP)
+    .target Ozzie Togglevolt
+step
+    #dungeon GNOMER
+    .goto 1455,36.4,3.6
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Talvash del Kissel|r
+    >>|cRXP_WARN_Only if you picked up Return of the Ring inside Gnomeregan; otherwise tick this.|r
+    >>|cRXP_WARN_Have in your bags for Gnome Improvement:|r 1x {icon:2842}[|cRXP_LOOT_Silver Bar|r], 1x {icon:1206}[|cRXP_LOOT_Moss Agate|r]
+    .accept 2948 >>Accept Gnome Improvement
+    .complete 2948,1
+    .complete 2948,2
+    .turnin 2948 >>Turn in Gnome Improvement (+2,750 XP)
+    .target Talvash del Kissel
 step
     #dungeon GNOMER
     >>|cRXP_WARN_Gnomeregan is finished.|r Anything you skipped is still in your quest log
@@ -31514,7 +31528,7 @@ step
 step
     .dungeon BRD >>|cRXP_WARN_With a group: Blackrock Depths (dungeon level 52-60), an optional part of the chain.|r These steps show because Blackrock Depths is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>31 quests: about 149,850 quest XP at level 52 and about 43,342 XP from kills inside, in about 5.5 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 180 min inside, 15 min to form a group for each run, about 120 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Depths guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Depths guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
     >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r] (The Love Potion)
     >>|cRXP_WARN_Not in this guide:|r The Spectral Chalice (needs a profession); Favor Amongst the Brotherhood, Dark Iron Ore (needs reputation); Favor Amongst the Brotherhood, Fiery Core (needs reputation); Favor Amongst the Brotherhood, Lava Core (needs reputation); Favor Amongst the Brotherhood, Core Leather (needs reputation); Favor Amongst the Brotherhood, Blood of the Mountain (needs reputation); A Binding Contract (needs level 60, pays no XP at the level cap); Three Kings of Flame (Dungeon Set 2 chain (needs your class's dungeon set)) and 2 more
     >>|cRXP_WARN_Left out as out of the way:|r Yuka Screwspigot (+2,650 XP); Ragnar Thunderbrew (+560 XP)
@@ -31740,7 +31754,7 @@ step
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
     >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|cRXP_WARN_Run 1 of 2: Blackrock Depths|r
+    >>|cRXP_WARN_The run: Blackrock Depths|r
     >>|cRXP_WARN_Have in your bags for The Love Potion:|r 4x {icon:8846}[|cRXP_LOOT_Gromsblood|r]
     .accept 4201 >>Accept The Love Potion (|cRXP_FRIENDLY_Mistress Nagmara|r)
     .target Mistress Nagmara
@@ -31774,7 +31788,14 @@ step
 step
     #dungeon BRD
     #label dq1584_run1_brd
-    +Tick this when you are finished inside Blackrock Depths (run 1); what is not done stays in your quest log
+    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
+step
+    #dungeon BRD
+    .goto 1426,46.8,52.4
+    >>|cRXP_WARN_Travel to Dun Morogh|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
+    .turnin 4126 >>Turn in Hurley Blackbreath (+5,650 XP)
+    .target Ragnar Thunderbrew
 step
     #dungeon BRD
     .goto 1455,39.1,56.2
@@ -31782,6 +31803,12 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
     >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
     .turnin 4361 >>Turn in The Bearer of Bad News (+6,400 XP)
+    .target King Magni Bronzebeard
+step
+    #dungeon BRD
+    .goto 1455,39.1,56.2
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_King Magni Bronzebeard|r
+    >>|cRXP_WARN_Only if you picked up The Bearer of Bad News inside Blackrock Depths; otherwise tick this.|r
     >>|cRXP_WARN_The Fate of the Kingdom is handed in to Princess Moira Bronzebeard, who talks to you only under a condition, written on that NPC's step.|r
     .accept 4362 >>Accept The Fate of the Kingdom
     .target King Magni Bronzebeard
@@ -31830,7 +31857,6 @@ step
     .isOnQuest 4024
     .goto 1428,95.1,31.6
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Cyrus Therepentous|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4024 >>Turn in A Taste of Flame (+6,200 XP)
     .target Cyrus Therepentous
 step
@@ -31847,11 +31873,19 @@ step
     .target Maxwort Uberglint
 step
     #dungeon BRD
+    .goto 1427,32.1,94.7
+    >>|cRXP_WARN_Travel to Searing Gorge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Attunement to the Core is in your quest log and complete (it needs level 55); otherwise tick this to skip it.|r
+    .turnin 7848 >>Turn in Attunement to the Core (+6,600 XP)
+    .target Lothos Riftwaker
+step
+    #dungeon BRD
     #completewith dq1584_run2_brd
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Travel to Searing Gorge|r
-    >>|cRXP_WARN_Run 2 of 2: Blackrock Depths|r
+    >>|cRXP_WARN_The run: Blackrock Depths|r
     .collect 11446,1,4264
     .accept 4264 >>Accept A Crumpled Up Note (use the item; from |cRXP_ENEMY_Ambassador Flamelash|r or |cRXP_ENEMY_Anub'shiah|r)
     .use 11446
@@ -31876,30 +31910,16 @@ step
 step
     #dungeon BRD
     #label dq1584_run2_brd
-    +Tick this when you are finished inside Blackrock Depths (run 2); what is not done stays in your quest log
-step
-    #dungeon BRD
-    .goto 1427,32.1,94.7
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Lothos Riftwaker|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
-    >>|cRXP_WARN_Only if Attunement to the Core is in your quest log and complete (it needs level 55); otherwise tick this to skip it.|r
-    .turnin 7848 >>Turn in Attunement to the Core (+6,600 XP)
-    .target Lothos Riftwaker
+    +Tick this when you are finished inside Blackrock Depths; what is not done stays in your quest log
 step
     #dungeon BRD
     .goto 1428,84.7,69.0
     >>|cRXP_WARN_Travel to Burning Steppes|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     >>|cRXP_WARN_Only if you picked up Jail Break! inside Blackrock Depths; otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
     .target Marshal Maxwell
-step
-    #dungeon BRD
-    .goto 1426,46.8,52.4
-    >>|cRXP_WARN_Travel to Dun Morogh|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragnar Thunderbrew|r
-    .turnin 4126 >>Turn in Hurley Blackbreath (+5,650 XP)
-    .target Ragnar Thunderbrew
 step
     #dungeon BRD
     #completewith dq1584_s1_brd
@@ -35285,46 +35305,19 @@ step
 step
     .dungeon LBRS >>|cRXP_WARN_With a group: Blackrock Spire (dungeon level 55-60), an optional part of the chain.|r These steps show because Blackrock Spire is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>48 quests: about 279,350 quest XP at level 57 and about 35,171 XP from kills inside, in about 9.3 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 135 min inside, 15 min to form a group for each run, about 391 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Spire guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
-    >>|cRXP_WARN_Entrance:|r Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in this guide). Lines marked [UBRS] need that group.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Blackrock Spire guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>|cRXP_WARN_Entrance:|r Lower Blackrock Spire (LBRS) is a 5-player dungeon. Upper Blackrock Spire (UBRS) is a raid of up to 10 players, and its door opens only for a group with someone holding the Seal of Ascension (the Seal of Ascension quests in the Lower Blackrock Spire guides). The Upper Blackrock Spire guides need that group.
     >>|cRXP_WARN_Not in this guide:|r Hot Fiery Death (needs a profession); Fiery Plate Gauntlets (needs a profession); The Demon Forge (needs a profession); Breastplate of the Chromatic Flight (needs Upper Blackrock Spire raid materials); Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Snakestone of the Shadow Huntress (needs a profession); An Earnest Proposition (Hunter); An Earnest Proposition (Mage) and 33 more
     >>|cRXP_WARN_Left out as out of the way:|r Tinkee Steamboil (+660 XP); Mayara Brightwing (+660 XP)
     +Tick this to start
 step
     #dungeon LBRS
-    .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; Egg Freezing, Egg Collection, Seal of Ascension and 8 more need a higher level and say so on their step
-step
-    #dungeon LBRS
-    .goto 1447,79.3,73.7
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
-    .accept 6804 >>Accept Poisoned Water
-    .accept 6805 >>Accept Stormers and Rumblers
-    .target Duke Hydraxis
-step
-    #dungeon LBRS
-    .goto 1451,20.1,27.3
-    .goto 1451,21.9,12.4,0
-    .goto 1451,20.1,20.7,0
-    .goto 1451,26.1,12.8,0
-    .goto 1451,29.7,19.3,0
-    >>|cRXP_WARN_Travel to Silithus|r
-    .complete 6805,1
-    .complete 6805,2
-    .mob Dust Stormer
-    .mob Desert Rumbler
-step
-    #dungeon LBRS
-    .goto 1428,84.8,69.1
-    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4764 >>Accept Doomrigger's Clasp
-    .target Mayara Brightwing
+    .xp 55 >>Reach level 55: the dungeon's level. Its quests can be taken from 55; Seal of Ascension, Seal of Ascension need a higher level and say so on their step
 step
     #dungeon LBRS
     .isQuestAvailable 4182
     .goto 1428,85.8,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
     .accept 4182 >>Accept Dragonkin Menace
     .target Helendis Riverhorn
@@ -35355,44 +35348,6 @@ step
     .mob Black Wyrmkin
 step
     #dungeon LBRS
-    .goto 1423,54.0,68.7
-    .goto 1423,44.2,41.7,0
-    .goto 1423,62.7,27.2,0
-    .goto 1423,44.4,39.1,0
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    .complete 6804,1
-    .mob Discordant Surge
-    .mob Blighted Horror
-    .mob Plague Monstrosity
-step
-    #dungeon LBRS
-    .isQuestTurnedIn 4809
-    .goto 1452,61.6,38.6
-    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Felnok Steelspring|r
-    .accept 4810 >>Accept Return to Tinkee
-    .target Felnok Steelspring
-step
-    #dungeon LBRS
-    .goto 1447,79.3,73.7
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
-    .turnin 6805 >>Turn in Stormers and Rumblers (+6,000 XP)
-    .turnin 6804 >>Turn in Poisoned Water (+4,350 XP)
-    .xp 56 >>|cRXP_WARN_Needs level 56:|r Eye of the Emberseer cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 6821 >>Accept Eye of the Emberseer
-    .target Duke Hydraxis
-step
-    #dungeon LBRS
-    .isQuestAvailable 4182,4183
-    .goto 1428,85.8,69.0
-    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
-    .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
-    .accept 4183 >>Accept The True Masters
-    .target Helendis Riverhorn
-step
-    #dungeon LBRS
     .goto 1428,65.9,21.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kibler|r
     .accept 4729 >>Accept Kibler's Exotic Pets
@@ -35400,13 +35355,12 @@ step
     .target Kibler
 step
     #dungeon LBRS
-    .questcount 1,4810
-    .goto 1428,65.2,24.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
-    .turnin 4810 >>Turn in Return to Tinkee (+2,700 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Freezing cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4734 >>Accept Egg Freezing
-    .target Tinkee Steamboil
+    .isQuestAvailable 4182,4183
+    .goto 1428,85.8,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
+    .turnin 4182 >>Turn in Dragonkin Menace (+5,450 XP)
+    .accept 4183 >>Accept The True Masters
+    .target Helendis Riverhorn
 step
     #dungeon LBRS
     #completewith dq1583_s1_lbrs
@@ -35418,18 +35372,13 @@ step
 step
     #dungeon LBRS
     #label dq1583_s1_lbrs
-    .goto 1415,49.1,64.1
-    >>|cRXP_WARN_Travel to Blackrock Mountain|r
-    >>Get {icon:18987}[|cRXP_LOOT_Blackhand's Command|r] from |cRXP_ENEMY_Scarshield Quartermaster|r, then use it to start the quest
-    .collect 18987,1,7761
-    .accept 7761 >>Accept Blackhand's Command
-    .use 18987
+    .goto 1427,34.8,85.3,20 >>Go to the entrance of Lower Blackrock Spire
 step
     #dungeon LBRS
     #completewith dq1583_run1_lbrs
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 1 of 2: Blackrock Spire|r
+    >>|cRXP_WARN_The run: Lower Blackrock Spire|r
     .accept 5047 >>Accept Pip Quickwit, At Your Service! (|cRXP_FRIENDLY_Pip Quickwit|r)
     .target Pip Quickwit
     .collect 12780,1,5089
@@ -35438,7 +35387,6 @@ step
     >>|cRXP_WARN_Kibler's Exotic Pets:|r Get {icon:12263}[|cRXP_LOOT_Caged Worg Pup|r]: |cRXP_WARN_use the Worg Carrier on Bloodaxe Worg Pups in Halycon's den (Lower Blackrock Spire)|r
     .complete 4729,1
     >>|cRXP_WARN_Mother's Milk:|r |cRXP_WARN_Let Mother Smolderweb (Lower Blackrock Spire) poison you, then leave the instance while still poisoned and go straight to Ragged John at Flame Crest (Burning Steppes).|r
-    >>|cRXP_WARN_[LBRS]|r
     .xp 57 >>|cRXP_WARN_Seal of Ascension:|r needs level 57
     >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
     .accept 4742 >>Accept Seal of Ascension (|cRXP_FRIENDLY_Scarshield Infiltrator|r)
@@ -35467,7 +35415,144 @@ step
     .complete 4862,1
     .accept 4743 >>Accept Seal of Ascension (|cRXP_FRIENDLY_Scarshield Infiltrator|r)
     .accept 5002 >>Accept Message to Maxwell (|cRXP_FRIENDLY_Bijou|r)
-    >>|cRXP_WARN_[UBRS]|r
+step
+    #dungeon LBRS
+    #label dq1583_run1_lbrs
+    +Tick this when you are finished inside Lower Blackrock Spire; what is not done stays in your quest log
+step
+    #dungeon LBRS
+    .goto 1428,65.9,21.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kibler|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 4729 >>Turn in Kibler's Exotic Pets (+6,400 XP)
+    .turnin 4862 >>Turn in En-Ay-Es-Tee-Why (+6,400 XP)
+    .target Kibler
+step
+    #dungeon LBRS
+    #completewith dq1583_s2_lbrs
+    .goto 1428,65.0,23.8
+    >>|cRXP_WARN_Only if you did the part inside (see the run step) in time; otherwise go on without it.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    .complete 4866,1
+step
+    #dungeon LBRS
+    #completewith dq1583_s2_lbrs
+    .goto 1428,65.0,23.8
+    >>|cRXP_WARN_Only if you did the part inside (see the run step) in time; otherwise go on without it. This step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragged John|r
+    .turnin 4866 >>Turn in Mother's Milk (+9,950 XP)
+    .target Ragged John
+step
+    #dungeon LBRS
+    #label dq1583_s2_lbrs
+    .goto 1428,85.8,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
+    .turnin 4701 >>Turn in Put Her Down (+6,400 XP)
+    .target Helendis Riverhorn
+step
+    #dungeon LBRS
+    .isQuestAvailable 4183
+    .goto 1433,24.9,44.5
+    >>|cRXP_WARN_Travel to Redridge Mountains|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
+    .turnin 4183 >>Turn in The True Masters (+4,100 XP)
+    .target Magistrate Solomon
+step
+    #dungeon LBRS
+    .goto 1447,79.3,73.7
+    >>|cRXP_WARN_Travel to Azshara (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    .accept 6804 >>Accept Poisoned Water
+    .accept 6805 >>Accept Stormers and Rumblers
+    .target Duke Hydraxis
+step
+    #dungeon LBRS
+    .goto 1452,61.0,38.8
+    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Malyfous Darkhammer|r
+    >>|cRXP_WARN_Only if you picked up Pip Quickwit, At Your Service! inside Blackrock Spire; otherwise tick this.|r
+    .turnin 5047 >>Turn in Pip Quickwit, At Your Service! (+6,600 XP)
+    .target Malyfous Darkhammer
+step
+    #dungeon LBRS
+    .isQuestTurnedIn 4809
+    .goto 1452,61.6,38.6
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Felnok Steelspring|r
+    .accept 4810 >>Accept Return to Tinkee
+    .target Felnok Steelspring
+step
+    #dungeon LBRS
+    .goto 1428,84.7,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
+    .turnin 5089 >>Turn in General Drakkisath's Command (+6,600 XP)
+    .turnin 5002 >>Turn in Message to Maxwell (+6,400 XP)
+    .target Marshal Maxwell
+step
+    #dungeon LBRS
+    .goto 1428,84.8,69.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Doomrigger's Clasp cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4764 >>Accept Doomrigger's Clasp
+    .target Mayara Brightwing
+step
+    #dungeon LBRS
+    .goto 1423,54.0,68.7
+    .goto 1423,44.2,41.7,0
+    .goto 1423,62.7,27.2,0
+    .goto 1423,44.4,39.1,0
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
+    .complete 6804,1
+    .mob Discordant Surge
+    .mob Blighted Horror
+    .mob Plague Monstrosity
+step
+    #dungeon LBRS
+    .goto 1451,20.1,27.3
+    .goto 1451,21.9,12.4,0
+    .goto 1451,20.1,20.7,0
+    .goto 1451,26.1,12.8,0
+    .goto 1451,29.7,19.3,0
+    >>|cRXP_WARN_Travel to Silithus (Kalimdor)|r
+    .complete 6805,1
+    .complete 6805,2
+    .mob Dust Stormer
+    .mob Desert Rumbler
+step
+    #dungeon LBRS
+    .goto 1447,79.3,73.7
+    >>|cRXP_WARN_Travel to Azshara|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    .turnin 6805 >>Turn in Stormers and Rumblers (+6,000 XP)
+    .turnin 6804 >>Turn in Poisoned Water (+4,350 XP)
+    .xp 56 >>|cRXP_WARN_Needs level 56:|r Eye of the Emberseer cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 6821 >>Accept Eye of the Emberseer
+    .target Duke Hydraxis
+step
+    #dungeon LBRS
+    .questcount 1,4810
+    .goto 1428,65.2,24.0
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    .turnin 4810 >>Turn in Return to Tinkee (+2,700 XP)
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Freezing cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4734 >>Accept Egg Freezing
+    .target Tinkee Steamboil
+step
+    #dungeon LBRS
+    .goto 1415,49.1,64.1
+    >>|cRXP_WARN_Travel to Blackrock Mountain|r
+    >>Get {icon:18987}[|cRXP_LOOT_Blackhand's Command|r] from |cRXP_ENEMY_Scarshield Quartermaster|r, then use it to start the quest
+    .collect 18987,1,7761
+    .accept 7761 >>Accept Blackhand's Command
+    .use 18987
+step
+    #dungeon LBRS
+    #completewith dq1583_run2_lbrs
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_The run: Upper Blackrock Spire|r
     .xp 57 >>|cRXP_WARN_The Matron Protectorate:|r needs level 57
     .accept 5160 >>Accept The Matron Protectorate (|cRXP_FRIENDLY_Awbee|r)
     .target Awbee
@@ -35478,13 +35563,39 @@ step
     .turnin 7761 >>Turn in Blackhand's Command (+6,600 XP; click |cRXP_PICK_Drakkisath's Brand|r)
 step
     #dungeon LBRS
-    #label dq1583_run1_lbrs
-    +Tick this when you are finished inside Blackrock Spire (run 1); what is not done stays in your quest log
+    #label dq1583_run2_lbrs
+    +Tick this when you are finished inside Upper Blackrock Spire; what is not done stays in your quest log
+step
+    #dungeon LBRS
+    .isOnQuest 4734
+    .goto 1428,65.2,24.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    >>|cRXP_WARN_Only if Egg Freezing is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
+    .target Tinkee Steamboil
+step
+    #dungeon LBRS
+    .goto 1452,54.5,51.2
+    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if The Matron Protectorate is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5160 >>Turn in The Matron Protectorate (+6,600 XP)
+    .target Haleh
+step
+    #dungeon LBRS
+    .goto 1447,79.3,73.7
+    >>|cRXP_WARN_Travel to Azshara|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
+    >>|cRXP_WARN_Only if Eye of the Emberseer is in your quest log and complete (it needs level 56); otherwise tick this to skip it.|r
+    .turnin 6821 >>Turn in Eye of the Emberseer (+8,300 XP)
+    .target Duke Hydraxis
 step
     #dungeon LBRS
     .isQuestAvailable 3520
     .goto 1446,67.0,22.4
-    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
+    >>|cRXP_WARN_Travel to Tanaris|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yeh'kinya|r
     .accept 3520 >>Accept Screecher Spirits
     .target Yeh'kinya
@@ -35549,18 +35660,164 @@ step
     .complete 3528,1
 step
     #dungeon LBRS
-    .isQuestAvailable 4183,4184
+    .goto 1428,84.8,69.1
+    >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    >>|cRXP_WARN_Only if Doomrigger's Clasp is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 4764 >>Turn in Doomrigger's Clasp (+1,650 XP)
+    .target Mayara Brightwing
+step
+    #dungeon LBRS
+    .goto 1428,84.8,69.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Delivery to Ridgewell cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 4765 >>Accept Delivery to Ridgewell
+    .target Mayara Brightwing
+step
+    #dungeon LBRS
+    .goto 1428,84.7,69.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
+    .accept 5081 >>Accept Maxwell's Mission
+    .target Marshal Maxwell
+step
+    #dungeon LBRS
+    .goto 1453,76.9,47.8
+    >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Count Remington Ridgewell|r
+    >>|cRXP_WARN_Only if Delivery to Ridgewell is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 4765 >>Turn in Delivery to Ridgewell (+6,600 XP)
+    .target Count Remington Ridgewell
+step
+    #dungeon LBRS
+    .isQuestAvailable 3528
+    .goto 1446,67.0,22.4
+    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yeh'kinya|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .turnin 3528 >>Turn in The God Hakkar (+7,900 XP)
+    .target Yeh'kinya
+step
+    #dungeon LBRS
+    .goto 1446,66.9,24.0
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .accept 5065 >>Accept The Lost Tablets of Mosh'aru
+    .target Prospector Ironboot
+step
+    #dungeon LBRS
+    #completewith dq1583_s3_lbrs
+    .goto 1445,56.4,87.8
+    >>|cRXP_WARN_Travel to Dustwallow Marsh|r
+    >>|cRXP_WARN_Only if Scarshield Infiltrator gave you Seal of Ascension (Scarshield Infiltrator talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you picked up Seal of Ascension inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Emberstrife is an elite dragon in the Wyrmbog (Dustwallow Marsh): bring a group.|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    .complete 4743,1
+step
+    #dungeon LBRS
+    #label dq1583_s3_lbrs
+    .goto 1452,54.5,51.2
+    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Wrath of the Blue Flight cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 5161 >>Accept Wrath of the Blue Flight
+    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5161 >>Turn in Wrath of the Blue Flight (+660 XP)
+    .accept 5162 >>Accept Wrath of the Blue Flight
+    .target Haleh
+step
+    #dungeon LBRS
+    .goto 1423,63.4,7.8
+    .goto 1423,63.8,10.2,0
+    >>|cRXP_WARN_Travel to Eastern Plaguelands (Eastern Kingdoms)|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .complete 5065,1
+    .complete 5065,2
+step
+    #dungeon LBRS
+    .goto 1446,66.9,24.0
+    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .turnin 5065 >>Turn in The Lost Tablets of Mosh'aru (+7,750 XP)
+    .accept 4788 >>Accept The Final Tablets
+    .target Prospector Ironboot
+step
+    #dungeon LBRS
+    #completewith dq1583_run3_lbrs
+    .goto 1427,34.8,85.3
+    .goto 1428,29.4,38.3,0
+    >>|cRXP_WARN_The run: Lower Blackrock Spire|r
+    .complete 4788,1
+    .complete 4788,2
+    .complete 5081,1
+    .complete 5081,2
+    .complete 5081,3
+    .mob War Master Voone
+    .mob Highlord Omokk
+    .mob Overlord Wyrmthalak
+    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
+    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
+    .target Scarshield Infiltrator
+step
+    #dungeon LBRS
+    #label dq1583_run3_lbrs
+    +Tick this when you are finished inside Lower Blackrock Spire; what is not done stays in your quest log
+step
+    #dungeon LBRS
+    .isQuestAvailable 4184
     .goto 1433,24.9,44.5
     >>|cRXP_WARN_Travel to Redridge Mountains (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Magistrate Solomon|r
-    .turnin 4183 >>Turn in The True Masters (+4,100 XP)
     .accept 4184 >>Accept The True Masters
     .target Magistrate Solomon
 step
     #dungeon LBRS
+    .goto 1428,84.7,69.0
+    >>|cRXP_WARN_Travel to Burning Steppes|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
+    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
+    .target Marshal Maxwell
+step
+    #dungeon LBRS
+    .goto 1422,39.4,66.8
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
+    .xp 57 >>|cRXP_WARN_Needs level 57:|r Catalogue of the Wayward cannot be taken below it. Tick this and the line under it to go on without the quest
+    .accept 5164 >>Accept Catalogue of the Wayward
+    .target Jeziba
+step
+    #dungeon LBRS
+    .goto 1422,39.4,66.6
+    >>Click |cRXP_PICK_Catalogue of the Wayward|r
+    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_Only if Catalogue of the Wayward is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
+    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
+step
+    #dungeon LBRS
+    .goto 1446,66.9,24.0
+    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
+    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
+    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
+    .turnin 4788 >>Turn in The Final Tablets (+7,750 XP)
+    .target Prospector Ironboot
+step
+    #dungeon LBRS
     .isQuestAvailable 4184,4185
     .goto 1453,80.2,38.4
-    >>|cRXP_WARN_Travel to Stormwind City|r
+    >>|cRXP_WARN_Travel to Stormwind City (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Highlord Bolvar Fordragon|r
     .turnin 4184 >>Turn in The True Masters (+4,100 XP)
     .accept 4185 >>Accept The True Masters
@@ -35602,65 +35859,21 @@ step
     .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
-    .turnin 5089 >>Turn in General Drakkisath's Command (+6,600 XP)
-    .turnin 5002 >>Turn in Message to Maxwell (+6,400 XP)
     .accept 5102 >>Accept General Drakkisath's Demise
-    .accept 5081 >>Accept Maxwell's Mission
     .target Marshal Maxwell
 step
     #dungeon LBRS
-    .goto 1428,84.8,69.1
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Mayara Brightwing|r
-    >>|cRXP_WARN_Only if Doomrigger's Clasp is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4764 >>Turn in Doomrigger's Clasp (+1,650 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Delivery to Ridgewell cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 4765 >>Accept Delivery to Ridgewell
-    .target Mayara Brightwing
-step
-    #dungeon LBRS
-    .goto 1428,85.8,69.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Helendis Riverhorn|r
-    .turnin 4701 >>Turn in Put Her Down (+6,400 XP)
-    .target Helendis Riverhorn
-step
-    #dungeon LBRS
-    .goto 1428,65.9,21.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Kibler|r
-    .turnin 4862 >>Turn in En-Ay-Es-Tee-Why (+6,400 XP)
-    .turnin 4729 >>Turn in Kibler's Exotic Pets (+6,400 XP)
-    .target Kibler
-step
-    #dungeon LBRS
-    #completewith dq1583_s2_lbrs
-    .goto 1428,65.0,23.8
-    >>|cRXP_WARN_Only if you did the part inside (see the run step) in time; otherwise go on without it.|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    .complete 4866,1
-step
-    #dungeon LBRS
-    .isQuestAvailable 4224
-    #label dq1583_s2_lbrs
-    .goto 1428,65.0,23.8
-    .complete 4224,1
-step
-    #dungeon LBRS
-    #completewith dq1583_s3_lbrs
-    .goto 1428,65.0,23.8
-    >>|cRXP_WARN_Only if you did the part inside (see the run step) in time; otherwise go on without it. This step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Ragged John|r
-    .turnin 4866 >>Turn in Mother's Milk (+9,950 XP)
-    .target Ragged John
-step
-    #dungeon LBRS
-    .questcount 1,4734
-    #label dq1583_s3_lbrs
+    .isQuestTurnedIn 4734
     .goto 1428,65.2,24.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
-    >>|cRXP_WARN_Only if Egg Freezing is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
     .xp 57 >>|cRXP_WARN_Needs level 57:|r Egg Collection cannot be taken below it. Tick this and the line under it to go on without the quest
     .accept 4735 >>Accept Egg Collection
     .target Tinkee Steamboil
+step
+    #dungeon LBRS
+    .isQuestAvailable 4224
+    .goto 1428,65.0,23.8
+    .complete 4224,1
 step
     #dungeon LBRS
     .isQuestAvailable 4224,4241
@@ -35701,6 +35914,7 @@ step
     .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4322 >>Turn in Jail Break! (+7,750 XP)
     .target Marshal Maxwell
 step
@@ -35708,6 +35922,7 @@ step
     .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .accept 6402 >>Accept Stormwind Rendezvous
     .target Marshal Maxwell
 step
@@ -35719,13 +35934,6 @@ step
     .turnin 6402 >>Turn in Stormwind Rendezvous (+660 XP)
     .accept 6403 >>Accept The Great Masquerade
     .target Reginald Windsor
-step
-    #dungeon LBRS
-    .goto 1453,76.9,47.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Count Remington Ridgewell|r
-    >>|cRXP_WARN_Only if Delivery to Ridgewell is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 4765 >>Turn in Delivery to Ridgewell (+6,600 XP)
-    .target Count Remington Ridgewell
 step
     #dungeon LBRS
     .goto 1453,79.7,38.8
@@ -35741,128 +35949,33 @@ step
     .target Highlord Bolvar Fordragon
 step
     #dungeon LBRS
-    .isQuestAvailable 3528
-    .goto 1446,67.0,22.4
-    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Yeh'kinya|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .turnin 3528 >>Turn in The God Hakkar (+7,900 XP)
-    .target Yeh'kinya
-step
-    #dungeon LBRS
-    .goto 1446,66.9,24.0
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .accept 5065 >>Accept The Lost Tablets of Mosh'aru
-    .target Prospector Ironboot
-step
-    #dungeon LBRS
-    #completewith dq1583_s4_lbrs
-    .goto 1445,56.4,87.8
-    >>|cRXP_WARN_Travel to Dustwallow Marsh|r
-    >>|cRXP_WARN_Only if Scarshield Infiltrator gave you Seal of Ascension (Scarshield Infiltrator talks to you only under a condition, written on that NPC's step); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you picked up Seal of Ascension inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Emberstrife is an elite dragon in the Wyrmbog (Dustwallow Marsh): bring a group.|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    .complete 4743,1
-step
-    #dungeon LBRS
-    #label dq1583_s4_lbrs
     .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if The Matron Protectorate is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5160 >>Turn in The Matron Protectorate (+6,600 XP)
     .turnin 6501 >>Turn in The Dragon's Eye (+6,600 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Wrath of the Blue Flight cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5161 >>Accept Wrath of the Blue Flight
-    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5161 >>Turn in Wrath of the Blue Flight (+660 XP)
-    .accept 5162 >>Accept Wrath of the Blue Flight
     .accept 6502 >>Accept Drakefire Amulet
     .target Haleh
 step
     #dungeon LBRS
-    .goto 1452,61.0,38.8
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Malyfous Darkhammer|r
-    >>|cRXP_WARN_Only if you picked up Pip Quickwit, At Your Service! inside Blackrock Spire; otherwise tick this.|r
-    .turnin 5047 >>Turn in Pip Quickwit, At Your Service! (+6,600 XP)
-    .target Malyfous Darkhammer
-step
-    #dungeon LBRS
-    .goto 1423,63.4,7.8
-    .goto 1423,63.8,10.2,0
-    >>|cRXP_WARN_Travel to Eastern Plaguelands (Eastern Kingdoms)|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .complete 5065,1
-    .complete 5065,2
-step
-    #dungeon LBRS
-    .goto 1422,39.4,66.8
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jeziba|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Only if Wrath of the Blue Flight is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5162 >>Turn in Wrath of the Blue Flight (+6,600 XP)
-    .xp 57 >>|cRXP_WARN_Needs level 57:|r Catalogue of the Wayward cannot be taken below it. Tick this and the line under it to go on without the quest
-    .accept 5164 >>Accept Catalogue of the Wayward
-    .target Jeziba
-step
-    #dungeon LBRS
-    .goto 1422,39.4,66.6
-    >>Click |cRXP_PICK_Catalogue of the Wayward|r
-    >>|cRXP_WARN_Only if you picked up The Matron Protectorate inside Blackrock Spire; otherwise tick this.|r
-    >>|cRXP_WARN_Only if Catalogue of the Wayward is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
-    .turnin 5164 >>Turn in Catalogue of the Wayward (+660 XP)
-step
-    #dungeon LBRS
-    .goto 1446,66.9,24.0
-    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .turnin 5065 >>Turn in The Lost Tablets of Mosh'aru (+7,750 XP)
-    .accept 4788 >>Accept The Final Tablets
-    .target Prospector Ironboot
-step
-    #dungeon LBRS
-    #completewith dq1583_run2_lbrs
+    #completewith dq1583_run4_lbrs
     .goto 1427,34.8,85.3
     .goto 1428,29.4,38.3,0
-    >>|cRXP_WARN_Run 2 of 2: Blackrock Spire|r
-    .complete 4788,1
-    .complete 4788,2
-    >>|cRXP_WARN_[UBRS]|r
+    >>|cRXP_WARN_The run: Upper Blackrock Spire|r
     .complete 4735,1
     .complete 5102,1
     .mob General Drakkisath
     .complete 6502,1
-    >>|cRXP_WARN_[LBRS]|r
-    .complete 5081,1
-    .complete 5081,2
-    .complete 5081,3
-    .mob War Master Voone
-    .mob Highlord Omokk
-    .mob Overlord Wyrmthalak
-    >>|cRXP_WARN_Seal of Ascension:|r |cRXP_WARN_Walk up to the Scarshield Infiltrator on the platform above Hordemar City in Lower Blackrock Spire. He drops his disguise and becomes Vaelan, who gives Seal of Ascension. Do not attack him. Carry the Unadorned Seal of Ascension: the quest needs it.|r
-    .turnin 4743 >>Turn in Seal of Ascension (+9,950 XP; |cRXP_FRIENDLY_Scarshield Infiltrator|r)
-    .target Scarshield Infiltrator
 step
     #dungeon LBRS
-    #label dq1583_run2_lbrs
-    +Tick this when you are finished inside Blackrock Spire (run 2); what is not done stays in your quest log
+    #label dq1583_run4_lbrs
+    +Tick this when you are finished inside Upper Blackrock Spire; what is not done stays in your quest log
 step
     #dungeon LBRS
     .isOnQuest 4735
     .goto 1428,65.2,24.0
     >>|cRXP_WARN_Travel to Burning Steppes (Eastern Kingdoms)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
-    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     >>|cRXP_WARN_Only if Egg Collection is in your quest log and complete (it needs level 57); otherwise tick this to skip it.|r
     .turnin 4735 >>Turn in Egg Collection (+9,950 XP)
     .target Tinkee Steamboil
@@ -35870,38 +35983,21 @@ step
     #dungeon LBRS
     .goto 1428,84.7,69.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Marshal Maxwell|r
-    >>|cRXP_WARN_Only if you picked up Message to Maxwell inside Blackrock Spire; otherwise tick this.|r
-    .turnin 5081 >>Turn in Maxwell's Mission (+8,300 XP)
+    >>|cRXP_WARN_Only if you picked up General Drakkisath's Command inside Blackrock Spire; otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 5102 >>Turn in General Drakkisath's Demise (+9,950 XP)
     .target Marshal Maxwell
 step
     #dungeon LBRS
-    .goto 1446,66.9,24.0
-    >>|cRXP_WARN_Travel to Tanaris (Kalimdor)|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Prospector Ironboot|r
-    >>|cRXP_WARN_Only if you did the Zul'Farrak part of this chain (the Zul'Farrak guide); otherwise tick this.|r
-    >>|cRXP_WARN_Only if you did The Temple of Atal'Hakkar part of this chain (The Temple of Atal'Hakkar guide); otherwise tick this.|r
-    .turnin 4788 >>Turn in The Final Tablets (+7,750 XP)
-    .target Prospector Ironboot
-step
-    #dungeon LBRS
-    .goto 1447,79.3,73.7
-    >>|cRXP_WARN_Travel to Azshara|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Hydraxis|r
-    >>|cRXP_WARN_Only if Eye of the Emberseer is in your quest log and complete (it needs level 56); otherwise tick this to skip it.|r
-    .turnin 6821 >>Turn in Eye of the Emberseer (+8,300 XP)
-    .target Duke Hydraxis
-step
-    #dungeon LBRS
     .goto 1452,54.5,51.2
-    >>|cRXP_WARN_Travel to Winterspring|r
+    >>|cRXP_WARN_Travel to Winterspring (Kalimdor)|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Haleh|r
     >>|cRXP_WARN_Only if you did the Blackrock Depths part of this chain (the Blackrock Depths guide); otherwise tick this.|r
     .turnin 6502 >>Turn in Drakefire Amulet (+8,300 XP)
     .target Haleh
 step
     #dungeon LBRS
-    >>|cRXP_WARN_Blackrock Spire is finished.|r Anything you skipped is still in your quest log
+    >>|cRXP_WARN_Upper Blackrock Spire is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
 step
     .goto 2482,62.9,64.9
@@ -37710,16 +37806,16 @@ step
 step
     .dungeon DME >>|cRXP_WARN_With a group: Dire Maul (dungeon level 56-60), an optional part of the chain.|r These steps show because Dire Maul is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>10 quests: about 70,600 quest XP at level 58 and about 21,157 XP from kills inside, in about 3.2 hours with a group (less XP an hour than grinding at that level: worth it if you have a group anyway). The times are assumed, not measured: 80 min inside, 15 min to form a group for each run, about 96 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Dire Maul guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
-    >>|cRXP_WARN_Entrance:|r Dire Maul is three instances. East is open; West and North need the Crescent Key (from Pusillin in East) or someone who has it. Lines are marked with their wing.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Dire Maul guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>|cRXP_WARN_Entrance:|r Dire Maul is three instances. East is open; West and North need the Crescent Key (from Pusillin in East) or someone who has it.
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Rogue: Garona: A Study on Stealth and Treachery (+6,600 XP); Warrior: Codex of Defense (+6,600 XP); Mage: The Arcanist's Cookbook (+6,600 XP); Paladin: The Light and How To Swing It (+6,600 XP); Warlock: Harnessing Shadows (+6,600 XP); Hunter: The Greatest Race of Hunters (+6,600 XP); Priest: Holy Bologna: What the Light Won't Tell You (+6,600 XP); Shaman: Frost Shock and You (+6,600 XP); Druid: The Emerald Dream... (+6,600 XP)
-    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r] (The Gordok Ogre Suit); 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r] (The Gordok Ogre Suit); 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r] (The Gordok Ogre Suit)
     >>|cRXP_WARN_Not in this guide:|r Arcane Refreshment (needs level 60, pays no XP at the level cap); Nostro's Compendium (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Forging of Quel'Serrar (needs level 60, pays no XP at the level cap); The Prison's Bindings (needs level 60, pays no XP at the level cap); Dreadsteed of Xoroth (needs level 60, pays no XP at the level cap); Ancient Equine Spirit (needs level 60, pays no XP at the level cap); Blessed Arcanite Barding (needs level 60, pays no XP at the level cap) and 14 more
     >>|cRXP_WARN_Left out as out of the way:|r Feathermoon Stronghold (+1,500 XP)
+    >>|cRXP_WARN_Bring with you (bought, crafted, gathered or from the auction house):|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r] (The Gordok Ogre Suit); 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r] (The Gordok Ogre Suit); 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r] (The Gordok Ogre Suit)
     +Tick this to start
 step
     #dungeon DME
-    .xp 56 >>Reach level 56: the dungeon's level. Its quests can be taken from 56; Free Knot! needs a higher level and says so on its step
+    .xp 56 >>Reach level 56: the lowest level at which every quest here can be taken
 step
     #dungeon DME
     .goto 1450,51.7,45.1
@@ -37764,41 +37860,9 @@ step
     #dungeon DME
     #completewith dq2557_run1_dme
     .goto 1444,59.2,45.1
-    >>|cRXP_WARN_The run: Dire Maul|r
+    >>|cRXP_WARN_The run: Dire Maul (East)|r
     >>|cRXP_WARN_Shards of the Felvine:|r Get {icon:18540}[|cRXP_LOOT_Sealed Reliquary of Purity|r]: |cRXP_WARN_loot a Felvine Shard after Alzzin the Wildshaper dies (Dire Maul East) and use the Reliquary of Purity on it (quest text)|r
     .complete 5526,1
-    >>|cRXP_WARN_[North]|r
-    >>|cRXP_WARN_Have in your bags for The Gordok Ogre Suit:|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r], 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r], 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r]
-    .accept 5518 >>Accept The Gordok Ogre Suit (|cRXP_FRIENDLY_Knot Thimblejack|r)
-    .target Knot Thimblejack
-    .complete 5518,1
-    .complete 5518,2
-    .complete 5518,3
-    .complete 5518,4
-    .turnin 5518 >>Turn in The Gordok Ogre Suit (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
-    .xp 57 >>|cRXP_WARN_Free Knot!:|r needs level 57
-    .accept 5525 >>Accept Free Knot! (|cRXP_FRIENDLY_Knot Thimblejack|r)
-    .complete 5525,1
-    .mob Gordok Bushwacker
-    .mob Guard Mol'dar
-    .mob Guard Fengus
-    .turnin 5525 >>Turn in Free Knot! (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
-    >>|cRXP_WARN_Unfinished Gordok Business:|r |cRXP_WARN_Captain Kromcrush is hostile in a normal run. He only turns friendly and offers Unfinished Gordok Business after a tribute run, when you have the King of the Gordok buff. He has to be alive for that, so do not kill him.|r
-    .accept 7703 >>Accept Unfinished Gordok Business (|cRXP_FRIENDLY_Captain Kromcrush|r)
-    .target Captain Kromcrush
-    .complete 7703,1
-    .turnin 7703 >>Turn in Unfinished Gordok Business (+8,300 XP; |cRXP_FRIENDLY_Captain Kromcrush|r)
-    >>|cRXP_WARN_[West]|r
-    .accept 7461 >>Accept The Madness Within (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
-    .target Shen'dralar Ancient
-    .complete 7461,1
-    .complete 7461,2
-    .mob Immol'thar
-    .mob Prince Tortheldrin
-    .turnin 7461 >>Turn in The Madness Within (+9,950 XP; |cRXP_FRIENDLY_Shen'dralar Ancient|r)
-    .accept 7877 >>Accept The Treasure of the Shen'dralar (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
-    .turnin 7877 >>Turn in The Treasure of the Shen'dralar (+660 XP; click |cRXP_PICK_Treasure of the Shen'dralar|r)
-    >>|cRXP_WARN_[East]|r
     .complete 7441,1
     .mob Pusillin
     .complete 7482,1
@@ -37879,7 +37943,13 @@ step << Druid
 step
     #dungeon DME
     #label dq2557_run1_dme
-    +Tick this when you are finished inside Dire Maul; what is not done stays in your quest log
+    +Tick this when you are finished inside Dire Maul (East); what is not done stays in your quest log
+step
+    #dungeon DME
+    .goto 1444,31.6,43.5
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scholar Runethorn|r
+    .turnin 7482 >>Turn in Elven Legends (+8,300 XP)
+    .target Scholar Runethorn
 step
     #dungeon DME
     .goto 1444,30.4,46.2
@@ -37889,18 +37959,6 @@ step
     .target Latronicus Moonspear
 step
     #dungeon DME
-    .goto 1444,31.6,43.5
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Scholar Runethorn|r
-    .turnin 7482 >>Turn in Elven Legends (+8,300 XP)
-    .target Scholar Runethorn
-step
-    #dungeon DME
-    .goto 1444,76.9,37.4
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Azj'Tordin|r
-    .turnin 7441 >>Turn in Pusillin and the Elder Azj'Tordin (+7,750 XP)
-    .target Azj'Tordin
-step
-    #dungeon DME
     .goto 1450,51.7,45.1
     >>|cRXP_WARN_Travel to Moonglade|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Rabine Saturna|r
@@ -37908,17 +37966,71 @@ step
     .target Rabine Saturna
 step
     #dungeon DME
-    >>|cRXP_WARN_Dire Maul is finished.|r Anything you skipped is still in your quest log
+    .goto 1444,76.9,37.4
+    >>|cRXP_WARN_Travel to Feralas|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Azj'Tordin|r
+    .turnin 7441 >>Turn in Pusillin and the Elder Azj'Tordin (+7,750 XP)
+    .target Azj'Tordin
+step
+    #dungeon DME
+    #completewith dq2557_run2_dme
+    .goto 1444,59.2,45.1
+    >>|cRXP_WARN_The run: Dire Maul (West)|r
+    .accept 7461 >>Accept The Madness Within (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
+    .target Shen'dralar Ancient
+    .complete 7461,1
+    .complete 7461,2
+    .mob Immol'thar
+    .mob Prince Tortheldrin
+    .turnin 7461 >>Turn in The Madness Within (+9,950 XP; |cRXP_FRIENDLY_Shen'dralar Ancient|r)
+    .accept 7877 >>Accept The Treasure of the Shen'dralar (|cRXP_FRIENDLY_Shen'dralar Ancient|r)
+    .turnin 7877 >>Turn in The Treasure of the Shen'dralar (+660 XP; click |cRXP_PICK_Treasure of the Shen'dralar|r)
+step
+    #dungeon DME
+    #label dq2557_run2_dme
+    +Tick this when you are finished inside Dire Maul (West); what is not done stays in your quest log
+step
+    #dungeon DME
+    #completewith dq2557_run3_dme
+    .goto 1444,59.2,45.1
+    >>|cRXP_WARN_The run: Dire Maul (North)|r
+    >>|cRXP_WARN_Have in your bags for The Gordok Ogre Suit:|r 4x {icon:14048}[|cRXP_LOOT_Bolt of Runecloth|r], 8x {icon:8170}[|cRXP_LOOT_Rugged Leather|r], 2x {icon:14341}[|cRXP_LOOT_Rune Thread|r]
+    .accept 5518 >>Accept The Gordok Ogre Suit (|cRXP_FRIENDLY_Knot Thimblejack|r)
+    .target Knot Thimblejack
+    .complete 5518,1
+    .complete 5518,2
+    .complete 5518,3
+    .complete 5518,4
+    .turnin 5518 >>Turn in The Gordok Ogre Suit (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
+    .xp 57 >>|cRXP_WARN_Free Knot!:|r needs level 57
+    .accept 5525 >>Accept Free Knot! (|cRXP_FRIENDLY_Knot Thimblejack|r)
+    .complete 5525,1
+    .mob Gordok Bushwacker
+    .mob Guard Mol'dar
+    .mob Guard Fengus
+    .turnin 5525 >>Turn in Free Knot! (+6,600 XP; |cRXP_FRIENDLY_Knot Thimblejack|r)
+    >>|cRXP_WARN_Unfinished Gordok Business:|r |cRXP_WARN_Captain Kromcrush is hostile in a normal run. He only turns friendly and offers Unfinished Gordok Business after a tribute run, when you have the King of the Gordok buff. He has to be alive for that, so do not kill him.|r
+    .accept 7703 >>Accept Unfinished Gordok Business (|cRXP_FRIENDLY_Captain Kromcrush|r)
+    .target Captain Kromcrush
+    .complete 7703,1
+    .turnin 7703 >>Turn in Unfinished Gordok Business (+8,300 XP; |cRXP_FRIENDLY_Captain Kromcrush|r)
+step
+    #dungeon DME
+    #label dq2557_run3_dme
+    +Tick this when you are finished inside Dire Maul (North); what is not done stays in your quest log
+step
+    #dungeon DME
+    >>|cRXP_WARN_Dire Maul (North) is finished.|r Anything you skipped is still in your quest log
     +Tick this to close the guide
 step
     .dungeon STRAT >>|cRXP_WARN_With a group: Stratholme (dungeon level 58-60), an optional part of the chain.|r These steps show because Stratholme is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>19 quests: about 130,750 quest XP at level 58 and about 42,315 XP from kills inside, in about 4.6 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 160 min inside, 15 min to form a group for each run, about 71 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Stratholme guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Stratholme guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
     >>|cRXP_WARN_Not in this guide:|r Breastplate of the Chromatic Flight (needs Upper Blackrock Spire raid materials); Sweet Serenity (needs a profession); Corruption (needs a profession); Collection of Goods (needs level 60, pays no XP at the level cap); An Earnest Proposition (Druid); An Earnest Proposition (Hunter); An Earnest Proposition (Paladin); An Earnest Proposition (Priest) and 23 more
     +Tick this to start
 step
     #dungeon STRAT
-    .xp 57 >>Reach level 57: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
+    .xp 55 >>Reach level 55: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
 step
     #dungeon STRAT
     .goto 1423,70.9,48.4
@@ -37970,7 +38082,7 @@ step
     #completewith dq2017_run1_strat
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 1 of 3: Stratholme|r
+    >>|cRXP_WARN_The run: Stratholme|r
     .accept 5122 >>Accept The Medallion of Faith (|cRXP_FRIENDLY_Aurius|r)
     .target Aurius
     .complete 5122,1
@@ -37992,7 +38104,7 @@ step
 step
     #dungeon STRAT
     #label dq2017_run1_strat
-    +Tick this when you are finished inside Stratholme (run 1); what is not done stays in your quest log
+    +Tick this when you are finished inside Stratholme; what is not done stays in your quest log
 step
     #dungeon STRAT
     .isOnQuest 5282
@@ -38018,10 +38130,15 @@ step
     .target Smokey LaRue
 step
     #dungeon STRAT
+    .goto 1423,71.9,48.3
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
+    .turnin 5243 >>Turn in Houses of the Holy (+6,600 XP)
+    .target Leonid Barthalomew the Revered
+step
+    #dungeon STRAT
     .goto 1423,71.7,49.9
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
     .turnin 5212 >>Turn in The Flesh Does Not Lie (+6,600 XP)
-    .accept 5213 >>Accept The Active Agent
     .target Betina Bigglezink
 step
     #dungeon STRAT
@@ -38031,16 +38148,20 @@ step
     .target Duke Nicholas Zverenhoff
 step
     #dungeon STRAT
-    .goto 1423,71.9,48.3
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
-    .turnin 5243 >>Turn in Houses of the Holy (+6,600 XP)
-    .target Leonid Barthalomew the Revered
+    .goto 1423,71.7,49.9
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
+    .accept 5213 >>Accept The Active Agent
+    .target Betina Bigglezink
+step
+    #dungeon STRAT
+    .goto 1423,26.5,10.4,20 >>Go to the entrance of Stratholme
 step
     #dungeon STRAT
     #completewith dq2017_run2_strat
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 2 of 3: Stratholme|r
+    >>|cRXP_WARN_The run: Stratholme|r
     .collect 13250,1,5262
     .accept 5262 >>Accept The Truth Comes Crashing Down (use the item; from |cRXP_ENEMY_Grand Crusader Dathrohan|r)
     .use 13250
@@ -38048,7 +38169,30 @@ step
 step
     #dungeon STRAT
     #label dq2017_run2_strat
-    +Tick this when you are finished inside Stratholme (run 2); what is not done stays in your quest log
+    +Tick this when you are finished inside Stratholme; what is not done stays in your quest log
+step
+    #dungeon STRAT
+    .goto 1423,71.7,49.9
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
+    .turnin 5213 >>Turn in The Active Agent (+6,600 XP)
+    .target Betina Bigglezink
+step
+    #dungeon STRAT
+    .goto 1423,71.6,50.1
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Nicholas Zverenhoff|r
+    >>|cRXP_WARN_Only if you picked up The Truth Comes Crashing Down inside Stratholme; otherwise tick this.|r
+    .turnin 5262 >>Turn in The Truth Comes Crashing Down (+8,300 XP)
+    .target Duke Nicholas Zverenhoff
+step
+    #dungeon STRAT
+    .goto 1423,71.6,50.1
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Nicholas Zverenhoff|r
+    >>|cRXP_WARN_Only if you picked up The Truth Comes Crashing Down inside Stratholme; otherwise tick this.|r
+    .accept 5263 >>Accept Above and Beyond
+    .target Duke Nicholas Zverenhoff
 step
     #dungeon STRAT
     >>|cRXP_WARN_Not here: this part is done inside Scholomance.|r Use the guide for Scholomance, then come back. Tick the lines to go on without it; what depends on them cannot be done
@@ -38116,22 +38260,8 @@ step
     .target Magistrate Marduke
 step
     #dungeon STRAT
-    .goto 1423,71.6,50.1
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Duke Nicholas Zverenhoff|r
-    >>|cRXP_WARN_Only if you picked up The Truth Comes Crashing Down inside Stratholme; otherwise tick this.|r
-    .turnin 5262 >>Turn in The Truth Comes Crashing Down (+8,300 XP)
-    .accept 5263 >>Accept Above and Beyond
-    .target Duke Nicholas Zverenhoff
-step
-    #dungeon STRAT
-    .goto 1423,71.7,49.9
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
-    .turnin 5213 >>Turn in The Active Agent (+6,600 XP)
-    .target Betina Bigglezink
-step
-    #dungeon STRAT
     .goto 1423,71.9,48.3
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
     >>|cRXP_WARN_Only if you did the Scholomance part of this chain (the Scholomance guide); otherwise tick this.|r
     .turnin 5462 >>Turn in The Dying, Ras Frostwhisper (+4,950 XP)
@@ -38142,7 +38272,7 @@ step
     #completewith dq2017_run3_strat
     .goto 1423,26.5,10.4
     .goto 1423,41.5,17.7,0
-    >>|cRXP_WARN_Run 3 of 3: Stratholme|r
+    >>|cRXP_WARN_The run: Stratholme|r
     .complete 5263,1
     .mob Baron Rivendare
     .turnin 5463 >>Turn in Menethil's Gift (+6,600 XP; click |cRXP_PICK_Menethil's Gift|r)
@@ -38150,7 +38280,7 @@ step
 step
     #dungeon STRAT
     #label dq2017_run3_strat
-    +Tick this when you are finished inside Stratholme (run 3); what is not done stays in your quest log
+    +Tick this when you are finished inside Stratholme; what is not done stays in your quest log
 step
     #dungeon STRAT
     .goto 1423,71.6,50.1
@@ -38183,7 +38313,7 @@ step
 step
     .dungeon SCHOLO >>|cRXP_WARN_With a group: Scholomance (dungeon level 58-60), an optional part of the chain.|r These steps show because Scholomance is ticked in the addon's dungeon list (options, Guide Routing, Dungeons); untick it there to leave them out. Alone, skip it.
     >>22 quests: about 141,450 quest XP at level 58 and about 35,703 XP from kills inside, in about 5.6 hours with a group (more XP an hour than grinding at that level). The times are assumed, not measured: 135 min inside, 15 min to form a group for each run, about 169 min of walking to the quest givers.
-    >>Quests that a zone guide does, and quests that need those, are left out here (the Scholomance guide in group Zero Dollar XP Dungeon Quests (A) has them all); a step whose quests an earlier part also has closes by itself once they are handed in.
+    >>Quests that a zone guide does, and quests that need those, are left out here (the Scholomance guides in group Zero Dollar XP Dungeon Quests (A) have them all); a step whose quests an earlier part also has closes by itself once they are handed in.
     >>|cRXP_WARN_Entrance:|r The gate needs a Skeleton Key holder in the group (the key chain is in this guide before the run) or a rogue to open it (Classic; not checked on Forever). Eva Sarkhoff and Magistrate Marduke stand at the door: step out to them and go straight back in (same instance).
     >>|cRXP_WARN_For some races or classes only (their steps show only to them; not in the numbers above):|r Shaman: The Darkreaver Menace
     >>|cRXP_WARN_Not in this guide:|r Legplates of the Chromatic Defier (needs Upper Blackrock Spire raid materials); Imp Delivery (needs level 60, pays no XP at the level cap); Judgment and Redemption (needs level 60, pays no XP at the level cap); An Earnest Proposition (Druid); An Earnest Proposition (Paladin); Just Compensation (Druid); Just Compensation (Mage); Just Compensation (Warlock) and 18 more
@@ -38191,7 +38321,7 @@ step
     +Tick this to start
 step
     #dungeon SCHOLO
-    .xp 57 >>Reach level 57: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
+    .xp 55 >>Reach level 55: the lowest level at which every quest here can be taken (the dungeon itself is meant for 58 and up)
 step
     #dungeon SCHOLO
     .goto 1423,71.7,49.9
@@ -38271,7 +38401,7 @@ step
     .isQuestAvailable 5382,5384,5515
     #completewith dq2057_run1_scholo
     .goto 1422,69.7,73.2
-    >>|cRXP_WARN_Run 1 of 2: Scholomance|r
+    >>|cRXP_WARN_The run: Scholomance|r
     .accept 5382 >>Accept Doctor Theolen Krastinov, the Butcher (|cRXP_FRIENDLY_Eva Sarkhoff|r, at the door: step out, same instance)
     .target Eva Sarkhoff
     .complete 5382,1
@@ -38292,7 +38422,7 @@ step
     #dungeon SCHOLO
     #completewith dq2057_run1_scholo
     .goto 1422,69.7,73.2
-    >>|cRXP_WARN_Run 1 of 2: Scholomance|r
+    >>|cRXP_WARN_The run: Scholomance|r
     .target Eva Sarkhoff
     .mob Doctor Theolen Krastinov
     .complete 5343,1
@@ -38311,7 +38441,7 @@ step << Shaman
 step
     #dungeon SCHOLO
     #label dq2057_run1_scholo
-    +Tick this when you are finished inside Scholomance (run 1); what is not done stays in your quest log
+    +Tick this when you are finished inside Scholomance; what is not done stays in your quest log
 step
     #dungeon SCHOLO
     .isQuestAvailable 5461
@@ -38352,6 +38482,14 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Felnok Steelspring|r
     .accept 4810 >>Accept Return to Tinkee
     .target Felnok Steelspring
+step << Shaman
+    #dungeon SCHOLO
+    .goto 1455,47.1,13.8
+    >>|cRXP_WARN_Travel to Ironforge|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eldrun Stormbreaker|r
+    >>|cRXP_WARN_Only if The Darkreaver Menace is in your quest log and complete (it needs level 58); otherwise tick this to skip it.|r
+    .turnin 97169 >>Turn in The Darkreaver Menace
+    .target Eldrun Stormbreaker
 step
     #dungeon SCHOLO
     .isQuestAvailable 4734,4810
@@ -38375,6 +38513,7 @@ step
     .goto 1428,65.2,24.0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Tinkee Steamboil|r
     >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
+    >>|cRXP_WARN_A hand-in you could not finish? Tick its line to skip it; the quest stays in your log for another run|r
     .turnin 4734 >>Turn in Egg Freezing (+8,300 XP)
     .accept 4735 >>Accept Egg Collection
     .target Tinkee Steamboil
@@ -38412,15 +38551,9 @@ step
     .target Magistrate Marduke
 step
     #dungeon SCHOLO
-    .goto 1423,71.7,49.9
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
-    .turnin 5529 >>Turn in Plagued Hatchlings (+6,200 XP)
-    .target Betina Bigglezink
-step
-    #dungeon SCHOLO
     .isQuestAvailable 5462,5463
     .goto 1423,71.9,48.3
+    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
     .turnin 5462 >>Turn in The Dying, Ras Frostwhisper (+4,950 XP)
     .accept 5463 >>Accept Menethil's Gift
@@ -38433,28 +38566,8 @@ step
     .accept 5464 >>Accept Menethil's Gift (inside Stratholme, from Menethil's Gift)
 step
     #dungeon SCHOLO
-    #completewith dq2057_s2_scholo
-    .goto 1420,83.1,71.6
-    >>|cRXP_WARN_Travel to Tirisfal Glades|r
-    >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway.|r
-    >>|cRXP_WARN_Alexi Barov is elite: bring your group|r
-    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
-    .complete 5344,1
-    .mob Alexi Barov
-step
-    #dungeon SCHOLO
-    #completewith dq2057_s2_scholo
-    .goto 1422,43.5,83.7
-    >>|cRXP_WARN_Travel to Western Plaguelands|r
-    >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway. This step closes by itself when you do the next one.|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Weldon Barov|r
-    .turnin 5344 >>Turn in The Last Barov (+8,300 XP)
-    .target Weldon Barov
-step
-    #dungeon SCHOLO
     .isQuestAvailable 5464
     .goto 1423,71.9,48.3
-    >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
     >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
     >>|cRXP_WARN_Only if you did the Stratholme part of this chain (the Stratholme guide); otherwise tick this.|r
@@ -38472,13 +38585,18 @@ step
     .target Leonid Barthalomew the Revered
 step
     #dungeon SCHOLO
-    #label dq2057_s2_scholo
     .goto 1423,71.9,48.3
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Leonid Barthalomew the Revered|r
     >>|cRXP_WARN_Only if you did the Blackrock Spire part of this chain (the Blackrock Spire guide); otherwise tick this.|r
     >>|cRXP_WARN_Only if you did the Stratholme part of this chain (the Stratholme guide); otherwise tick this.|r
     .accept 5465 >>Accept Soulbound Keepsake
     .target Leonid Barthalomew the Revered
+step
+    #dungeon SCHOLO
+    .goto 1423,71.7,49.9
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
+    .turnin 5529 >>Turn in Plagued Hatchlings (+6,200 XP)
+    .target Betina Bigglezink
 step
     #dungeon SCHOLO
     .questcount 1,5531
@@ -38500,7 +38618,7 @@ step
     #dungeon SCHOLO
     #completewith dq2057_run2_scholo
     .goto 1422,69.7,73.2
-    >>|cRXP_WARN_Run 2 of 2: Scholomance|r
+    >>|cRXP_WARN_The run: Scholomance|r
     .accept 5466 >>Accept The Lich, Ras Frostwhisper (|cRXP_FRIENDLY_Magistrate Marduke|r, at the door: step out, same instance)
     .target Magistrate Marduke
     .complete 5466,1
@@ -38512,18 +38630,30 @@ step
 step
     #dungeon SCHOLO
     #label dq2057_run2_scholo
-    +Tick this when you are finished inside Scholomance (run 2); what is not done stays in your quest log
-step << Shaman
+    +Tick this when you are finished inside Scholomance; what is not done stays in your quest log
+step
     #dungeon SCHOLO
-    .goto 1455,47.1,13.8
-    >>|cRXP_WARN_Travel to Ironforge|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Eldrun Stormbreaker|r
-    >>|cRXP_WARN_Only if The Darkreaver Menace is in your quest log and complete (it needs level 58); otherwise tick this to skip it.|r
-    .turnin 97169 >>Turn in The Darkreaver Menace
-    .target Eldrun Stormbreaker
+    #completewith dq2057_s2_scholo
+    .goto 1420,83.1,71.6
+    >>|cRXP_WARN_Travel to Tirisfal Glades|r
+    >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway.|r
+    >>|cRXP_WARN_Alexi Barov is elite: bring your group|r
+    >>|cRXP_WARN_This step closes by itself when you do the next one.|r
+    .complete 5344,1
+    .mob Alexi Barov
+step
+    #dungeon SCHOLO
+    #completewith dq2057_s2_scholo
+    .goto 1422,43.5,83.7
+    >>|cRXP_WARN_Travel to Western Plaguelands|r
+    >>|cRXP_WARN_Optional and out of the way: do The Last Barov only if you are going there anyway. This step closes by itself when you do the next one.|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Weldon Barov|r
+    .turnin 5344 >>Turn in The Last Barov (+8,300 XP)
+    .target Weldon Barov
 step
     #dungeon SCHOLO
     .isOnQuest 4771
+    #label dq2057_s2_scholo
     .goto 1423,71.7,49.9
     >>|cRXP_WARN_Travel to Eastern Plaguelands|r
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Betina Bigglezink|r
