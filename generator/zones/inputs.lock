@@ -1,6 +1,6 @@
 {
  "files": {
-  "CustomDungeonGuides.lua": "8b41c132c98d",
+  "CustomDungeonGuides.lua": "97448b63ca72",
   "Questie/Database/Corrections/QuestieQuestBlacklist.lua": "d7fe57be81d4",
   "QuestieDB/QuestieDB_Forever.toc": "24d328ac9f4a",
   "QuestieDB/src/corrections/Forever/foreverQuestFixes.lua": "9fe07b7d0f41",
@@ -23,7 +23,7 @@
   "generator/build.sh": "707ab0e0f700",
   "generator/decode.py": "88bca714209e",
   "generator/flowsim.py": "add245dd2ce0",
-  "generator/generate.py": "4fbcc3fcb394",
+  "generator/generate.py": "29defa5c7049",
   "generator/kalimdor_all.json": "3a45cf1a45a9",
   "generator/plan_pre.py": "9ceb8c6df0eb",
   "generator/trainers.json": "6d30f999c227",
