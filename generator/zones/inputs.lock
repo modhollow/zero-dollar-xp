@@ -23,12 +23,12 @@
   "generator/build.sh": "707ab0e0f700",
   "generator/decode.py": "88bca714209e",
   "generator/flowsim.py": "add245dd2ce0",
-  "generator/generate.py": "356176ef919d",
+  "generator/generate.py": "6a01c3f9e96b",
   "generator/kalimdor_all.json": "3a45cf1a45a9",
   "generator/plan_pre.py": "9ceb8c6df0eb",
   "generator/trainers.json": "6d30f999c227",
   "generator/travel.json": "1d90237259c3",
-  "generator/who_and_when.json": "7657d75a54fb",
+  "generator/who_and_when.json": "53dd47b02d20",
   "generator/xp_tracker.lua": "d56a4dc86272"
  },
  "versions": {
