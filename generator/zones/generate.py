@@ -7304,14 +7304,26 @@ if __name__ == "__main__":
                 continue
             lo_, hi_, bodies = dg[c["dungeon"]]
             # one part from all of the dungeon's guides: the first guide's opening and level steps, then every guide's own
-            # steps; the opening and level steps of the later guides and the closing step of all but the last are left out
-            blocks, opening_ = [], openings_.setdefault(c["dungeon"], [])
+            # steps; the opening and level steps of the later guides and the closing step of all but the last are left out.
+            # The guides of one run of the dungeon's plan ('#zdxrun': a wing's guide each) go back together as one run:
+            # their steps before the run, then the wings' runs, then their steps after it (with the part ticked the group
+            # does them in one go, and need not leave the dungeon between two wings).
+            blocks, opening_, runs_g = [], openings_.setdefault(c["dungeon"], []), []
             for gi_, body in enumerate(bodies):
                 bl_ = re.split(r"^(?=step\b)", body, flags=re.M)[1:]
                 opening_.append(bl_[0])
                 if gi_ > 0: bl_ = [b_ for b_ in bl_[1:] if not re.match(r"step\n\s*\.xp \d+ >>Reach level ", b_)]
                 if gi_ < len(bodies) - 1: bl_ = bl_[:-1]
-                blocks += bl_
+                rn_ = re.search(r"^#zdxrun (\d+)\s*$", body, re.M)
+                if rn_ and runs_g and runs_g[-1][0] == rn_.group(1): runs_g[-1][1].append(bl_)
+                else: runs_g.append((rn_.group(1) if rn_ else None, [bl_]))
+            for _rn, gl_ in runs_g:
+                pre_g, run_g, post_g = [], [], []
+                for bl_ in gl_:
+                    ix_ = [i_ for i_, b_ in enumerate(bl_) if re.search(r"^\s*#(?:completewith|label) dq\d+_run\d+\s*$", b_, re.M)]
+                    if not ix_: pre_g += bl_; continue
+                    pre_g += bl_[:ix_[0]]; run_g += bl_[ix_[0]:ix_[-1] + 1]; post_g += bl_[ix_[-1] + 1:]
+                blocks += pre_g + run_g + post_g
             every_ = [l_ for b_ in blocks[1:] if b_.split("\n")[0].strip() == "step" for l_ in b_.split("\n") if re.match(r"\s*\.turnin ", l_)]
             noxp_ = sum(1 for l_ in every_ if not re.search(r"\(\+[\d,]+ XP\b", l_))     # "(+285 XP)" or "(+285 XP; <who>)"
             if not every_ or noxp_ * 2 > len(every_):

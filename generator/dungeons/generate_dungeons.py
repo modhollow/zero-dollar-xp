@@ -1700,8 +1700,11 @@ def write_unit(info, ui, nlab):
     # '#' .. addon.game, which is "FOREVER" on the Forever client (RXPGuides.lua:204-207). Without it no guide loads.
     # '#zdxdungeon': the dungeon and its band, read by the zone guide generator (its dungeon parts); the addon keeps it
     # as an unused field of the guide. '#next': the dungeon's next guide, opened when this one is finished.
+    # '#zdxrun': the run of the dungeon's plan this guide belongs to (a wing's guides of one run share it): the zone
+    # guide build puts one run's guides together again as one run (their work outside first, then the wings)
     head = ["#forever", "#name " + u["title"], "#group " + GROUP, "#subgroup Dungeons %s" % sub,
-            "#zdxdungeon %d-%d %s" % (band[0], band[1], name)] + (["#next " + units[ui + 1]["title"]] if not last else []) + [""]
+            "#zdxdungeon %d-%d %s" % (band[0], band[1], name)] + (["#zdxrun %d" % (u["run"] + 1)] if len(units) > 1 else []) + \
+           (["#next " + units[ui + 1]["title"]] if not last else []) + [""]
     fol = info.get("follow", {})
     known = [xp_of(q) for q in everyone if xp_of(q)]
     unknown = len(everyone) - len(known)
