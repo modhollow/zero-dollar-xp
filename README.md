@@ -24,10 +24,14 @@ Independent project, not made or endorsed by RestedXP or the Questie team.
   runs, a part's pickups and hand-ins are put in a travel order (one continent, then the other, nearest first)
   where that is shorter than the dungeon guide's quest-by-quest order; a step never comes before a step of the
   same quest chain that it follows there.
-- **Dungeon quest guides.** 27 dungeons, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance quest for
-  the dungeon, the quests that have to be done first, the run itself and the hand-ins. Nothing in these guides
-  skips itself: a step ends when you do it or tick it. Inside, one step lists the run's pickups, objectives and
-  hand-ins, one line each, and each line ticks itself; no more than three steps are on screen at once.
+- **Dungeon quest guides.** 27 dungeons in 37 guides, under **Zero Dollar XP Dungeon Quests (A)**: every Alliance
+  quest for the dungeon, the quests that have to be done first, the run itself and the hand-ins. One guide per run:
+  a dungeon that takes more than one run (Gnomeregan, Blackrock Depths, Scholomance, Stratholme) has a guide for
+  each, and Blackrock Spire and Dire Maul have one for each wing (Lower and Upper Blackrock Spire; Dire Maul East,
+  West and North). The list numbers them in play order, lowest level first ("22. Blackrock Depths",
+  "23. Blackrock Depths", "31. Lower Blackrock Spire"); finishing one opens the dungeon's next guide. Nothing in
+  these guides skips itself: a step ends when you do it or tick it. Inside, one step lists the run's pickups,
+  objectives and hand-ins, one line each, and each line ticks itself; no more than three steps are on screen at once.
 - **The adaptive module** (`AdaptiveQuests.lua`). Guide steps follow your real quest log instead of skipping
   for good when a condition fails, and the guide tells you what only the game knows:
   - **Hostile NPC warning:** when the NPC of a "talk to" step is hostile to you, the step says so in red and is
@@ -217,7 +221,10 @@ was not compiled.
 
 `build.sh` first converts the QuestieDB checkout to JSON with `qdb_static.py` (it reads the Lua files as text and
 runs none of them), then writes `CustomDungeonGuides.lua`, `DUNGEON-GUIDES.md` (an overview of every guide and
-what it leaves out) and `dungeon_plan.json`. Settings per dungeon and quest are in `dq_config.py`; NPC verdicts
+what it leaves out) and `dungeon_plan.json`. A dungeon with more than one run is planned as one route and then cut
+into a guide per run (and per wing, `WING_GUIDES` in `dq_config.py`), linked by `#next`; each guide's header also
+names its dungeon (`#zdxdungeon`), which the zone guide build reads to put the dungeon's guides together again as one
+dungeon part. The check replays linked guides as one. Settings per dungeon and quest are in `dq_config.py`; NPC verdicts
 (who talks to an Alliance character, and on what condition) are in `confirm_data/` (`DQ_CONFIRM=<dir>` reads them
 from another folder).
 

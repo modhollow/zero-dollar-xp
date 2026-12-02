@@ -6,7 +6,8 @@ What this is
 Three add-on files for the free RestedXP Guides add-on (RXPGuides), made for WoW Forever, Alliance only:
 
   CustomZoneGuides.lua     39 leveling guides, one or two per zone, on both continents, linked 1-60.
-  CustomDungeonGuides.lua  27 dungeon quest guides (group "Zero Dollar XP Dungeon Quests (A)").
+  CustomDungeonGuides.lua  37 dungeon quest guides for 27 dungeons, one per run, numbered in play order
+                           (group "Zero Dollar XP Dungeon Quests (A)").
   AdaptiveQuests.lua       Makes guide steps follow your real quest log, and shows:
                              - a red line when a talk NPC is hostile to you or a quest is not offered
                                (the step is set aside, not skipped for good);
