@@ -2447,7 +2447,7 @@ def build_zone(zone, zname, exclude=frozenset(), entry=0, entry2=0, seed=0, abov
                 xp_ = int(n_ * mob_xp(lvl, round(sub.get("moblvl") or o2["moblvl"])))
                 r["owk"] += n_; r["owxp"] += xp_
                 r["ows"] += n_ * KILL_SEC * lvl_factor(sub["moblvl"] - lvl) + e["ext"][n_] / speed(lvl)
-                r.setdefault("ow", []).append((i2, o2["idx"], e["j"], n_, where))
+                r.setdefault("ow", []).append((i2, o2["idx"], e["j"], n_, where, xp_))
                 ow_hit.add((i2, o2["idx"]))
                 add(xp_)
         for s in seq:
@@ -4740,13 +4740,17 @@ def emit_part(z, P, k, suggestions):
     # kills the plan makes on the way (replay's "ow" on the step that walks past the mobs, see build_zone): written with
     # that stop, in the same box as the note above
     grp_of = {id(t): gi for gi, grp in enumerate(groups) for t in grp}
-    booked = collections.defaultdict(list)                     # group index -> [(objective step, objective, kills, "leg" or "camp")]
+    booked = collections.defaultdict(list)                     # group index -> [(objective step, objective, kills, "leg" or "camp", XP)]
+    own_ow = collections.defaultdict(lambda: [0, 0])           # group index -> [kills, XP] made on the way for a later step of the same stop
     for t in S:
-        for q_, oi_, j_, n_, wh_ in t.get("ow") or ():
+        for q_, oi_, j_, n_, wh_, xp_ in t.get("ow") or ():
             gi, at_ = grp_of.get(id(t)), next((n for n, x in enumerate(S) if x is t), 0)
             t2 = next((x for x in S[at_ + 1:] if x["kind"] == "O" and x["q"] == q_ and x["o"]["idx"] == oi_), None)
-            if gi is None or t2 is None or grp_of.get(id(t2), gi) <= gi: continue     # (the same stop: its own step says it)
-            booked[gi].append((t2, j_, n_, wh_)); labels.setdefault(grp_of[id(t2)], f"czgow{k}x{grp_of[id(t2)]}")
+            if gi is None or t2 is None or grp_of.get(id(t2), gi) < gi: continue
+            if grp_of.get(id(t2), gi) == gi:            # the same stop: its own kill line counts them
+                own_ow[gi][0] += n_; own_ow[gi][1] += xp_
+                continue
+            booked[gi].append((t2, j_, n_, wh_, xp_)); labels.setdefault(grp_of[id(t2)], f"czgow{k}x{grp_of[id(t2)]}")
     if 1 < P["arrive"] <= 60 and _first_real is not None:     # a clear line if the character is below the arrival level (never a level above the cap: .xp 61 cannot complete)
         at_ = next((n_ for n_, x_ in enumerate(L) if x_ == "step"), len(L))
         L[at_:at_] = ["step", "    #completewith " + labels.setdefault(_first_real, f"czgc{k}x{_first_real}"), "    #czgnote level",
@@ -4835,18 +4839,18 @@ def emit_part(z, P, k, suggestions):
         # One "On the way" box for this stop: the kills the plan makes in passing (with their number) and the note above,
         # one line per kind of mob, at most three of them (the planned ones first)
         ents_ = collections.OrderedDict()                           # mob names -> what they serve
-        def _ent(names, gj, t, ixs, items, n_, wh_):
-            e_ = ents_.setdefault(names, dict(gj=gj, ts=[], items=[], n=0, booked=False, camp=True))
+        def _ent(names, gj, t, ixs, items, n_, wh_, xp_=0):
+            e_ = ents_.setdefault(names, dict(gj=gj, ts=[], items=[], n=0, xp=0, booked=False, camp=True))
             e_["gj"] = max(e_["gj"], gj)
             e_["ts"] += [(t, ix) for ix in ixs if not any(t2_["q"] == t["q"] and ix2_ == ix for t2_, ix2_ in e_["ts"])]
             e_["items"] += [x_ for x_ in items if x_ not in e_["items"]]
-            if n_: e_["n"] += n_; e_["booked"] = True
+            if n_: e_["n"] += n_; e_["xp"] += xp_; e_["booked"] = True
             e_["camp"] = e_["camp"] and wh_ == "camp"
-        for t2, j_, n_, wh_ in booked.get(gi, []):
+        for t2, j_, n_, wh_, xp_ in booked.get(gi, []):
             x_ = (t2["o"].get("subs") or [t2["o"]])[j_]
             _ent(tuple(dict.fromkeys(n for n in (x_.get("mobs") or ()) if n)), grp_of[id(t2)], t2,
                  [x_["idx"]] if t2["o"].get("subs") else (t2["o"].get("idxs") or [t2["o"]["idx"]]),
-                 [item_tag(x_)] if x_["kind"] == "item" and x_.get("item") else [], n_, wh_)
+                 [item_tag(x_)] if x_["kind"] == "item" and x_.get("item") else [], n_, wh_, xp_)
         for t, gj in passing.get(gi, []):
             o = t["o"]
             names = tuple(dict.fromkeys(n for n in (o["mobs"] or [o["label"]]) if n))
@@ -4857,14 +4861,17 @@ def emit_part(z, P, k, suggestions):
             _ent(names, gj, t, ixs_ or o.get("idxs") or [o["idx"]], items, 0, "leg")
         if ents_:
             es_ = sorted(ents_.items(), key=lambda kv: (not kv[1]["booked"], -kv[1]["n"]))[:3]
-            what = []
+            what, bk_ = [], [e_ for _, e_ in es_ if e_["booked"]]
             for names, e_ in es_:
                 w_ = join_and([f"|cRXP_ENEMY_{P_(n)}|r" for n in names])
                 if e_["items"]: w_ += " for " + join_and(e_["items"])
-                if e_["booked"]: w_ += f" (about {e_['n']})"
+                if e_["booked"] and len(bk_) > 1: w_ += f" (about {e_['n']})"
                 what.append(w_)
+            # the planned kills' number and XP in the form the level replay reads ("about N kills, +X XP")
+            nk_, xk_ = sum(e_["n"] for e_ in bk_), sum(e_["xp"] for e_ in bk_)
+            tot_ = f" (about {nk_} kill{'s' if nk_ != 1 else ''}, +{xk_:,} XP)" if nk_ and xk_ else f" (about {nk_})" if nk_ else ""
             L += ["step", "    #completewith " + labels[max(e_["gj"] for _, e_ in es_)],
-                  f"    >>|cRXP_WARN_On the way:|r Kill {join_and(what)} " + ("here as well." if all(e_["camp"] for _, e_ in es_) else "as you pass.")]
+                  f"    >>|cRXP_WARN_On the way:|r Kill {join_and(what)} " + ("here as well" if all(e_["camp"] for _, e_ in es_) else "as you pass") + tot_ + "."]
             for names, e_ in es_:      # each objective line with its own label (a mixed step's parts differ)
                 for t, ix in e_["ts"]:
                     sub_lb = {x_["idx"]: x_.get("label") or "" for x_ in (t["o"].get("subs") or [])}
@@ -5175,8 +5182,8 @@ def emit_part(z, P, k, suggestions):
             elif kinds == {"object"}: verb = "Click"
             elif kinds == {"event"}: verb = "Go to the marked spot:"
             else: verb = "Get what you need from"
-            est = sum(t["kills"] for t in grp)
-            tail = f" (about {est} kills, +{sum(t['kxp'] for t in grp):,} XP)" if est else ""
+            est = sum(t["kills"] for t in grp) + own_ow[gi][0]       # (with the kills one of its steps makes for another on the way)
+            tail = f" (about {est} kills, +{sum(t['kxp'] for t in grp) + own_ow[gi][1]:,} XP)" if est else ""
             first_obj_ = len(L)
             L += ["    >>" + ln for ln in objective_lines(grp)]
             for i_ in dict.fromkeys(t["q"] for t in grp): L += step_notes(quests[i_], grp[0], "O", noted)
@@ -5219,15 +5226,16 @@ def emit_part(z, P, k, suggestions):
                     gid_ = quests[i_]["q"]["11"]
                     L.append(f"    .use {gid_} >>|cRXP_WARN_Use|r {{icon:{gid_}}}[|cRXP_LOOT_{given_}|r] |cRXP_WARN_where the quest text says|r")
             if est:
-                paid, counted = sum(t.get("dxp", 0) for t in grp), sum(t["kxp"] for t in grp)
+                paid, counted = sum(t.get("dxp", 0) for t in grp) + own_ow[gi][1], sum(t["kxp"] for t in grp) + own_ow[gi][1]
                 note = (f", +{paid:,} XP" if paid == counted else
                         f", +{paid:,} XP (extra: optional quest, not counted in the plan)" if counted == 0 else
                         f", +{paid:,} XP ({counted:,} counted in the plan, the rest is from an optional quest)") if paid else \
                        " (these mobs are too far below your level to give XP)"
-                left_ = " left after the ones on the way" if any(t.get("owcut") for t in grp) else ""
-                kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{left_}{note.replace(' (', '; ').rstrip(')')})|r"
+                # "about N kills, +X XP" stays in one piece: the level replay reads the step's kills from it
+                left_ = "; the rest are the ones on the way" if any(t.get("owcut") for t in grp) else ""
+                kl_ = f" |cRXP_WARN_(about {est} kill{'s' if est != 1 else ''}{note.replace(' (', '; ').rstrip(')')}{left_})|r"
                 if first_obj_ < len(L) and L[first_obj_].startswith("    >>"): L[first_obj_] += kl_
-                else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{left_}{note}|r")
+                else: L.append(f"    >>|cRXP_WARN_About {est} kill{'s' if est != 1 else ''}{note}{left_}|r")
             elif any(t.get("gone") for t in grp):
                 L.append("    >>|cRXP_WARN_The guide has you kill these on the way here: if you did, this step skips itself.|r")
             elif any(t.get("owcut") for t in grp):      # (the step stays for its other work, or for the kills it makes on the way itself)
